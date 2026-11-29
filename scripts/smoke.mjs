@@ -46,9 +46,16 @@ await step("POST /api/agent/turn answers the resident", async () => {
     lang: "en",
     message: "I missed it because my hours were cut and I started Universal Credit last month. My husband moved out in September.",
   });
-  expect(r.ok, `status ${r.status} ${await r.text()}`);
-  const t = await r.json();
+  const body = await r.text();
+  expect(r.ok, `status ${r.status} ${body}`);
+  const t = JSON.parse(body);
   expect(typeof t.reply === "string" && t.reply.length > 0, "no reply");
+  expect(["live", "scripted"].includes(t.mode), "no mode");
+});
+
+await step("POST /api/queue refuses without consent", async () => {
+  const r = await post("/api/queue", { caseId: "case-ctr-001" });
+  expect(r.status === 409, `expected 409, got ${r.status}`);
 });
 
 console.log(failed ? `\n${failed} step(s) failed` : "\nsmoke green");

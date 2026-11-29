@@ -126,14 +126,20 @@ export const SCRIPTED_LINES: Record<string, Record<Lang, string[]>> = {
   [CASE_IDS.cambridgeHousehold]: {
     en: [
       "I applied for Universal Credit about eight weeks ago and I haven't heard anything from the council about my council tax.",
+      "Yes, the bill is in my name.",
+      "Two of us, me and my partner.",
       "I'm 41.",
     ],
     es: [
       "Solicité Universal Credit hace unas ocho semanas y el ayuntamiento no me ha dicho nada sobre mi council tax.",
+      "Sí, la factura está a mi nombre.",
+      "Somos dos, mi pareja y yo.",
       "Tengo 41 años.",
     ],
     ar: [
       "قدّمت طلب Universal Credit قبل حوالي ثمانية أسابيع ولم يتواصل معي المجلس بخصوص ضريبة المجلس.",
+      "نعم، الفاتورة باسمي.",
+      "نحن اثنان، أنا وشريكتي.",
       "عمري 41 سنة.",
     ],
   },
