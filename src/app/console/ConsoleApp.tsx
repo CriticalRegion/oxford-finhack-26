@@ -6,6 +6,8 @@ import QRCode from "qrcode";
 import type { Case, CaseEvent, CaseSummary, SkillInfo } from "@contracts/types";
 import { StatusTag } from "@/components/StatusTag";
 import { SourceLink } from "@/components/SourceLink";
+import { DevinPanel } from "./DevinPanel";
+import type { DevinRun } from "./devinRuns";
 import { MapLayer } from "./MapLayer";
 import { applyEvent, currentStep } from "./reducer";
 import { EMPTY_REVEALED, STEPS, type RevealedState } from "./types";
@@ -25,7 +27,7 @@ function skillLabel(status: string, fact?: string): string {
   return "not applicable";
 }
 
-export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
+export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: string[]; devinRuns: DevinRun[] }) {
   const searchParams = useSearchParams();
   const isCaseworker = searchParams.get("role") === "caseworker";
 
@@ -161,6 +163,12 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
   const workingCount = cases.filter((c) => c.status === "Assessing" || c.status === "Awaiting response").length;
   const step = currentStep(revealed, revealed !== EMPTY_REVEALED);
   const landed = new Set(revealed.landedFactKeys);
+  const caseSkills = skills.filter(
+    (s) =>
+      selectedSummary &&
+      s.subject === selectedSummary.subject &&
+      (s.councils === "any" || s.councils.includes(selectedSummary.councilId)),
+  );
 
   return (
     <div data-surface="ink" className="flex h-screen w-screen flex-col overflow-hidden text-paper">
@@ -271,26 +279,30 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
               </li>
             ))}
           </ol>
-          <p className="mb-4 h-5 text-xs text-muted">
-            {revealed.messages.length === 0 ? "Waiting for the resident" : ""}
+          <p className="mb-4 flex h-5 justify-between text-xs text-muted">
+            <span>{revealed.messages.length === 0 ? "Waiting for the resident" : ""}</span>
+            {selectedSummary?.agentMode === "scripted" && <span>Scripted mode</span>}
           </p>
           {revealed.skillGap && (
-            <p className="mb-4 text-xs text-muted">No skill for this council: {revealed.skillGap}</p>
+            <div className="mb-4">
+              <p className="text-sm font-medium">No skill for this council</p>
+              <p className="truncate text-xs text-muted">Logged as a skill gap: {revealed.skillGap}</p>
+            </div>
           )}
 
           {/* FACTS */}
           <h3 className="mb-2 text-xs text-muted">Facts</h3>
-          <ul className="mb-4 space-y-2">
+          <ul className="mb-4 grid grid-cols-2 gap-2">
             {Object.values(revealed.facts)
               .filter((f) => f && f.key !== "council")
               .map((f) =>
                 f ? (
                   <li
                     key={f.key}
-                    className={`rounded-[3px] border border-[color:var(--hairline)] bg-ink-raise p-2 ${landed.has(f.key) ? "fact-land" : ""}`}
+                    className={`min-w-0 rounded-[3px] border border-[color:var(--hairline)] bg-ink-raise p-2 ${landed.has(f.key) ? "fact-land" : ""}`}
                   >
-                    <div className="flex justify-between text-sm">
-                      <span>{f.key}</span>
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="truncate">{f.key}</span>
                       <span className="font-medium">{String(f.value)}</span>
                     </div>
                     {(f.quoteEn ?? f.quote) && (
@@ -312,13 +324,13 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
           {/* SKILLS */}
           <h3 className="mb-2 text-xs text-muted">Skills</h3>
           <ul className="mb-4 space-y-1">
-            {skills
-              .filter((s) => s.councils === "any" || s.councils.includes(selectedSummary?.councilId as never))
-              .map((s) => {
+            {caseSkills.map((s) => {
                 const result = revealed.skillResults[s.id];
-                const label = result
-                  ? skillLabel(result.status, "fact" in result ? result.fact : undefined)
-                  : "not checked";
+                const label = !s.enabled
+                  ? "not enabled"
+                  : result
+                    ? skillLabel(result.status, "fact" in result ? result.fact : undefined)
+                    : "not checked";
                 return (
                   <li key={s.id} className="flex justify-between gap-4 text-sm">
                     <span>
@@ -369,6 +381,13 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
               );
             })}
           </ul>
+
+          {caseSkills
+            .filter((s) => s.origin === "devin")
+            .map((s) => {
+              const run = devinRuns.find((r) => r.skillId === s.id);
+              return run ? <DevinPanel key={s.id} run={run} skill={s} canEnable={isCaseworker} /> : null;
+            })}
         </aside>
         </div>
       </div>

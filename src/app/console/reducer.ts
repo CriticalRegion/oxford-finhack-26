@@ -61,6 +61,8 @@ export function applyEvent(state: RevealedState, event: CaseEvent): RevealedStat
       };
     case "skill_gap_logged":
       return { ...state, skillGap: (d.need as string) ?? "No skill for this council" };
+    case "skill_enabled":
+      return { ...state, skillGap: null };
     case "handed_to_human":
       return { ...state, handoffReason: (d.reason as string) ?? null };
     case "question_asked": {
