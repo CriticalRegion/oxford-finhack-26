@@ -11,6 +11,7 @@ import { AuditTrail } from "./AuditTrail";
 import { DevinPanel } from "./DevinPanel";
 import type { DevinRun } from "./devinRuns";
 import { MapLayer } from "./MapLayer";
+import { Workload } from "./Workload";
 import { applyEvent, currentStep } from "./reducer";
 import { EMPTY_REVEALED, STEPS, type RevealedState } from "./types";
 
@@ -88,7 +89,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const [liveQueue, setLiveQueue] = useState<Case["queue"]>([]);
   const [now, setNow] = useState(() => new Date());
   const [qrSrc, setQrSrc] = useState<string | null>(null);
-  const [tab, setTab] = useState<"transcript" | "audit">("transcript");
+  const [tab, setTab] = useState<"transcript" | "audit" | "workload">("transcript");
   const [openDrafts, setOpenDrafts] = useState<string[]>([]);
 
   const seenSeqRef = useRef(0);
@@ -225,32 +226,87 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     ? liveQueue.find((q) => q.state !== "approved" && !revealed.approvedQueueIds.includes(q.id))
     : undefined;
 
-  const [referralMs, setReferralMs] = useState<Record<string, number>>({});
-  const sentKey = cases
-    .filter((c) => c.status === "Needs review" || c.status === "Action recorded")
-    .map((c) => c.id)
+  const [worked, setWorked] = useState<Record<string, { said: number; asked: number; facts: number; referralMs: number | null }>>({});
+  const workedKey = cases
+    .filter((c) => c.status !== "New")
+    .map((c) => `${c.id}:${c.status}:${c.drafts.length}`)
     .join(",");
   useEffect(() => {
     let cancelled = false;
     Promise.all(
-      (sentKey ? sentKey.split(",") : []).map(async (id) => {
+      (workedKey ? workedKey.split(",") : []).map(async (key) => {
+        const id = key.split(":")[0];
         const res = await fetch(`/api/cases/${id}`, { cache: "no-store" });
         if (!res.ok) return null;
         const full = (await res.json()) as Case;
         const first = full.events.find((e) => e.type === "resident_said");
         const sent = full.events.find((e) => e.type === "submitted_for_review");
-        return first && sent ? ([id, Date.parse(sent.at) - Date.parse(first.at)] as const) : null;
+        return [
+          id,
+          {
+            said: full.events.filter((e) => e.type === "resident_said").length,
+            asked: full.events.filter((e) => e.type === "question_asked").length,
+            facts: Object.keys(full.facts).filter((k) => k !== "council").length,
+            referralMs: first && sent ? Date.parse(sent.at) - Date.parse(first.at) : null,
+          },
+        ] as const;
       }),
     )
       .then((rows) => {
-        if (!cancelled) setReferralMs(Object.fromEntries(rows.filter((r) => r !== null)));
+        if (!cancelled) setWorked(Object.fromEntries(rows.filter((r) => r !== null)));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [sentKey]);
-  const times = Object.values(referralMs).sort((a, b) => a - b);
+  }, [workedKey]);
+  const stats = Object.values(worked);
+  const sum = (pick: (w: (typeof stats)[number]) => number) => stats.reduce((n, w) => n + pick(w), 0);
+  const queue = cases.flatMap((c) => c.queue);
+  const workload = {
+    handled: stats.length,
+    said: sum((w) => w.said),
+    asked: sum((w) => w.asked),
+    facts: sum((w) => w.facts),
+    routes: cases.reduce((n, c) => n + c.drafts.length, 0),
+    awaiting: queue.filter((q) => q.state !== "approved").length,
+    reviewed: queue.filter((q) => q.state === "approved").length,
+  };
+
+  async function downloadCaseFile() {
+    const res = await fetch(`/api/cases/${selectedId}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const full = (await res.json()) as Case;
+    const file = {
+      note: "Synthetic demo case from Demo Council. No real person or business is described.",
+      exportedAt: new Date().toISOString(),
+      session: sessionRef(full.id),
+      status: full.status,
+      outcomeLabel: full.outcomeLabel,
+      signal: full.signal,
+      facts: full.facts,
+      rulesApplied: caseSkills.map((k) => ({
+        skillId: k.id,
+        title: k.title,
+        version: k.version,
+        sourceUrl: k.sourceUrl,
+        reviewedBy: k.reviewedBy,
+        result: full.skillResults[k.id] ?? null,
+      })),
+      drafts: full.drafts,
+      consent: full.consent,
+      queue: full.queue,
+      events: full.events,
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `frontline-${sessionRef(full.id)}-case-file.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const times = stats.flatMap((w) => (w.referralMs === null ? [] : [w.referralMs])).sort((a, b) => a - b);
   const mid = times.length >> 1;
   const median = times.length === 0 ? null : times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
 
@@ -266,6 +322,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
       } else if (e.key.toLowerCase() === "a" && nextApproval) approve(nextApproval.id);
       else if (e.key.toLowerCase() === "c") router.push("/commons");
       else if (e.key.toLowerCase() === "t") setTab((t) => (t === "transcript" ? "audit" : "transcript"));
+      else if (e.key.toLowerCase() === "w") setTab("workload");
       else if (e.key.toLowerCase() === "d")
         setOpenDrafts((o) => (o.length ? [] : revealed.drafts.map((x) => x.id)));
     }
@@ -376,7 +433,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           <section className={`pointer-events-auto me-[560px] flex h-[300px] shrink-0 flex-col border-t ${RULE} bg-ink/90`}>
             <div className={`flex h-7 shrink-0 items-stretch justify-between border-b ${RULE} bg-ink-raise font-mono text-[11px] uppercase tracking-wider text-muted`}>
               <div className="flex items-stretch" role="tablist">
-                {(["transcript", "audit"] as const).map((t) => (
+                {(["transcript", "audit", "workload"] as const).map((t) => (
                   <button
                     key={t}
                     role="tab"
@@ -384,17 +441,30 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     onClick={() => setTab(t)}
                     className={`border-b-2 px-4 uppercase tracking-wider ${tab === t ? "border-paper text-paper" : "border-transparent"}`}
                   >
-                    {t === "transcript" ? "Transcript" : `Audit trail ${revealed.events.length}`}
+                    {t === "transcript" ? "Transcript" : t === "audit" ? `Audit trail ${revealed.events.length}` : "Council workload"}
                   </button>
                 ))}
               </div>
-              <span className="flex items-center px-4">
-                {selectedId ? `${sessionRef(selectedId)}, ` : ""}
-                {tab === "transcript" ? "English, as the agent reads it" : "every stored event, oldest first"}
+              <span className="flex items-center gap-4 px-4">
+                {tab === "audit" && selectedId && (
+                  <button onClick={downloadCaseFile} className="uppercase tracking-wider text-paper underline">
+                    Download case file
+                  </button>
+                )}
+                <span>
+                  {tab !== "workload" && selectedId ? `${sessionRef(selectedId)}, ` : ""}
+                  {tab === "transcript"
+                    ? "English, as the agent reads it"
+                    : tab === "audit"
+                      ? "every stored event, oldest first"
+                      : "all cases, counted from stored events"}
+                </span>
               </span>
             </div>
             <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
-              {tab === "audit" ? (
+              {tab === "workload" ? (
+                <Workload counts={workload} />
+              ) : tab === "audit" ? (
                 <AuditTrail events={revealed.events} />
               ) : revealed.messages.length === 0 ? (
                 <p className="p-4 text-sm text-muted">
@@ -628,6 +698,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           </span>
           <span>
             <kbd className="text-paper">T</kbd> transcript / audit trail
+          </span>
+          <span>
+            <kbd className="text-paper">W</kbd> council workload
           </span>
           <span>
             <kbd className="text-paper">D</kbd> read the drafts
