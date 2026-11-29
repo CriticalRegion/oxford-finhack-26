@@ -8,7 +8,7 @@ import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { CaseStatus, CaseSummary } from "@contracts/types";
 import { STATUS_LABEL } from "@/components/StatusTag";
-import { BOUNDS, loadBuildings, snap, square, type Building, type LngLat } from "./buildings";
+import { BOUNDS, loadBuildings, snap, square, tagLabel, type Building, type LngLat } from "./buildings";
 import { farFromAll, loadStreets, partOf } from "./streets";
 import "./city.css";
 
@@ -316,9 +316,9 @@ export function CityMap({
         const dress = (L: Lit, c: CaseSummary) => {
           L.tag.dataset.look = L.ring.dataset.look = L.look;
           L.tag.dataset.selected = String(c.id === selectedRef.current);
-          L.tag.querySelector(".city-tag__status")!.textContent = STATUS_LABEL[c.status];
+          L.tag.querySelector(".city-tag__status")!.textContent = tagLabel(c);
           // A collapsed tag shows only its dot, so the button carries its meaning as a label.
-          L.tag.setAttribute("aria-label", `${c.site?.tag ?? "Case"}: ${STATUS_LABEL[c.status]}`);
+          L.tag.setAttribute("aria-label", `${c.site?.tag ?? "Case"}: ${tagLabel(c)}`);
         };
         // The tether from the selected case's tag to the agent panel that describes it.
         const thread = threadRef.current;

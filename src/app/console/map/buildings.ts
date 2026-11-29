@@ -1,5 +1,8 @@
 // The committed OpenStreetMap footprints for the Cowley Road box, with a block height for the 3D model.
 // FAKE: heights are illustrative (from footprint size), not surveyed. The outlines are real.
+import type { CaseSummary } from "@contracts/types";
+import { STATUS_LABEL } from "@/components/StatusTag";
+
 export type LngLat = [number, number];
 export interface Building { id: number; ring: LngLat[]; at: LngLat; h: number }
 
@@ -51,3 +54,8 @@ export function square([lng, lat]: LngLat, sideM: number): LngLat[] {
   const dy = sideM / 2 / M_LAT;
   return [[lng - dx, lat - dy], [lng + dx, lat - dy], [lng + dx, lat + dy], [lng - dx, lat + dy], [lng - dx, lat - dy]];
 }
+
+// The words on a case's map tag. A case flagged by a payroll forecast is not a missed payment, so
+// while nobody has picked it up it says what the signal was (the console list uses the same wording).
+export const tagLabel = (c: Pick<CaseSummary, "status" | "signal">) =>
+  c.status === "New" && c.signal.type === "payroll_shortfall_forecast" ? "Payroll shortfall forecast" : STATUS_LABEL[c.status];

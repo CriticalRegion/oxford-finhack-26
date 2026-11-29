@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CaseStatus, CaseSummary } from "@contracts/types";
-import { STATUS_LABEL } from "@/components/StatusTag";
+import { tagLabel } from "./buildings";
 
 type Ring = [number, number][];
 interface Building { id: number; ring: Ring }
@@ -96,7 +96,7 @@ export function FlatMap({
         <path d={all} fill="var(--ink-raise)" stroke="var(--hairline)" strokeWidth={0.3} />
         {lit.map(({ c, b, at }) => {
           const look = paint(c.status);
-          const label = STATUS_LABEL[c.status];
+          const label = tagLabel(c);
           return (
             <g key={c.id} onClick={() => onSelect(c.id)} className="cursor-pointer">
               <path d={d(b.ring)} {...look} strokeWidth={c.id === selectedId ? 1.2 : 0.8} />

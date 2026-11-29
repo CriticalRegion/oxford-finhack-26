@@ -22,13 +22,14 @@ const STAGES: CaseStatus[] = ["New", "Assessing", "Needs review", "Action record
 const stageOf = (s: CaseStatus): CaseStatus =>
   s === "Awaiting response" ? "Assessing" : s === "Closed" ? "Action recorded" : s;
 
-// Figures and sources as in pitch/PITCH.md (pages read 29 Nov 2026).
+// The first figure is from the official statistics on GOV.UK; the other two are as in pitch/PITCH.md.
+// All three pages were read on 29 Nov 2026.
 const PROOF = [
   {
-    figure: "£6bn",
-    text: "Council tax arrears in England, a record, up from £3.5bn before the pandemic.",
-    source: "Policy in Practice, 4 Mar 2026",
-    href: "https://policyinpractice.co.uk/blog/future-proofing-council-tax-support-for-lgr-and-the-2027-policy-reset/",
+    figure: "£7.4bn",
+    text: "Council tax still outstanding in England at 31 March 2026, up £782 million in a year.",
+    source: "MHCLG collection rates, 2025 to 2026",
+    href: "https://www.gov.uk/government/statistics/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026",
   },
   {
     figure: "£2.9bn",
@@ -155,7 +156,8 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
             <p className={`${LABEL} text-muted`}>Live from the demo street</p>
             <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
               {STAGES.map((stage) => {
-                const n = cases.filter((c) => stageOf(c.status) === stage).length;
+                // "Missed payment" counts missed instalments only; a case flagged by a payroll forecast is not one.
+                const n = cases.filter((c) => stageOf(c.status) === stage && (stage !== "New" || c.signal.type === "missed_council_tax_instalment")).length;
                 return (
                   <div key={stage} className="border-t border-[color:var(--hairline)] pt-3">
                     {/* keyed by the number, so it lands again each time the stored count changes */}
