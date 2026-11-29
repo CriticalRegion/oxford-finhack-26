@@ -112,6 +112,7 @@ export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary
     }
     stop();
     setResetStep("working");
+    stop(); // a running simulation must not carry on into the fresh cases
     try {
       const res = await fetch("/api/reset", { method: "POST" });
       setFailed(!res.ok);

@@ -73,6 +73,24 @@ describe("simulation households", () => {
     expect(c.facts.other_debts?.quote).toBeTruthy();
   });
 
+  it("stops when the demo is reset under it, and posts nothing onto the fresh case", async () => {
+    const id = SIMULATION_CASE_IDS[0];
+    let turns = 0;
+    const resetAfterFirstTurn: SimApi = {
+      ...api,
+      turn: async (caseId, message, lang) => {
+        const reply = await api.turn(caseId, message, lang);
+        if (++turns === 1) await getStore().reset();
+        return reply;
+      },
+    };
+    expect(await playCase(id, SIMULATION_PERSONAS[id], resetAfterFirstTurn)).toBe("skipped");
+    const c = (await getStore().getCase(id))!;
+    expect(turns).toBe(1);
+    expect(c.status).toBe("New");
+    expect(c.messages).toHaveLength(0);
+  });
+
   it("leaves a case alone once anyone has spoken on it", async () => {
     const id = SIMULATION_CASE_IDS[0];
     await runTurn({ caseId: id, message: "Hello.", lang: "en" });
