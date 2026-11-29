@@ -67,6 +67,26 @@ Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A7. Commonwealth: a complete financial system owned by the people who use it (01:09)
+- **One sentence:** Big institutions have their own banks, buying power, debt-clearing, fraud teams and engineers. Commonwealth gives all of them to ordinary people at once, run by their AI agents and built by Devin.
+- **Six layers on one shared ledger:**
+  1. **Money:** members pay each other instantly and free, even with no signal.
+  2. **Bank:** anyone can join (no ID, address or credit score); credit comes from members vouching for each other.
+  3. **Buying power:** agents bargain together on bills (A4).
+  4. **Debt clearing:** loops of debt between members cancel with £0 moved (A5).
+  5. **Fraud team:** a scam on one member immunises every agent; quotes compared to spot unfair pricing.
+  6. **Engineers:** members vote for a feature, and Devin builds it into the system live (Devin level 3).
+- **Demo:**
+  1. The room joins by QR code; a financial system is born on screen.
+  2. Payments flow; someone with no credit history gets a loan because the room vouches for them (a web of trust lights up).
+  3. The room swarms into one shape and wins a live negotiation; debt loops vanish.
+  4. A scam hits one phone, and every phone flashes "protected".
+  5. The room votes for a feature, and Devin ships it to every phone.
+  6. Zoom out to a simulated 1M Oxford residents joining.
+- **Split:** ledger + wallets · agents · maths (loops, trust web) · visuals + room demo. Cut layers 5-6 first if behind.
+- **Risks:** six layers in a 5-minute pitch (line: "everything banks have, given to everyone"); originality is in the combination; dozens of live phones.
+- **Originality:** dedicated search not done yet.
+
 ### A6. Commons: give ordinary people the financial power of a corporation ⭐ current best (01:05)
 - **One sentence:** Everyone's AI agents act together, so ordinary people and small businesses get what big companies have: better prices, debts cancelled against each other, and shared fraud intelligence.
 - **What it does** (every part serves "act together"):
