@@ -193,9 +193,18 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1">
+        <div className="absolute inset-0 flex">
+          <MapLayer
+            cases={cases}
+            selectedId={selectedId}
+            onSelect={selectCase}
+            inset={{ left: 280, right: 560, bottom: 300 }}
+          />
+        </div>
+
         {/* CASES */}
-        <aside className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-[color:var(--hairline)]">
+        <aside className="relative z-10 flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-[color:var(--hairline)] bg-ink/95">
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {cases.length === 0 && (
               <li className="p-4 text-xs text-muted">No flagged cases. POST /api/reset to load the demo council.</li>
@@ -226,13 +235,11 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           )}
         </aside>
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
-        <MapLayer cases={cases} selectedId={selectedId} onSelect={selectCase} />
-
+        <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col justify-end">
         {/* CONVERSATION */}
         <section
           ref={transcriptRef}
-          className="h-[300px] shrink-0 overflow-y-auto border-t border-[color:var(--hairline)] p-4 pe-[576px]"
+          className="pointer-events-auto me-[560px] h-[300px] shrink-0 overflow-y-auto border-t border-[color:var(--hairline)] bg-ink/90 p-4"
         >
           <h2 className="mb-2 text-xs text-muted">Conversation{selectedId ? `, session ${sessionRef(selectedId)}` : ""}</h2>
           {revealed.messages.length === 0 ? (
@@ -261,7 +268,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
 
         {/* AGENT PANEL */}
         <aside
-          className="absolute inset-y-0 right-0 flex w-[560px] flex-col overflow-y-auto border-l border-[color:var(--hairline)] bg-ink p-4"
+          className="pointer-events-auto absolute inset-y-0 right-0 flex w-[560px] flex-col overflow-y-auto border-l border-[color:var(--hairline)] bg-ink/95 p-4"
           style={{ boxShadow: "var(--shadow-float)" }}
         >
           {approveError && (
