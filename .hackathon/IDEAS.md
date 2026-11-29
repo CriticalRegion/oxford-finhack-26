@@ -4,7 +4,9 @@ Event: Devin Hackathon: Oxford FinHack, 29 Nov 2026. Sponsor Cognition (Devin). 
 Real judging criteria are unknown. Scores use assumed weights: Impact 25, Innovation 25, Technical 20, Devin use 15, Demo 15.
 Each criterion is scored 1-5, and /10 is the weighted average doubled. Feasibility (1-5) assumes 4 people and about 7 hours, and isn't part of /10.
 
-**No idea is chosen yet.** The team picks tomorrow: reply `/hackathon:kickoff <number, name or combination>`.
+**CHOSEN: Frontline, agent-first (FRONTLINE_AGENT.md)** — Om's agent-first version, `.hackathon/ref/FRONTLINE_AGENT.md` (branch `codex/frontline`), building on `.hackathon/ref/FRONTLINE_PRODUCT_SPEC.md` and `MAIN_IDEA_3.md`. Plan is in `.hackathon/PLAN.md`. Devin is load-bearing: it writes the Cambridge Council Tax Reduction skill + tests from the council's public page, and the demo shows the same resident before and after that skill is enabled.
+
+The ideas below were the pre-event shortlist and stay as runners-up for `/hackathon:pivot`.
 
 ## Shortlist (scored by the judge agent)
 
