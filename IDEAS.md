@@ -67,6 +67,27 @@ Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A8. Lifeboat: a full financial system launched into a country whose own system has collapsed (01:12)
+- **One sentence:** When a country's banks collapse, freeze or are cut off, Lifeboat launches a complete working financial system in hours, adapted by Devin to that country's rules.
+- **Hook (sourced):** Lebanon froze savings from 2019; in 2022 depositors held up banks to get their own money, e.g. a woman took $13,000 of her savings for her sister's cancer treatment ([The National](https://www.thenationalnews.com/mena/lebanon/2022/09/14/lebanon-depositors-hold-up-bank-and-take-hostages-to-withdraw-savings)); five banks held up in one day ([Reuters via Investing.com](https://m.investing.com/news/economy/bank-holdups-snowball-in-lebanon-as-depositors-demand-their-own-money-2893879?ampMode=1)).
+- **Layers:**
+  1. Stable-value wallets.
+  2. Payments that keep working, even offline.
+  3. Identity by vouching for people without papers.
+  4. Same-day aid into wallets.
+  5. Remittances straight from family abroad.
+  6. AI agents watching for theft, corruption and scams.
+  7. **Devin adapts the system to each country's rules and language live.**
+  8. A national control room simulating the whole country.
+- **Demo:**
+  1. The room becomes a country; banks collapse and every balance freezes; the map goes dark.
+  2. "Launch Lifeboat": wallets revive and the map lights up region by region.
+  3. Aid and remittances land on phones.
+  4. A judge names a country and Devin adapts the system live.
+  5. A corrupt official tries to siphon aid and is caught.
+- **Originality:** parts exist (HesabPay reached 1M+ people in Afghanistan in 2025, Ukraine's Diia, Coala Pay); no complete system launchable into any country and rewritten by AI was found (one search). Verdict: **Adjacent**.
+- **Risks:** echoes Roll Call's crisis-rescue theme; label the country as simulated; stablecoin aid wallets already exist.
+
 ### A7. Commonwealth: a complete financial system owned by the people who use it (01:09)
 - **One sentence:** Big institutions have their own banks, buying power, debt-clearing, fraud teams and engineers. Commonwealth gives all of them to ordinary people at once, run by their AI agents and built by Devin.
 - **Six layers on one shared ledger:**
