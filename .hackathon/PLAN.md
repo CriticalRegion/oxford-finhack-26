@@ -35,7 +35,7 @@ Chosen: **Om's agent-first Frontline** — `.hackathon/ref/FRONTLINE_AGENT.md` i
   - Every `SkillResult` that applies must carry `sourceUrl` + `version`; the UI never renders a figure that didn't come from a skill or the forecast engine.
 - Design: .hackathon/DESIGN.md — 10 lines by @abhi by **11:45**, locked before any screen. Dark console (case list + agent working panel side by side, big type for the projector), light resident portal. Status always has visible text, never colour alone.
 - Dev command / local URL: `npm run dev` -> http://localhost:3000 (console `/console`, resident `/resident/case-ctr-001`, café `/cafe/case-cafe-001`)
-- Live URL: https://oxford-finhack-26.vercel.app (console /console?role=caseworker, resident /resident/case-ctr-001). Deployed from the CLI by @abhi; no DATABASE_URL yet, so multi-turn state does not persist on the hosted app until Neon is connected.
+- Live URL: https://oxford-finhack-26.vercel.app (console /console?role=caseworker, resident /resident/case-ctr-001). Vercel Hobby + Neon (DATABASE_URL set). No auto-deploy: @abhi redeploys main from the CLI. No model key on Vercel yet, so hosted turns run in scripted mode.
 - Milestones (clock time, deadline 16:00, **hard feature stop 14:30**):
   - [ ] **11:40 M1** scaffold pushed, `contracts/types.ts` committed, Vercel URL live with a seeded case list. Nobody writes feature code before this.
   - [ ] **12:45 M2 vertical slice (the one that must exist):** text conversation on the hosted URL -> facts confirmed -> `ctr-oxford` applies -> consent -> referral visible in the caseworker queue -> **Referral received**.
