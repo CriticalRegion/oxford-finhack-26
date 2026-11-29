@@ -217,13 +217,13 @@ export const SCRIPTED_LINES: Record<string, Record<Lang, string[]>> = {
   },
   [SIMULATION_CASE_IDS[10]]: {
     en: [
-      "There are four of us at home, all adults. My income has dropped since September.",
+      "There are four of us at home, all adults. My income has dropped since September. I have other debts as well.",
       "Yes, the bill is in my name.",
       "I'm 47.",
       "Yes, I get Universal Credit.",
     ],
     es: [
-      "Somos cuatro en casa, todos adultos. Tengo menos ingresos desde septiembre.",
+      "Somos cuatro en casa, todos adultos. Tengo menos ingresos desde septiembre. También tengo otras deudas.",
       "Sí, la factura está a mi nombre.",
       "Tengo 47 años.",
       "Sí, recibo Universal Credit.",

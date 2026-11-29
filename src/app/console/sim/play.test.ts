@@ -58,6 +58,14 @@ describe("simulation households", () => {
     expect(Object.values(c.facts).some((f) => f?.quote && f.quoteEn && f.quote !== f.quoteEn)).toBe(true);
   });
 
+  it.each([3, 9, 10])("household %i mentions other debts in passing, and the agent records it with their words", async (index) => {
+    const id = SIMULATION_CASE_IDS[index];
+    await playCase(id, SIMULATION_PERSONAS[id], api);
+    const c = (await getStore().getCase(id))!;
+    expect(c.facts.other_debts).toMatchObject({ value: true });
+    expect(c.facts.other_debts?.quote).toBeTruthy();
+  });
+
   it("leaves a case alone once anyone has spoken on it", async () => {
     const id = SIMULATION_CASE_IDS[0];
     await runTurn({ caseId: id, message: "Hello.", lang: "en" });
