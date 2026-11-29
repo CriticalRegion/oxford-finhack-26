@@ -105,6 +105,7 @@ export interface Strings {
   tlReviewDone: string;
   tlDecide: string;
   tlDecideNote: string;
+  tlDecideAfterReview: string;   // shown once a caseworker has reviewed everything
   handedNote: string;
   showConversation: string;
   notSure: string;                  // {label} is replaced
@@ -181,6 +182,7 @@ const en: Strings = {
   tlReviewDone: "A caseworker has reviewed it.",
   tlDecide: "The council decides",
   tlDecideNote: "Nobody has decided yet.",
+  tlDecideAfterReview: "Now with the council's benefits team, who make the decision. Any update will appear in your messages.",
   handedNote: "A caseworker will be in touch.",
   showConversation: "Show our conversation",
   notSure: "Not sure: {label}",
@@ -287,6 +289,7 @@ const es: Strings = {
   tlReviewDone: "Un gestor de casos lo ha revisado.",
   tlDecide: "El ayuntamiento decide",
   tlDecideNote: "Todavía nadie ha decidido.",
+  tlDecideAfterReview: "Ahora está con el equipo de prestaciones del ayuntamiento, que toma la decisión. Cualquier novedad aparecerá en tus mensajes.",
   handedNote: "Un gestor de casos se pondrá en contacto contigo.",
   showConversation: "Ver nuestra conversación",
   notSure: "No está claro: {label}",
@@ -402,6 +405,7 @@ const ar: Strings = {
   tlReviewDone: "راجعه أحد موظفي الحالات.",
   tlDecide: "المجلس يقرّر",
   tlDecideNote: "لم يقرر أحد بعد.",
+  tlDecideAfterReview: "طلبك الآن لدى فريق الإعانات في المجلس، وهو من يتخذ القرار. أي تحديث سيظهر في رسائلك.",
   handedNote: "سيتواصل معك أحد موظفي الحالات.",
   showConversation: "عرض محادثتنا",
   notSure: "غير متأكد: {label}",

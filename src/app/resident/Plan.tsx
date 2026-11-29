@@ -93,7 +93,8 @@ export function Plan({ kase, t, x, opening }: { kase: Case; t: Strings; x: Copy;
           <ol className="mt-4">
             <Step state="done" title={t.tlSent} />
             <Step state={reviewed ? "done" : "current"} title={t.tlReview} note={reviewed ? t.tlReviewDone : t.tlReviewWaiting} />
-            <Step state="pending" title={t.tlDecide} note={t.tlDecideNote} last />
+            {/* Once reviewed, the open step says where the case is now. The decision itself is the council's. */}
+            <Step state={reviewed ? "current" : "pending"} title={t.tlDecide} note={reviewed ? t.tlDecideAfterReview : t.tlDecideNote} last />
           </ol>
         </Part>
       </motion.div>
