@@ -74,12 +74,16 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 - **Why big:** everyday use for everyone; a visual unlike any finance demo; the front end for every engine designed tonight.
 - **Originality:** one search found only safety advice, no app overlaying financial truth on physical objects. Needs a deeper check.
 
-### A28. Before: money that arrives before the disaster, anywhere on Earth (03:35)
-- **One sentence:** Watches the planet's real flood/drought/food-price forecasts and, when a trigger is crossed, sends pre-funded cash to the phones of households in the path before it hits (parametric insurance for the world's poorest), with a voice call in their language (Roll Call skills).
-- **Steps:** real global forecasts (open satellite/weather data); trigger maps villages and households; pooled donor/insurer money released automatically; payouts via mobile-money test systems (e.g. M-Pesa developer sandbox); Devin adds new countries' payment systems and forecast models; donor/NGO command centre + recipient phone.
-- **Demo:** a 3D Earth with today's real forecasts; judges fund the pool live (card test mode); a real forecast crosses its trigger and their money arcs into thousands of phones 3 days before the water arrives.
-- **Originality (from memory, not searched):** anticipatory cash already exists inside GiveDirectly and WFP programmes in specific countries; new part would be open, live, planet-wide infrastructure anyone can fund and trigger.
-- **Option (Abhi, 03:35):** extend to the whole disaster: before / during / after (see chat notes).
+### A28. Before (full lifecycle): money that arrives before, during and after a disaster, anywhere on Earth (updated 03:36)
+- **One sentence:** A financial lifeline for a whole disaster: cash lands *before* it hits (from real forecasts), keeps flowing *during* it, and pays out recovery *after* it, without a claim form. Headline and opening demo moment stay "money arrives before the disaster" (the original part).
+- **Before (days out):** watches the planet's real flood/drought/food-price forecasts (open satellite/weather data); when a trigger is crossed, maps the villages and households in the path and releases pre-funded donor/insurer money to their phones (parametric insurance for the world's poorest), so they can move livestock, stock up and evacuate.
+- **During (hours):** emergency payments that keep working when phone networks and banks are down; voice calls in their language with instructions (Roll Call skills); a live map of who's been reached.
+- **After (weeks):** satellite images confirm damage house by house, triggering recovery grants and insurance payouts with no claim form; family abroad can send money straight in; fraud checks stop duplicate claims.
+- **Both sides:** recipients' phones + a donor/insurer/government/NGO command centre.
+- **Devin:** adds new countries' payment systems (e.g. mobile-money sandboxes such as M-Pesa's) and new forecast/damage models on request.
+- **Demo:** a 3D Earth with today's real forecasts; judges fund the pool live (card test mode); a timeline you scrub Before → During → After: money arcs into thousands of phones 3 days before the water arrives, keeps flowing during the outage, then recovery payouts fire as satellite damage maps appear.
+- **Originality (from memory, not searched):** anticipatory cash exists inside GiveDirectly and WFP programmes in specific countries, and "after" is what aid agencies already do. New part: open, live, planet-wide infrastructure covering the whole timeline, led by the "before" trigger.
+- **Risk:** "after" alone is crowded; keep "before" as the headline.
 
 ### A25. Promise: every promise a financial company makes you, running as live code (03:32; Abhi: "cool but boring")
 - **One sentence:** Devin compiles every agreement you have (loans, cards, BNPL, mortgage, insurance, phone, tenancy, energy) into tested code (only accepted when it reproduces the contract's own legally required figures), adds UK consumer law as code, runs your real bank feed through it continuously, and enforces every broken promise (chargeback, Section 75, complaint citing real ombudsman decisions, a voice agent calling the firm).
