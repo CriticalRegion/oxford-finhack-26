@@ -67,6 +67,18 @@ Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A9. Genesis: Devin builds a working financial system for any community, live (02:15; Abhi: "pretty good")
+- **One sentence:** A community describes what it needs, and Devin and our agents build its own complete financial system (wallets, payments, lending by vouching, savings groups, group buying, fraud defence), which the community then uses.
+- **Combines:** A8 Lifeboat + A7 Commonwealth + A3 Bank Zero, built to order.
+- **Example communities:** a refugee camp, a collapsed economy, a village with no bank, a city co-operative.
+- **Demo:**
+  1. The audience picks a community (e.g. "a refugee camp of 50,000 with no bank and no ID").
+  2. On screen, the system assembles itself piece by piece as Devin builds it.
+  3. The room moves in as residents and uses it on their phones: aid arrives, people trade, someone gets a first loan through vouching.
+- **Devin level:** 3 (Devin builds the product live).
+- **Originality: weaker.** AI-built neobanks exist (e.g. Dakota's ["neobank in 9 hours"](https://dakota.xyz/blog/we-built-a-neobank-in-9-hours) challenge, [iBuild](https://financialit.net/news/artificial-intelligence/ibusiness-launches-ibuildtm-vibe-coding-financial-institutions-ai)). Our twist: whole community systems built to order and used live by the room.
+- **Risks:** a live build can fail on stage, so pre-built fallbacks are needed; Devin speed.
+
 ### A8. Lifeboat: a full financial system launched into a country whose own system has collapsed (01:12)
 - **One sentence:** When a country's banks collapse, freeze or are cut off, Lifeboat launches a complete working financial system in hours, adapted by Devin to that country's rules.
 - **Hook (sourced):** Lebanon froze savings from 2019; in 2022 depositors held up banks to get their own money, e.g. a woman took $13,000 of her savings for her sister's cancer treatment ([The National](https://www.thenationalnews.com/mena/lebanon/2022/09/14/lebanon-depositors-hold-up-bank-and-take-hostages-to-withdraw-savings)); five banks held up in one day ([Reuters via Investing.com](https://m.investing.com/news/economy/bank-holdups-snowball-in-lebanon-as-depositors-demand-their-own-money-2893879?ampMode=1)).
