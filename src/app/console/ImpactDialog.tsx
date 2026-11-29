@@ -29,7 +29,7 @@ export function ImpactDialog({ counts, onClose }: { counts: WorkloadCounts; onCl
           <div>
             <h2 className="text-lg font-medium">Council impact</h2>
             <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
-              Time, money, resources · counted from stored cases and events; the two boxes are your assumptions
+              What the agent&apos;s work is worth to the council · counted from stored cases; outlined boxes are your assumptions
             </p>
           </div>
           <button
@@ -40,7 +40,7 @@ export function ImpactDialog({ counts, onClose }: { counts: WorkloadCounts; onCl
             Close <kbd className="ms-1 opacity-70">Esc</kbd>
           </button>
         </header>
-        <div className="h-[340px] overflow-y-auto">
+        <div className="max-h-[78vh] overflow-y-auto">
           <Workload counts={counts} />
         </div>
         <footer className={`border-t ${RULE} px-5 py-2 font-mono text-[11px] uppercase tracking-wider text-muted`}>
