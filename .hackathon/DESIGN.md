@@ -330,3 +330,14 @@ Why: the humans want the console to be the most striking screen in the room. Wha
 **Bans, amended.** Still banned: decorative gradients, glass, emoji, sparkles, pulsing on anything not live, a second shadow, all-caps labels, and every banned word. Lifted for the map only: the status-coloured light described above.
 
 Status: LOCKED
+
+## Revision 2 (13:17, on the order of human @om): launch-grade, terminal-dense console
+
+Why: the humans want the product to look like a funded launch, not a council form. Recorded by @abhi (UI owner); tokens are in `src/app/globals.css`.
+
+- Unchanged: ink/paper base, the three status colours (they still mean status only), Archivo and Plex Arabic, every label, source link and honesty rule (Demo Council, synthetic labels, exact outcome wording, no real business name).
+- New token `accent`: `#7AB8FF` on ink, `#1D4ED8` on paper (`--accent`, `text-accent` / `bg-accent`). It marks the agent's activity and calls to action, nothing else.
+- New face `font-mono` (IBM Plex Mono 400/500) for case ids, times, counts and small uppercase panel labels. The bans on monospace figures, dense layouts, all-caps micro-labels and motion are lifted.
+- `/console` = terminal density: a ticker strip in the header (flagged, missed payment, agent working, referral received, reviewed, median time to referral, each computed from stored cases and events), panel header bars with thin rules, table rows instead of cards for facts, skills and the tray, a status bar with keyboard hints (up/down = case, A = approve next). Column widths are unchanged (280 / fluid / 560) so the map camera framing holds.
+- Landing = product launch page (@tudor), map = driving-visualisation style (@tudor), phone = modern and animated (@om).
+- Cut line 14:15: anything not working by then goes back to how it looked before this revision.

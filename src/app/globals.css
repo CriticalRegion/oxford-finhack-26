@@ -10,6 +10,7 @@
   --signal-red: #b3261e;
   --signal-amber: #8a5a00;
   --signal-green: #0f6b46;
+  --accent: #1d4ed8;
   --radius-chip: 3px;
   --radius-panel: 8px;
   --shadow-float: 0 12px 32px rgba(4, 10, 20, 0.55);
@@ -24,6 +25,7 @@
   --signal-red: #f4604f;
   --signal-amber: #f0b429;
   --signal-green: #3dd68c;
+  --accent: #7ab8ff;
   background: var(--ink);
   color: var(--paper);
 }
@@ -37,9 +39,11 @@
   --color-signal-red: var(--signal-red);
   --color-signal-amber: var(--signal-amber);
   --color-signal-green: var(--signal-green);
+  --color-accent: var(--accent);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-arabic: var(--font-plex-arabic), var(--font-archivo), sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
   --text-xs: 0.8125rem;   /* 13 */
   --text-sm: 0.9375rem;   /* 15 */
