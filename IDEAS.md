@@ -78,6 +78,15 @@ Status (01:00): **A1 lost its lead: UPI Lite X already does it (see Originality)
 - **Originality:** one-person bill negotiation is crowded ([Pine AI](https://www.19pine.ai/blog/ai-agents-changing-consumer-advocacy), Rocket Money). Consumer Reports has floated a ["union of agents"](https://innovation.consumerreports.org/agents-talking-to-agents-a2a-reshaping-the-marketplace-and-your-power), but we found no product. Verdict: **Adjacent**.
 - **Risks:** suppliers must be simulated; "why would a supplier deal with you?" (answer: thousands of customers moving together, like group-switching schemes); demo less physical than A1.
 
+### A5. Loop: wipe out small-business debt without any money moving (banked; "not ambitious enough")
+- **One sentence:** Businesses' AI agents read their invoices, find loops of debt (A owes B, B owes C, C owes A) and cancel them instantly, then chase big late payers as a group.
+- **Problem:** UK businesses are owed ~£26bn in late payments at any time; ~14,000 close each year because of it (38 a day). [DBT/OSBC research](https://www.smallbusinesscommissioner.gov.uk/?p=64916).
+- **Demo:** a giant map of businesses with red debt arrows; press "Clear"; loops light up and vanish, "£X cleared, £0 moved"; businesses about to fail turn green. The room plays businesses on their phones.
+- **Group pressure:** uses payment-practice records large companies must publish by law.
+- **Proven method:** Slovenia has run national multilateral set-off for decades.
+- **Originality: Adjacent to an existing product,** [Cycles Protocol](https://arxiv.org/abs/2507.22309), a startup doing this kind of debt clearing. Our additions: automatic joining from accounting software, group pressure on big late payers, UK SME focus.
+- **Devin level:** 2 (builds accounting-software connectors).
+
 ### Rejected by Abhi as not ambitious enough (kept for reference)
 - **Tailor:** Devin builds each vulnerable person their own banking app on a guarded bank API.
 - **Patch:** a new scam is shut down across all banks within minutes of the first victim (adjacent: CommBank's rule-writing agent, Vocalink's mule tracing).
