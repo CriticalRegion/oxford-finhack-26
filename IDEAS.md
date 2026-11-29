@@ -12,7 +12,67 @@
 
 ## Abhi (A1, A2, A3…)
 
-_Add idea cards here._
+Status (00:55): **A1 is the lead so far.** Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
+
+### A1. Blackout: money that keeps working when everything goes dark ⭐ lead
+- **One sentence:** Phones pay each other with no signal at all, safely, and everything settles with the bank when the network returns.
+- **Pain point:** When power or the internet fails, card payments and ATMs stop and people can't buy food or essentials.
+- **Why now / evidence:**
+  - 28 Apr 2025 Iberian blackout: shops went cash-only as card payments and ATMs failed; power returned after about 10 hours. Sources: [WSWS](https://www.wsws.org/en/articles/2025/04/29/dwpq-a29.html), [NCR Atleos](https://www.ncratleos.com/insights/cash-in-crisis), [Banco de España report](https://www.bde.es/f/webbe/GAP/Secciones/Publicaciones/InformesBoletinesRevistas/RevistaEstabilidadFinanciera/25/3_FSR49_Apagon.pdf).
+  - A Federal Reserve paper says there is no end-to-end offline digital payment system in production: [Fed paper](https://www.federalreserve.gov/econres/feds/files/2025105pap.pdf).
+  - The digital euro plans offline payments: [FAQ](https://arxiv.org/pdf/2601.18644).
+- **Finance area:** payments, digital banking.
+- **System parts:**
+  1. Offline phone wallet: a PWA cached for offline use; payments are signed and hash-chained; transfer by QR code, and by sound only if it works in a noisy room.
+  2. Double-spend defence: spending limits while offline, history shared when phones meet, full check on reconnect.
+  3. Shop / aid-agency side.
+  4. Bank settlement + fraud engine that rebuilds the offline economy.
+  5. Control-room screen, plus a national simulation (see A2).
+- **Twist:** the audience is the demo: a real offline economy built live by the room.
+- **Demo path:**
+  1. The room scans a QR code and gets a wallet with demo credit.
+  2. "Airplane mode on."
+  3. For 60 seconds, the room pays each other offline; one of us secretly double-spends.
+  4. "Wi-Fi on": the big screen fills with the room's payment network and the double-spender lights up red, caught.
+  5. Zoom out to a million simulated households in a national blackout.
+- **REAL:** cryptographic signing, offline wallets on real phones, settlement, double-spend detection.
+- **SIMULATED:** demo money, the bank, the national blackout (labelled).
+- **Core path:** two phones pay offline, then settle on reconnect.
+- **4-way split:** offline wallet · settlement + fraud engine · control room + simulation · demo/pitch + audience onboarding.
+- **Devin level:** 1-2 (helps build; not the product). **Weakness if Devin must be in the product.**
+- **Both sides / judge takes part:** yes / the entire room.
+- **Originality:** exists in research and central-bank plans; we found no shipped end-to-end product. Verdict: **Clear to Adjacent**.
+- **Toughest questions:**
+  - Security without secure hardware? Spending limits + detection make it risk-limited, not risk-free; production would use secure elements.
+  - Why not just cash? ATMs failed too, and cash use is shrinking.
+  - Who pays? Banks, payment schemes, aid agencies, central banks.
+- **Biggest risks:**
+  - Dozens of phones / iPhone camera permissions / venue Wi-Fi for loading.
+  - It only matters during outages (Abhi's concern: limited everyday use).
+  - Echoes Roll Call's crisis theme.
+- **Est. score:** high on wow, impact and originality; weak on Devin. Not formally scored yet.
+
+### A2. Mirror: a wind tunnel for financial help (banked, "half decent")
+- **One sentence:** A living copy of a city's money: a million simulated households where Devin builds and tests financial help before it touches real people.
+- **Demo:**
+  1. A judge triggers a shock (rate rise, energy spike, outage, scam wave), and streets go red.
+  2. The judge types a fix in plain English.
+  3. Devin writes it as code, it's deployed to every household, and the counter shows households kept out of arrears.
+- **Devin level:** 3. **Originality:** research only (digital economic twins, agent-based models); no live product found where AI builds the interventions.
+- **Risks:** "how realistic are your households?" (be honest: illustrative); Devin speed (pre-run 3 fixes).
+- **Fits inside A1** as its national simulation.
+
+### A3. Bank Zero: the bank for the rejected (banked, "half decent")
+- **One sentence:** A whole bank, built in a day, for people banks turn away (no fixed address, no ID, recently released from prison). Every department is an AI agent, and Devin is its engineering team.
+- **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
+- **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
+
+### Rejected by Abhi as not ambitious enough (kept for reference)
+- **Tailor:** Devin builds each vulnerable person their own banking app on a guarded bank API.
+- **Patch:** a new scam is shut down across all banks within minutes of the first victim (adjacent: CommBank's rule-writing agent, Vocalink's mule tracing).
+- **Unbound:** survivors of financial abuse prove which debts were forced on them and clear them (strong evidence; Devin weak).
+- **Red Sky:** AI scammer agents vs AI bank defences in a live simulated banking system.
+- **Foundry:** AI builds fintech apps for communities. Dropped as crowded (iBuild, Eltropy, StackAI).
 
 <!-- end of Abhi's section -->
 
