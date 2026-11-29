@@ -1,0 +1,94 @@
+"use client";
+
+// FAKE: plays the synthetic households (case-sim-*) through the real routes so the street is busy.
+// It only ever talks for a case nobody has touched, and it never approves anything: review stays human.
+import { useEffect, useRef, useState } from "react";
+import type { Case, CaseSummary, TurnResponse } from "@contracts/types";
+import { SIMULATION_PERSONAS } from "./personas";
+import { playCase, type SimApi } from "./play";
+
+const STAGGER_MS = 5000;
+
+class Stopped extends Error {}
+
+const wait = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal.aborted) return reject(new Stopped());
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => { clearTimeout(t); reject(new Stopped()); }, { once: true });
+  });
+
+function browserApi(signal: AbortSignal): SimApi {
+  async function call<T>(path: string, body?: unknown): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      if (signal.aborted) throw new Stopped();
+      const res = await fetch(path, body === undefined
+        ? { cache: "no-store" }
+        : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      // 409: the agent is still on this case's last message.
+      if (res.status === 409 && attempt < 5) { await wait(1000, signal); continue; }
+      if (!res.ok) throw new Error(`${path} returned ${res.status}`);
+      return (await res.json()) as T;
+    }
+  }
+  return {
+    getCase: (id) => call<Case>(`/api/cases/${id}`),
+    turn: (caseId, message) => call<TurnResponse>("/api/agent/turn", { caseId, message, lang: "en" }),
+    consent: (id, body) => call(`/api/cases/${id}/consent`, body),
+    queue: (caseId) => call("/api/queue", { caseId }),
+    pause: () => wait(2800 + Math.random() * 2200, signal),
+  };
+}
+
+export function Simulation({ cases }: { cases: CaseSummary[] }) {
+  const [running, setRunning] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const sims = cases.filter((c) => c.id in SIMULATION_PERSONAS);
+  if (sims.length === 0) return null;
+  const waiting = sims.filter((c) => c.status === "New");
+  const talking = sims.filter((c) => c.status === "Assessing" || c.status === "Awaiting response").length;
+  const sent = sims.length - waiting.length - talking;
+
+  async function start() {
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setRunning(true);
+    setFailed(false);
+    const api = browserApi(ac.signal);
+    const results = await Promise.allSettled(
+      waiting.map(async (c, i) => {
+        await wait(300 + i * STAGGER_MS, ac.signal);
+        return playCase(c.id, SIMULATION_PERSONAS[c.id], api);
+      }),
+    );
+    if (abortRef.current !== ac) return;
+    setFailed(results.some((r) => r.status === "rejected" && !(r.reason instanceof Stopped)));
+    setRunning(false);
+  }
+  function stop() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setRunning(false);
+  }
+
+  const counts = `${talking} with the agent, ${sent} sent for review, ${waiting.length} waiting.`;
+  return (
+    <div className="absolute bottom-9 left-4 flex items-center gap-3 text-xs text-muted">
+      {(running || waiting.length > 0) && (
+        <button
+          onClick={running ? stop : start}
+          className="rounded-panel border border-[color:var(--hairline)] bg-ink px-3 py-1 font-medium text-paper hover:bg-ink-raise"
+        >
+          {running ? "Stop simulation" : "Start simulation"}
+        </button>
+      )}
+      <span>
+        {running ? "Simulation running" : "Simulation"}: {sims.length} synthetic households. {counts}
+        {failed && " A step failed; start it again."}
+      </span>
+    </div>
+  );
+}

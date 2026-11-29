@@ -35,6 +35,16 @@ export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
   [SKILL_IDS.ctrCambridge]: { enabled: false, reviewedBy: null },
 };
 
+// FAKE: synthetic households that make the street busy for the simulation. Each footprint was picked
+// by coordinates and size only, never by who or what is there. [lng, lat, missed instalment in pence, first name]
+const SIMULATION_HOUSEHOLDS: [number, number, number, string][] = [
+  [-1.23018, 51.74821, 13600, "Priya"], [-1.23022, 51.74571, 15100, "Tomasz"], [-1.23292, 51.74823, 11900, "Grace"],
+  [-1.23055, 51.74698, 14800, "Mehmet"], [-1.23548, 51.746, 12300, "Chloe"], [-1.23525, 51.74773, 16400, "Samuel"],
+  [-1.2317, 51.74615, 13900, "Fatima"], [-1.23157, 51.74775, 12700, "Liam"], [-1.23344, 51.74752, 14500, "Rosa"],
+  [-1.23558, 51.74706, 13200, "Kwame"], [-1.23022, 51.74638, 15800, "Elena"], [-1.23033, 51.74757, 11600, "Hassan"],
+];
+export const SIMULATION_CASE_IDS = SIMULATION_HOUSEHOLDS.map((_, i) => `case-sim-${String(i + 1).padStart(3, "0")}`);
+
 const SEEDED_AT = "2026-11-29T09:00:00.000Z";
 
 function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "signal" | "site"> & { ledger?: LedgerEvent[] }): Case {
@@ -100,6 +110,18 @@ export function seedCases(): Case[] {
       site: { lng: -1.23419, lat: 51.74693, tag: "Café case" },
       ledger: CAFE_LEDGER.map((e) => ({ ...e })),
     }),
+    // Appended after the three demo cases, which keep their ids and positions.
+    ...SIMULATION_HOUSEHOLDS.map(([lng, lat, amountPence, persona], i) => baseCase({
+      id: SIMULATION_CASE_IDS[i],
+      councilId: "demo-oxford",
+      subject: "household",
+      persona,
+      signal: {
+        id: `sig-sim-${String(i + 1).padStart(3, "0")}`, type: "missed_council_tax_instalment",
+        occurredAt: "2026-11-15T00:00:00.000Z", amountPence, note: "November council-tax instalment missed",
+      },
+      site: { lng, lat, tag: "Household case" },
+    })),
   ];
 }
 

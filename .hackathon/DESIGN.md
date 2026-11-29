@@ -2,7 +2,7 @@
 
 Status: LOCKED 11:52
 UI owner: @abhi
-Revisions: none
+Revisions: 1 (12:25, human @tudor: the street in 3D and event-driven motion on the console; palette, type and tokens unchanged)
 
 ## Who and the job
 
@@ -288,5 +288,39 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 });
 // <html className={`${archivo.variable} ${plexArabic.variable}`}>
 ```
+
+## Revision 1 (12:25, on the order of human @tudor): the street comes alive
+
+Why: the humans want the console to be the most striking screen in the room. What changes is the map and how much moves. What does not change: palette, typefaces, type scale, spacing, radius, copy, labels and every honesty rule. Colour still means status only. Screens already built against this file stay valid.
+
+**Map (replaces the flat footprint drawing; owner @tudor, `src/app/console/MapLayer.tsx` and `src/app/console/map/`).** The same 372 OpenStreetMap footprints, extruded into a tilted 3D block model of the Cowley Road box (MapLibre, no token needed). Blocks are `ink-raise` tones on the `ink` ground with a hairline drafting grid. Block heights come from footprint size, so the credit line says "Block heights are illustrative". With `NEXT_PUBLIC_MAPBOX_TOKEN`, darkened satellite imagery sits under the model. Without WebGL the flat drawing comes back.
+
+- A case building takes its status colour as light: the block itself, a 5px edge on the ground, a thin column of light above the roof and a soft pool on the ground. This is the one place a coloured glow is allowed, and only in a status colour on a case building.
+- `Referral received` keeps the green *outline*: dark block, green edge and light. `Reviewed by caseworker` is the solid green block.
+- Every case building carries a square text tag on a 1px stalk: the status label always, plus `Household case` / `Café case` when selected. 13px minimum.
+- The map never leaves the Oxford box, and the disclaimer line stays on screen.
+
+**Motion (replaces "one moment").** Everything may move, on one condition: *a stored event or status caused it*. The fact-chip landing stays the demo moment.
+
+| Cause (stored) | What moves |
+|---|---|
+| Console opens | The model rises once (1.8s) while the camera settles from above into the tilted overview (3.6s). |
+| Status `New` | Red block; three rings ripple on the ground, on a loop, until someone picks the case up. |
+| First resident message on the selected case | The camera flies in and tilts (2.6s); the block drains red to amber (0.9s); one ring. |
+| Status `Assessing` / `Awaiting response` | One slow amber ring and a breathing column: an agent is at work. |
+| `submitted_for_review` | Block returns to dark, edge and light turn green; one ring. |
+| Last `item_approved` | Red or amber drains to solid green over 1.8s, three green rings travel outward, then the camera pulls back to the overview. |
+| Operator selects a case | The camera flies to that building; a case off the map returns to the overview. |
+| Panel events | As before: fact chips land, skill chips flip. The layer-3 extras in MASTER_PROMPT s10 (stack, tick, fly to tray) are now allowed, in the panel owner's hands. |
+
+- Loops are allowed only on something live: an unanswered signal (red rings) or an agent at work (amber). Nothing loops once a case is with a caseworker or reviewed.
+- The only motion without a cause is the idle camera drift: the bearing sways 5 degrees either way on a 44s period, and stops for 8s after the operator touches the map.
+- A colour never changes before the status it stands for is stored (MASTER_PROMPT s16).
+- Curve `--ease` everywhere. Durations: 240ms chips, 900ms colour, 1.8s the final drain, 2.4 to 3.6s camera.
+- `prefers-reduced-motion`: no drift, no rise, no flights (the camera cuts), end states immediately.
+
+**Simulation (owner @tudor, `src/app/console/sim/`).** Twelve extra synthetic households (`case-sim-001` to `-012`) start as `Missed payment` on footprints picked by coordinates and size only. "Start simulation" posts their invented lines through the real resident routes, so every fact, skill result, draft and status still comes from the real agent and skills. The control always reads "Simulation: 12 synthetic households" with live counts. The simulator never approves anything: review stays with a person.
+
+**Bans, amended.** Still banned: decorative gradients, glass, emoji, sparkles, pulsing on anything not live, a second shadow, all-caps labels, and every banned word. Lifted for the map only: the status-coloured light described above.
 
 Status: LOCKED

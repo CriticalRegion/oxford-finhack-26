@@ -44,7 +44,8 @@ await step("GET /api/cases lists the three seeded cases", async () => {
   const r = await get("/api/cases");
   expect(r.ok, `status ${r.status}`);
   const { cases } = await r.json();
-  const ids = cases.map((c) => c.id).sort().join(",");
+  // The three demo cases come first; the simulation households (case-sim-*) follow.
+  const ids = cases.map((c) => c.id).filter((id) => !id.startsWith("case-sim-")).sort().join(",");
   expect(ids === "case-cafe-001,case-cam-001,case-ctr-001", `got ${ids}`);
   expect(cases.every((c) => c.status === "New"), "every case should start New");
 });

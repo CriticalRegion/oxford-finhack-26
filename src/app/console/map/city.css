@@ -1,0 +1,106 @@
+/* Tags, rings and light for the 3D street (CityMap). Colours are the status tokens only. */
+.city-tag[data-look="red"], .city-ring[data-look="red"] { --light: var(--signal-red); }
+.city-tag[data-look="amber"], .city-ring[data-look="amber"] { --light: var(--signal-amber); }
+.city-tag[data-look="outline"], .city-ring[data-look="outline"],
+.city-tag[data-look="green"], .city-ring[data-look="green"] { --light: var(--signal-green); }
+
+.city-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+.city-tag__box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 8px;
+  border: 1px solid var(--hairline);
+  background: var(--ink);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: start;
+  white-space: nowrap;
+}
+.city-tag__title { display: none; font-weight: 500; }
+.city-tag__state { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.city-tag__state i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--light);
+  border-radius: 50%;
+  background: var(--light);
+  transition: background-color 900ms var(--ease), border-color 900ms var(--ease);
+}
+.city-tag[data-look="outline"] .city-tag__state i { background: transparent; }
+.city-tag__stalk {
+  width: 1px;
+  height: 40px;
+  background: var(--light);
+  opacity: 0.75;
+  transition: height 600ms var(--ease), background-color 900ms var(--ease);
+}
+.city-tag[data-selected="true"] { z-index: 2; }
+.city-tag[data-selected="true"] .city-tag__box { padding: 6px 12px; border-color: var(--paper); font-size: 15px; }
+.city-tag[data-selected="true"] .city-tag__title { display: block; }
+.city-tag[data-selected="true"] .city-tag__state { color: var(--paper); }
+.city-tag[data-selected="true"] .city-tag__stalk { height: 84px; }
+
+/* Lies flat on the ground under a case building. */
+.city-ring { width: 1px; height: 1px; pointer-events: none; }
+.city-ring::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  margin: -75px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 34%, transparent), transparent);
+  opacity: 0.5;
+  transition: opacity 900ms var(--ease);
+}
+.city-ring[data-look="red"]::before, .city-ring[data-look="amber"]::before { opacity: 1; }
+.city-ring i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200px;
+  height: 200px;
+  margin: -100px;
+  border: 2px solid var(--light);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.08);
+}
+/* A missed payment nobody has picked up yet keeps rippling. */
+.city-ring[data-look="red"] i { animation: city-ripple 2.7s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.city-ring[data-look="red"] i:nth-child(2) { animation-delay: 0.9s; }
+.city-ring[data-look="red"] i:nth-child(3) { animation-delay: 1.8s; }
+/* An agent at work: one slow ring. */
+.city-ring[data-look="amber"] i:first-child { animation: city-breathe 2.4s ease-in-out infinite; }
+/* One-shot rings when the stored status changes; three of them when the case is fully reviewed. */
+.city-ring.is-burst i:first-child { animation: city-burst 1.6s var(--ease) both; }
+.city-ring.is-burst[data-look="green"] i { border-width: 3px; animation: city-burst 2.6s var(--ease) both; }
+.city-ring.is-burst[data-look="green"] i:nth-child(2) { animation-delay: 0.3s; }
+.city-ring.is-burst[data-look="green"] i:nth-child(3) { animation-delay: 0.6s; }
+.city-ring.is-burst[data-look="amber"] i:first-child { animation: city-burst 1.6s var(--ease) both, city-breathe 2.4s ease-in-out 1.6s infinite; }
+
+@keyframes city-ripple {
+  0% { transform: scale(0.08); opacity: 0.9; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes city-breathe {
+  0%, 100% { transform: scale(0.26); opacity: 0.3; }
+  50% { transform: scale(0.4); opacity: 0.85; }
+}
+@keyframes city-burst {
+  0% { transform: scale(0.08); opacity: 1; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
