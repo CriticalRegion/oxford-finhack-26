@@ -30,12 +30,18 @@
     .sources p { font-size: 20px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
     .statement { max-width: 1470px; margin-top: 112px; font-size: 52px; line-height: 1.32; }
     .statement + .statement { margin-top: 55px; }
-    .captions { display: grid; grid-template-columns: 1fr 1fr; gap: 0 110px; max-width: 1430px; margin-top: 100px; }
-    .captions span { border-top: 1px solid var(--hairline); padding: 22px 0 32px; font-size: 44px; line-height: 1.3; }
-    .demo-note { margin-top: 55px; }
-    .street-copy { max-width: 1400px; margin-top: 120px; }
-    .street-copy p { font-size: 52px; line-height: 1.32; }
-    .street-copy p + p { margin-top: 55px; }
+    .demo-images { display: flex; align-items: stretch; gap: 32px; height: 650px; margin-top: 28px; }
+    .demo-images img, .street-image { display: block; border: 1px solid var(--hairline); object-fit: contain; }
+    .demo-images .console-image { width: 1156px; }
+    .demo-images .phone-image { width: 301px; }
+    .captions { display: flex; flex-wrap: wrap; gap: 8px 36px; margin-top: 18px; }
+    .captions span { font-size: 26px; line-height: 1.3; }
+    .demo-note { margin-top: 10px; }
+    .image-note { margin-top: 7px; font-size: 23px; }
+    .street-layout { display: grid; grid-template-columns: 1240px 1fr; gap: 38px; align-items: center; margin-top: 38px; }
+    .street-image { width: 1240px; }
+    .street-copy p { font-size: 34px; line-height: 1.32; }
+    .street-copy p + p { margin-top: 45px; }
     .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; margin-top: 76px; }
     .column { border-top: 1px solid var(--hairline); padding-top: 25px; }
     .column ul { list-style: none; padding: 0; margin-top: 34px; }
@@ -95,17 +101,26 @@
   </section>
   <section class="slide">
     <h1>One missed payment, one conversation</h1>
+    <div class="demo-images">
+      <img class="console-image" src="img/console.png" alt="Caseworker console showing a scripted Arabic conversation, facts, skills and the review queue">
+      <img class="phone-image" src="img/phone.png" alt="Resident review screen in Arabic, with the understood facts and draft referrals">
+    </div>
     <div class="captions"><span>Signal</span><span>Conversation in her language</span><span>The side remark</span><span>Consent</span><span>Caseworker review</span></div>
     <p class="small demo-note">The screen says "Referral received". The council decides.</p>
+    <p class="small image-note">Screens from the prototype running in scripted mode. All households are synthetic.</p>
     <span class="number">4 / 8</span>
     <aside class="notes">Signal on the map of Cowley Road, tagged "Missed payment". Resident speaks on the phone in Arabic or Spanish. Facts appear in English with her words as evidence. Skills flip one by one; the single-person discount appears from a side remark. One question, then consent. Caseworker tray: three items, each with its rule version and source link (the payment arrangement says officer discretion). "Referral received", then "reviewed by caseworker".</aside>
   </section>
   <section class="slide">
     <h1>One street, not one case</h1>
-    <div class="street-copy">
-      <p>Twelve synthetic households, the same agent, the same rules.</p>
-      <p>The simulator never reviews anything. That stays with a person.</p>
+    <div class="street-layout">
+      <img class="street-image" src="img/street.png" alt="Street simulation showing synthetic households at different stages">
+      <div class="street-copy">
+        <p>Twelve synthetic households, the same agent, the same rules.</p>
+        <p>The simulator never reviews anything. That stays with a person.</p>
+      </div>
     </div>
+    <p class="small image-note">Screens from the prototype running in scripted mode. All households are synthetic.</p>
     <span class="number">5 / 8</span>
     <aside class="notes">Twelve synthetic households on the same street go through the same agent and the same skills. Every colour change on the map follows a stored event. The simulator never reviews anything: the tray fills and waits for a person. Say "synthetic" out loud. **[verify on the hosted URL before using; in live mode this makes about 45 model calls, so rehearse it or run it scripted and say so]**</aside>
   </section>
