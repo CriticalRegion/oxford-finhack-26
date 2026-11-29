@@ -1,0 +1,172 @@
+commit b70a9b5021333f920cf1de5d6b6026e2a56e4437
+Author: Tudor <tudormcraciun1@gmail.com>
+Date:   Sun Nov 29 11:54:18 2026 +0000
+
+    t3-devin-run: ctr-cambridge skill from the Cambridge council page
+    
+    Working-age Universal Credit route in Cambridge: no separate claim is usually
+    needed, so the skill drafts a follow-up (chase after more than six weeks,
+    otherwise check again at six weeks) and sends everything else to review.
+    Registered, not enabled.
+    
+    Generated with [Devin](https://devin.ai)
+    
+    Co-Authored-By: Devin <158243242+devin-ai-integration[bot]@users.noreply.github.com>
+
+diff --git a/src/lib/skills/ctr-cambridge.test.ts b/src/lib/skills/ctr-cambridge.test.ts
+new file mode 100644
+index 0000000..9e04613
+--- /dev/null
++++ b/src/lib/skills/ctr-cambridge.test.ts
+@@ -0,0 +1,69 @@
++// Known answers from the t3-devin-run brief, read against the council page (ctrCambridge.sourceUrl).
++import { describe, expect, it } from "vitest";
++import type { Fact, FactKey, Facts, SkillContext } from "@contracts/types";
++import { ctrCambridge } from "./ctr-cambridge";
++import { skillInfo, skills } from "./index";
++
++// FAKE: test-only case context, not a seeded case.
++const ctx: SkillContext = {
++  caseId: "case-test",
++  signal: { id: "sig-test", type: "missed_council_tax_instalment", occurredAt: "2026-11-02T09:00:00Z", note: "test" },
++};
++const facts = (f: Partial<Record<FactKey, Fact["value"]>>): Facts =>
++  Object.fromEntries(Object.entries(f).map(([key, value]) =>
++    [key, { key, value, status: "proposed", source: "resident" }])) as Facts;
++const base = { age_band: "working_age", on_universal_credit: true, uc_weeks_since_claim: 8, heard_from_council: false };
++const text = (f: Partial<Record<FactKey, Fact["value"]>>) => JSON.stringify(ctrCambridge.check(facts(f), ctx));
++
++describe("ctr-cambridge", () => {
++  it("8 weeks, not heard: follow up, chase the council, more than six weeks", () => {
++    const r = ctrCambridge.check(facts(base), ctx);
++    expect(r).toMatchObject({ status: "applies", action: {
++      id: "case-test:ctr-cambridge", skillId: "ctr-cambridge", kind: "follow_up", version: "v1",
++      sourceUrl: "https://www.cambridge.gov.uk/council-tax-reduction",
++      title: expect.stringContaining("chase the council"), body: expect.stringContaining("more than six weeks") } });
++    if (r.status === "applies") expect(r.action.body).toContain("Please chase the council");
++  });
++  it("3 weeks, not heard: follow up, no separate claim usually needed, check again at six weeks", () => {
++    const r = ctrCambridge.check(facts({ ...base, uc_weeks_since_claim: 3 }), ctx);
++    expect(r).toMatchObject({ status: "applies", action: { kind: "follow_up", title: expect.stringContaining("check again at six weeks") } });
++    if (r.status !== "applies") return;
++    expect(r.action.body).toContain("separate Council Tax Reduction claim is not usually needed");
++    expect(r.action.body).toContain("check again at six weeks");
++    expect(r.action.body).not.toContain("Please chase");
++  });
++  it.each([[6, "check again at six weeks"], [7, "chase the council"]])("%i weeks: %s (more than six, not six)", (weeks, title) => {
++    expect(ctrCambridge.check(facts({ ...base, uc_weeks_since_claim: weeks }), ctx))
++      .toMatchObject({ status: "applies", action: { title: expect.stringContaining(title) } });
++  });
++  it("asks for the weeks when missing", () => {
++    expect(ctrCambridge.check(facts({ age_band: "working_age", on_universal_credit: true }), ctx))
++      .toMatchObject({ status: "needs_fact", fact: "uc_weeks_since_claim" });
++  });
++  it("asks for the first missing fact", () => {
++    expect(ctrCambridge.check({}, ctx)).toMatchObject({ status: "needs_fact", fact: "age_band" });
++    expect(ctrCambridge.check(facts({ ...base, heard_from_council: undefined }), ctx))
++      .toMatchObject({ status: "needs_fact", fact: "heard_from_council" });
++  });
++  it.each([
++    ["pension age", { ...base, age_band: "pension_age" }],
++    ["pension age with nothing else known", { age_band: "pension_age" }],
++    ["age unsure", { ...base, age_band: "unsure" }],
++    ["age unsure with nothing else known", { age_band: "unsure" }],
++    ["not on UC", { ...base, on_universal_credit: false }],
++    ["weeks unsure", { ...base, uc_weeks_since_claim: "unsure" }],
++    ["already heard from the council", { ...base, heard_from_council: true }],
++  ])("needs review for %s", (_n, f) => {
++    expect(ctrCambridge.check(facts(f), ctx).status).toBe("needs_review");
++  });
++  it("never says does_not_apply, eligible or approved", () => {
++    for (const f of [base, { ...base, uc_weeks_since_claim: 3 }, { ...base, age_band: "pension_age" }, { ...base, age_band: "unsure" },
++      { ...base, on_universal_credit: false }, { ...base, heard_from_council: true }, { age_band: "working_age" }])
++      expect(text(f)).not.toMatch(/does_not_apply|eligible|approved/i);
++  });
++  it("is registered as a Devin skill for Cambridge and is not enabled", () => {
++    expect(skills).toContain(ctrCambridge);
++    expect(skillInfo({}).find((s) => s.id === "ctr-cambridge"))
++      .toMatchObject({ origin: "devin", councils: ["demo-cambridge"], subject: "household", enabled: false, reviewedBy: null });
++  });
++});
+diff --git a/src/lib/skills/ctr-cambridge.ts b/src/lib/skills/ctr-cambridge.ts
+new file mode 100644
+index 0000000..3b859d8
+--- /dev/null
++++ b/src/lib/skills/ctr-cambridge.ts
+@@ -0,0 +1,58 @@
++// Rule read from the council's public page (sourceUrl) on 29 Nov 2026, by a Devin session.
++import type { Skill } from "@contracts/types";
++import { draft, firstMissing, firstUnsure, val } from "./util";
++
++const CONTACT_AFTER_WEEKS = 6;
++const NO_SEPARATE_CLAIM = "Cambridge City Council says a separate Council Tax Reduction claim is not usually needed on this route: when the resident tells DWP they want help with Council Tax, DWP sends the council their details automatically.";
++
++export const ctrCambridge: Skill = {
++  id: "ctr-cambridge",
++  version: "v1",
++  title: "Council Tax Reduction (Cambridge, working age on Universal Credit)",
++  sourceUrl: "https://www.cambridge.gov.uk/council-tax-reduction",
++  councils: ["demo-cambridge"],
++  subject: "household",
++  requiredFacts: ["age_band", "on_universal_credit", "uc_weeks_since_claim", "heard_from_council"],
++  origin: "devin",
++  check(facts, ctx) {
++    const unsure = firstUnsure(facts, this.requiredFacts);
++    if (unsure) return { status: "needs_review", why: `The resident is unsure about ${unsure}, so a caseworker should check this route.` };
++    const age = val(facts, "age_band"), uc = val(facts, "on_universal_credit");
++    if ((age !== undefined && age !== "working_age") || (uc !== undefined && uc !== true))
++      return { status: "needs_review", why: "This skill covers the working-age Universal Credit route only. Cambridge has other Council Tax Reduction schemes (pension age, and working age not on Universal Credit), so a caseworker should look." };
++    const missing = firstMissing(facts, this.requiredFacts);
++    if (missing) return { status: "needs_fact", fact: missing, hint: HINTS[missing] ?? missing };
++    const weeks = val(facts, "uc_weeks_since_claim");
++    if (typeof weeks !== "number" || !(weeks >= 0))
++      return { status: "needs_review", why: "The time since the Universal Credit claim is unclear, so a caseworker should check this route." };
++    if (val(facts, "heard_from_council") !== false)
++      return { status: "needs_review", why: "The council has already been in touch, so a caseworker should check what it said and whether the bill has changed." };
++    const intro = `The resident is of working age and claimed Universal Credit ${weeks} ${weeks === 1 ? "week" : "weeks"} ago. They have not heard from the council about Council Tax Reduction. ${NO_SEPARATE_CLAIM}`;
++    if (weeks > CONTACT_AFTER_WEEKS)
++      return {
++        status: "applies",
++        why: `Working age, on Universal Credit, ${weeks} weeks since the claim and nothing from the council: "Please contact us if you haven't heard from us and it has been more than six weeks since you applied for Universal Credit".`,
++        action: draft(this, ctx, {
++          kind: "follow_up",
++          title: "Council Tax Reduction: chase the council (more than six weeks)",
++          body: `${intro} It has been more than six weeks, which is when the council asks to be contacted. Please chase the council's benefits team: ask whether the details arrived from DWP, and check the resident told DWP they want help with Council Tax. The council decides the outcome.`,
++        }),
++      };
++    return {
++      status: "applies",
++      why: `Working age, on Universal Credit, ${weeks} ${weeks === 1 ? "week" : "weeks"} since the claim: "you do not usually need to do a separate Council Tax Reduction claim". The council asks to be contacted only after more than six weeks.`,
++      action: draft(this, ctx, {
++        kind: "follow_up",
++        title: "Council Tax Reduction: no separate claim usually needed, check again at six weeks",
++        body: `${intro} It has not been more than six weeks yet, so there is nothing to chase. Please check the resident told DWP they want help with Council Tax, and check again at six weeks: if they still have not heard from the council after that, contact it. The council decides the outcome.`,
++      }),
++    };
++  },
++};
++
++const HINTS: Record<string, string> = {
++  age_band: "Are they working age or pension age? Ask their age.",
++  on_universal_credit: "Have they claimed Universal Credit?",
++  uc_weeks_since_claim: "How many weeks ago did they apply for Universal Credit?",
++  heard_from_council: "Has the council been in touch about Council Tax Reduction since they applied?",
++};
+diff --git a/src/lib/skills/index.ts b/src/lib/skills/index.ts
+index 55ff73f..cbcd2cf 100644
+--- a/src/lib/skills/index.ts
++++ b/src/lib/skills/index.ts
+@@ -1,11 +1,11 @@
+ // Owner: t2-skills. The registry every lane imports. Add each skill file here.
+-// TODO(t3-devin-run): ctr-cambridge, written by a fresh Devin session (s12).
+ import type { Skill, SkillInfo, SkillState } from "@contracts/types";
++import { ctrCambridge } from "./ctr-cambridge";
+ import { ctrOxford } from "./ctr-oxford";
+ import { paymentArrangement } from "./payment-arrangement";
+ import { singlePersonDiscount } from "./single-person-discount";
+ 
+-export const skills: Skill[] = [ctrOxford, singlePersonDiscount, paymentArrangement];
++export const skills: Skill[] = [ctrOxford, singlePersonDiscount, paymentArrangement, ctrCambridge];
+ 
+ export function skillInfo(state: Record<string, SkillState>): SkillInfo[] {
+   return skills.map(({ id, version, title, sourceUrl, councils, subject, origin }) => ({
