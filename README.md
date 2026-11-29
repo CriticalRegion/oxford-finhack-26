@@ -18,6 +18,7 @@ Local pages:
 - [`/console?role=caseworker`](http://localhost:3000/console?role=caseworker): duty desk and caseworker view.
 - [`/resident/case-ctr-001`](http://localhost:3000/resident/case-ctr-001): resident conversation, consent, "Your plan", an inbox of messages from Demo Council and a control to report a suspicious message (`src/app/resident/Inbox.tsx`).
 - [`/cafe/case-cafe-001`](http://localhost:3000/cafe/case-cafe-001): café forecast and proposal; add `?role=creditor` for the simulated creditor.
+- [`/home/case-ctr-001`](http://localhost:3000/home/case-ctr-001): resident dashboard (status, next instalment, messages, plan, links to the assistant, the self-check and Commons); the console QR code points here (`src/app/home/`).
 - [`/check`](http://localhost:3000/check): resident self-check using household skills; answers are not stored or sent.
 - [`/commons`](http://localhost:3000/commons): scam-warning activity and an overview of synthetic street business debt loops.
 - [`/commons/loops`](http://localhost:3000/commons/loops): synthetic street businesses and invoices; debts in a loop can cancel without money moving, using a tested netting function.
@@ -103,6 +104,7 @@ The turn response reports `mode`; autoplay prints it and the console labels scri
 - The twelve simulation households and their lines are invented (`contracts/fixtures.ts`, `src/app/console/sim/personas.ts`, `src/app/console/sim/Simulation.tsx`).
 - Scripted mode uses pattern matching rather than language understanding (`src/lib/agent/scripted.ts`). Rehearsal lines are synthetic (`contracts/fixtures.ts`, `scripts/smoke.mjs`, `scripts/autoplay.mjs`); Spanish and Arabic are plain translations not yet checked by a native speaker (`src/app/resident/strings.ts`).
 - Listen uses an ElevenLabs synthetic stock voice for agent replies when configured; microphone input uses the browser's speech recognition when available (`src/components/voice/`, `src/app/resident/useSpeech.ts`).
+- Languages: the dashboard, the assistant and `/check` have English, Spanish and Arabic labels and share one language choice (`src/app/home/copy.ts`, `src/app/resident/copy.ts`, `src/app/check/copy.ts`). The Spanish and Arabic text is machine-written and has not been checked by a speaker. Text the server writes (message bodies, drafted item titles, self-help steps, rule text) stays in English and is labelled as such. Commons is English only. No other languages are offered.
 - The `/check` self-check runs household skills independently of the case's skill-state settings (`src/app/check/CheckApp.tsx`).
 - Commons businesses and invoices are synthetic, and owners' agreement to cancel a loop is simulated (`src/lib/commons/seed.ts`, `src/app/commons/CommonsApp.tsx`).
 - Map building heights are illustrative, not surveyed (`src/app/console/map/buildings.ts`). The Devin panel replays a recorded run, not a live session (`src/app/console/devinRuns.ts`); Cambridge tests use a fictional context and reviewer (`src/lib/skills/ctr-cambridge.test.ts`, `src/lib/skills/ctr-cambridge.demo.test.ts`).
