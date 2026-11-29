@@ -253,7 +253,8 @@ describe("live turn (the model is replaced by a scripted driver)", () => {
     expect(seen[1].allowed).toContain("respond");
     // The model was told what the case needs next, and its own label for the question is overruled.
     expect(seen[1].results[0].outcome).toMatchObject({ ok: true, next_step: "ask_resident", fact: "liable_for_bill" });
-    expect(out).toMatchObject({ reply: "Thanks. Is the bill in your name?", askFact: "liable_for_bill" });
+    // The model's label names a fact no skill is waiting on, so nothing is recorded as asked.
+    expect(out).toMatchObject({ reply: "Thanks. Is the bill in your name?", askFact: "age_band" });
     expect(c.facts.adults_in_home?.value).toBe(1);
     expect(c.skillResults["single-person-discount"].status).toBe("needs_fact");   // still needs liable_for_bill
   });
@@ -261,11 +262,12 @@ describe("live turn (the model is replaced by a scripted driver)", () => {
   it("accepts an empty list of facts and still checks the skills", async () => {
     const { c, tb } = await open("Hello?");
     const { driver } = fakeDriver([
-      [call("propose_facts", { facts: [] })],
-      [call("respond", { text: "Hello. Is the bill in your name?", text_en: "Hello. Is the bill in your name?", resident_message_en: "Hello?", asks_fact: "none" })],
+      [call("propose_facts", { facts: [], resident_message_en: "Hello?" })],
+      [call("respond", { text: "Hello. What happened with the payment?", text_en: "Hello. What happened with the payment?", asks_fact: "none" })],
     ]);
     const out = await liveTurn(c, tb, "en", false, driver);
-    expect(out.askFact).toBe("liable_for_bill");
+    expect(out.askFact).toBeNull();          // an open question asks for no single fact
+    expect(out.residentEn).toBe("Hello?");
     expect(Object.keys(c.skillResults)).toContain("payment-arrangement");
   });
 
@@ -297,5 +299,45 @@ describe("live turn (the model is replaced by a scripted driver)", () => {
       delete process.env.GEMINI_API_KEY;
       process.env.AGENT_MODE = "scripted";
     }
+  });
+});
+
+describe("someone who is not the bill payer", () => {
+  it("scripted: a child is not screened; the case goes to a caseworker", async () => {
+    await runTurn({ caseId: OX, message: "hi", lang: "en" });
+    const turn = await runTurn({ caseId: OX, message: "im 5", lang: "en" });
+    const c = (await getStore().getCase(OX))!;
+    expect(c.facts.age_band).toBeUndefined();
+    expect(turn.awaiting).toBe("caseworker");
+    expect(turn.drafts).toHaveLength(0);
+    expect(c.events.map((e) => e.type)).toEqual(expect.arrayContaining(["note_added", "handed_to_human"]));
+  });
+
+  it("never asks a non-payer to agree to anything", async () => {
+    await play(OX, "en");
+    const after = await runTurn({ caseId: OX, message: "Actually the bill is not in my name.", lang: "en" });
+    expect(after.awaiting).toBe("caseworker");
+    const { tb } = await toolbox(OX);
+    expect(tb.requestConsent().ok).toBe(false);
+  });
+
+  it("live: the model can note who replied and hand off, and no question is recorded", async () => {
+    const { c, tb } = await toolbox(OX);
+    addMessage(c, "resident", "en", "no im a child", "no im a child", new Date().toISOString());
+    const steps: ModelCall[][] = [
+      [{ id: "1", name: "propose_facts", args: { facts: [{ key: "liable_for_bill", value: "false", quote: "no im a child", quote_en: "no I'm a child" }], resident_message_en: "No, I'm a child." } }],
+      [
+        { id: "2", name: "note_for_caseworker", args: { text: "A child replied, not the bill payer." } },
+        { id: "3", name: "handoff_to_human", args: { reason: "A child replied." } },
+        { id: "4", name: "respond", args: { text: "Thanks for telling me. I'll ask someone to contact a grown-up at home.", text_en: "Thanks for telling me. I'll ask someone to contact a grown-up at home.", asks_fact: "none" } },
+      ],
+    ];
+    const seen: string[] = [];
+    const driver: Driver = { async next(results) { for (const r of results) seen.push(String((r.outcome as Record<string, unknown>).next_step ?? "")); return steps.shift() ?? []; } };
+    const out = await liveTurn(c, tb, "en", false, driver);
+    expect(seen).toContain("not_the_bill_payer");
+    expect(out.askFact).toBeNull();
+    expect(c.awaiting).toBe("caseworker");
+    expect(c.drafts).toHaveLength(0);
   });
 });

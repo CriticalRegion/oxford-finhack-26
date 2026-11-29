@@ -26,6 +26,8 @@ const toNumber = (tok?: string) => (tok === undefined ? null : /^\d+$/.test(tok)
 
 // State Pension age is moving from 66 to 67, so 66 and 67 go to a person instead of a guess.
 const ageBand = (age: number) => (age < 66 ? "working_age" : age > 67 ? "pension_age" : "unsure");
+// FAKE: crude check for a child on the line; the live model judges this from the conversation.
+const MINOR = /\b(i'?m|i am|im)\s+(a\s+)?(child|kid)\b|\b(i'?m|i am|im)\s+(1[0-7]|[1-9])\b|soy un nin|tengo\s+(1[0-7]|[1-9])\s+anos|انا طفل|عمري\s+(1[0-7]|[1-9])\b/;
 
 type Found = { key: FactKey; value: unknown };
 
@@ -64,7 +66,7 @@ function read(s: string): Found[] {
   }
   const age = /i'?m\s+(\d{2})\b|i am\s+(\d{2})\b|(\d{2})\s+years? old/.exec(s) ?? /tengo\s+(\d{2})\s+anos/.exec(s) ?? /عمري\s+(\d{2})/.exec(s);
   const years = age ? Number(age[1] ?? age[2] ?? age[3]) : null;
-  if (years !== null) out.push({ key: "age_band", value: ageBand(years) });
+  if (years !== null && years >= 18) out.push({ key: "age_band", value: ageBand(years) });
   if (/other debts?|credit card debt|rent arrears|loan arrears/.test(s) || /otras deudas/.test(s) || /ديون اخرى/.test(s)) {
     out.push({ key: "other_debts", value: true });
   }
@@ -75,7 +77,7 @@ function read(s: string): Found[] {
 function readAnswer(s: string, pending: FactKey): unknown {
   if (/(don'?t|do not) know|not sure|no idea/.test(s) || /no (lo )?se\b|no estoy segur/.test(s) || /لا اعرف|لست متاكد/.test(s)) return "unsure";
   const num = /(\d+)/.exec(s);
-  if (pending === "age_band") return num ? ageBand(Number(num[1])) : undefined;
+  if (pending === "age_band") return num && Number(num[1]) >= 18 ? ageBand(Number(num[1])) : undefined;
   if (pending === "adults_in_home" || pending === "uc_weeks_since_claim") {
     if (num) return Number(num[1]);
     const word = s.split(/[^\p{L}\p{N}]+/u).map((t) => toNumber(t)).find((n) => n !== null);
@@ -173,6 +175,12 @@ const SUBMITTED: Text = {
   ar: "طلبك الآن لدى المجلس. سيراجعه موظف مختص، والمجلس يقرر الخطوة التالية.",
 };
 
+const WRONG_PERSON: Text = {
+  en: "Thank you for telling me. I need to speak with the adult who is responsible for the council tax bill, so I've asked a caseworker to get in touch with your household. You don't need to do anything else.",
+  es: "Gracias por decírmelo. Necesito hablar con la persona adulta responsable de la factura del council tax, así que he pedido a una persona del ayuntamiento que se ponga en contacto con su hogar. No tiene que hacer nada más.",
+  ar: "شكراً لإخباري. أحتاج إلى التحدث مع الشخص البالغ المسؤول عن فاتورة ضريبة المجلس، لذلك طلبت من موظف مختص أن يتواصل مع أسرتكم. لا تحتاج إلى فعل أي شيء آخر.",
+};
+
 const COUNCIL_GAP: Text = {
   en: "I don't yet have your council's rules for Council Tax Reduction, so I've flagged that for a caseworker. I can still check other help.",
   es: "Todavía no tengo las normas de su ayuntamiento sobre la reducción del council tax, así que se lo he indicado a una persona del ayuntamiento. Aun así puedo comprobar otras ayudas.",
@@ -239,6 +247,10 @@ export function decide(c: Case, tb: Toolbox, lang: Lang): Omit<TurnOutput, "resi
   if (c.queue.length > 0) return say(SUBMITTED, lang);
   settle(c, tb);
   if (tb.enabledSkills().length === 0) return say(NO_SKILL, lang);
+  if (c.subject === "household" && c.facts.liable_for_bill?.value === false) {
+    if (c.awaiting !== "caseworker") tb.handoffToHuman("The person replying says they are not responsible for the bill; a caseworker should reach the bill payer.");
+    return say(WRONG_PERSON, lang);
+  }
   const ask = nextFactToAsk(c.skillResults);
   if (ask) return say(QUESTIONS[ask] ?? GENERIC_QUESTION, lang, ask);
   if (c.awaiting === "resident_consent") return say(FOUND(c.drafts.length), lang);
@@ -252,6 +264,12 @@ export function decide(c: Case, tb: Toolbox, lang: Lang): Omit<TurnOutput, "resi
 export function scriptedTurn(
   c: Case, tb: Toolbox, message: string, lang: Lang, pending: FactKey | null, councilGap = false,
 ): TurnOutput {
+  if (MINOR.test(plain(message))) {
+    tb.checkAll();
+    tb.noteForCaseworker("The person replying says they are a child, not the bill payer.");
+    tb.handoffToHuman("A child replied; a caseworker should reach the bill payer another way.");
+    return { ...say(WRONG_PERSON, lang), residentEn: englishLine(c.id, lang, message) };
+  }
   const facts = extractFacts(c, message, lang, pending);
   if (facts.length) tb.proposeFacts(facts);
   else tb.checkAll();

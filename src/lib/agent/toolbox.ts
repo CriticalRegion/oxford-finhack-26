@@ -174,6 +174,9 @@ export function createToolbox(c: Case, deps: AgentDeps, skillState: Record<strin
 
     requestConsent(): ToolOutcome {
       if (c.queue.length > 0) return fail("This case has already been sent for review.");
+      if (c.subject === "household" && c.facts.liable_for_bill?.value !== true) {
+        return fail("Only the person responsible for the bill can agree to send anything, and that is not confirmed.");
+      }
       const results = checkAll();
       const actions = Object.values(results).flatMap((r) => (r.status === "applies" ? [r.action] : []));
       const before = c.drafts.map((d) => d.id).sort().join("|");

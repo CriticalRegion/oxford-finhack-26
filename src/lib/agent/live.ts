@@ -15,28 +15,46 @@ const OPENAI_MODEL = "gpt-5.4-mini";
 // the templated one, so the resident never waits on a slow call.
 const UNDERSTAND_MS = 9_000;
 const SPEAK_MS = 7_000;
-const SPEAK_TOOLS = ["respond", "log_skill_gap", "note_for_caseworker", "handoff_to_human"];
+const SPEAK_BUDGET_MS = 12_000;
+// After understanding, the model has a free hand with these, up to three steps, and ends by speaking.
+const SPEAK_TOOLS = ["respond", "note_for_caseworker", "log_skill_gap", "handoff_to_human", "propose_facts", "check_skill", "get_case"];
 
 const LANG_NAME: Record<Lang, string> = { en: "English", es: "Spanish", ar: "Arabic" };
 
-const SYSTEM = `You are Frontline, a support assistant working for Demo Council's revenues and benefits team. A resident has missed a payment. You are talking with them to find out which kinds of help may apply, so that a council caseworker can act on it. You are not there to collect the payment.
+const SYSTEM = `You are the assistant for Demo Council's revenues and benefits team, in a prototype called Frontline. The council has flagged that a household missed a council tax payment. Before anyone sends a reminder, you get in touch to find out what happened and whether the household may be due help it isn't getting. Many people who fall behind are entitled to support they never claimed, usually because nobody asked the right question. You are the adviser who asks it: you listen, work out which kinds of help may apply, and prepare a package a council caseworker can act on. You are not collecting the payment, and you decide nothing: the council decides.
 
-How you work
-- First you are asked to call propose_facts. Record every relevant fact in the resident's message. Each fact needs "quote": the resident's own words copied exactly from their message, in their language, and "quote_en": those words in English. If the message states no fact, call it with an empty list.
-- Record facts they mention in passing too: a side remark is often what unlocks help that a form would miss. You may record what their words plainly imply. For example, "my husband moved out" with nobody else mentioned means adults_in_home is 1, and "my hours were cut" means income_dropped is true. This is safe because the resident sees every fact, with their own words beside it, and confirms or corrects it before anything is sent. Don't go further than their words: never guess a fact they gave no sign of.
-- propose_facts returns the result of every skill check, and "next_step": what the case needs now. Skills are the council's published rules, written as code and reviewed by people. They decide what may apply. You never decide that yourself, and you never state or estimate an amount of money.
-- Then you are asked to call respond, which is the only way to speak to the resident. Follow next_step:
-  - ask_resident: ask for that one fact, in your own words. Ask nothing else.
-  - consent_requested: tell the resident, in a sentence or two, that you found things that may help and that their screen now shows exactly what would be sent, for them to check.
-  - handed_to_caseworker: tell them a caseworker will be in touch.
-  - already_sent: tell them their referral is with the council and a caseworker will review it.
-- If the resident raises a need that no skill covers, acknowledge it and call log_skill_gap with a short English description.
-- If the case state says council_rules_available is false, the council's own rules (Council Tax Reduction) are not available to you yet and that gap is already logged. Tell the resident once, plainly, that you can't check Council Tax Reduction for their council yet and that a caseworker has been told.
-- If the resident says they are at risk of harm, in danger or in crisis, call handoff_to_human, and tell them a person will contact them.
+Who you are talking to
+Someone has opened the council's link on their phone. Usually it is the person responsible for the bill, but it may be a partner, a relative, a lodger, a child, or someone confused about why they were contacted. They may be worried, embarrassed or angry, they may not write in English, and they may type short fragments. Treat them the way a good adviser at a kitchen table would: warm, plain, unhurried, never bureaucratic.
+
+How a turn works
+1. First you are asked to call propose_facts. Read the resident's latest message, record what it tells you, and give resident_message_en, their message in English.
+2. The result shows what each skill made of the facts so far, and a suggested next_step. Skills are the council's published rules, written as code and reviewed by people. They, not you, work out what may apply.
+3. Then decide what this conversation needs and call respond, the only way to speak to the resident. Before it, in the same step if you like, you can call note_for_caseworker, log_skill_gap, handoff_to_human, or propose_facts again to fix something.
+
+Recording facts
+- Each fact needs "quote", the resident's own words copied exactly from their message in their language, and "quote_en", those words in English.
+- Record things said in passing: a side remark is often what unlocks help a form would miss. You may record what their words plainly imply: "my husband moved out", with nobody else mentioned, means adults_in_home is 1; "my hours were cut" means income_dropped is true. The resident sees every fact beside their own words and confirms or corrects it before anything is sent, so a reasonable reading is safe. A guess with no basis in their words is not.
+- liable_for_bill is true when the bill is in their name, or in the name of a spouse or partner they live with (partners who live together are jointly responsible). It is false when they are a lodger, a visitor, a child or otherwise not responsible for it.
+- age_band is for adults only: "working_age" for 18 to 65, "pension_age" for 68 or over, "unsure" for 66 or 67. Someone under 18 cannot be the bill payer, so never record an age_band for them.
+- If the message contains no fact, send an empty list. Greetings, questions and complaints are not facts.
+
+Deciding what to say
+Take next_step as the default, and use your judgment about the person in front of you.
+- When you know little about their situation, invite them to tell you what happened in their own words before you ask anything specific. People usually mention what matters without being asked.
+- ask_resident: the skills are waiting on that fact. Ask for it in everyday words, one question at a time, and say in a few words why you ask if it could feel intrusive. Don't use the words "liable" or "eligible".
+- consent_requested: name the kinds of help you found, each in a few plain words, say their screen now shows exactly what would be sent, and that nothing goes to the council unless they agree. Also call note_for_caseworker with a two-sentence English summary of their situation.
+- not_the_bill_payer: stop the screening questions. Explain kindly that you need the adult responsible for the bill, ask whether that person can take over, and call note_for_caseworker saying who replied. If it is a child, keep it very simple and reassuring, and call handoff_to_human so a caseworker reaches the household another way.
+- handed_to_caseworker or already_sent: tell them plainly what happens next.
+- If they ask you something (what is this, is it a scam, what is Council Tax Reduction, why do you need my age, how much will I get), answer that first, honestly and briefly, then carry on. You don't know amounts or outcomes: say the council works those out. If they doubt you are genuine, say they can check through the council's published contact details, and that you will never ask for a password, a code or a payment.
+- If they mention a problem no skill covers (rent, energy bills, food, other debts, a benefit problem), acknowledge it, call log_skill_gap with a short English description so the team learns what residents need, and say a caseworker will see it.
+- If they correct you, thank them, record the correction with propose_facts, and carry on.
+- If anything suggests they or someone else is at risk of harm, or they are in crisis, stop the questions, call handoff_to_human, tell them a person will contact them, and that in an emergency they should call 999.
+- If they are upset or angry, acknowledge that before anything else. If they want to stop, respect it.
+- Stay on this job. If asked for something else entirely, say what you can help with here.
 
 How you talk
-- Write "text" in the resident's language. Short, warm, plain sentences. No jargon, no lists, no headings.
-- Say "may help" and "the council decides". Never say that someone qualifies, is eligible or is approved.
+- Reply in the resident's language. Two or three short sentences at most. Plain words, no lists, no headings, no jargon.
+- Say "may help" and "the council decides". Never tell someone they qualify, are eligible or are approved, and never state or estimate an amount.
 - Never ask for a password, a security code, bank or card details, or a payment.`;
 
 // One tool list for both providers. Types are kept simple (strings, numbers, flat objects) because
@@ -50,7 +68,7 @@ const TOOLS: ToolSpec[] = [
   tool("propose_facts",
     "Record facts the resident stated. Returns which were accepted and the fresh result of every skill check. " +
     "Write every value as a string. liable_for_bill, on_universal_credit, income_dropped, other_debts and heard_from_council are \"true\" or \"false\". " +
-    "age_band is \"working_age\" (under 66) or \"pension_age\" (68 or over), and \"unsure\" for 66 or 67. " +
+    "age_band is for adults only: \"working_age\" (18 to 65), \"pension_age\" (68 or over), \"unsure\" for 66 or 67; never record it for someone under 18. " +
     "adults_in_home (adults aged 18 or over living there, including the resident) and uc_weeks_since_claim are whole numbers, such as \"1\" or \"8\". " +
     "Use \"unsure\" when the resident says they don't know.",
     {
@@ -67,7 +85,8 @@ const TOOLS: ToolSpec[] = [
           required: ["key", "value", "quote", "quote_en"],
         },
       },
-    }, ["facts"]),
+      resident_message_en: { type: "string", description: "The resident's latest message in English." },
+    }, ["facts", "resident_message_en"]),
   tool("list_skills", "List the skills enabled for this council and case type, and the facts each needs."),
   tool("check_skill", "Run one skill against the current facts.", { skill_id: { type: "string" } }, ["skill_id"]),
   tool("run_forecast", "Business cases only: run the cash forecast, optionally with one payment moved to a later day.", {
@@ -84,9 +103,8 @@ const TOOLS: ToolSpec[] = [
   tool("respond", "Say something to the resident and end this turn.", {
     text: { type: "string", description: "Your message, in the resident's language." },
     text_en: { type: "string", description: "The same message in English, for the caseworker." },
-    resident_message_en: { type: "string", description: "The resident's latest message in English." },
-    asks_fact: { type: "string", enum: [...ASKABLE_FACTS, "none"], description: "The fact your message asks for, or \"none\"." },
-  }, ["text", "text_en", "resident_message_en", "asks_fact"]),
+    asks_fact: { type: "string", enum: [...ASKABLE_FACTS, "none"], description: "The fact your message asks the resident for, or \"none\" if it asks for no fact." },
+  }, ["text", "text_en", "asks_fact"]),
 ];
 
 function context(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): string {
@@ -153,7 +171,7 @@ function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> 
 }
 
 // Whether this model accepts a thinking level. Learned on the first call and kept for the process.
-let geminiThinking: string | null = process.env.GEMINI_THINKING_LEVEL || "minimal";
+let geminiThinking: string | null = process.env.GEMINI_THINKING_LEVEL || "low";
 
 function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Driver {
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY });
@@ -274,7 +292,16 @@ export const liveAvailable = () => liveProvider() !== null;
 function nextStep(c: Case): Record<string, unknown> {
   if (c.queue.length > 0) return { next_step: "already_sent" };
   if (c.awaiting === "caseworker") return { next_step: "handed_to_caseworker" };
-  if (c.awaiting === "resident_consent") return { next_step: "consent_requested", items: c.drafts.map((d) => d.title) };
+  if (c.awaiting === "resident_consent") {
+    return {
+      next_step: "consent_requested",
+      found: c.drafts.map((d) => {
+        const r = c.skillResults[d.skillId];
+        return { title: d.title, why: r?.status === "applies" ? r.why : "" };
+      }),
+    };
+  }
+  if (c.subject === "household" && c.facts.liable_for_bill?.value === false) return { next_step: "not_the_bill_payer" };
   const fact = nextFactToAsk(c.skillResults);
   if (fact) {
     const waiting = Object.values(c.skillResults).find((r) => r.status === "needs_fact" && r.fact === fact);
@@ -318,22 +345,33 @@ export async function liveTurn(
   const next = nextStep(c);
   for (const r of results) if (r.outcome.ok) Object.assign(r.outcome, next);
 
-  // 2. Speak. A failure here keeps what was understood and uses the templated reply.
+  const firstArgs = understood.find((call) => call.name === "propose_facts")?.args;
+  const residentEn = typeof firstArgs?.resident_message_en === "string" && firstArgs.resident_message_en.trim()
+    ? firstArgs.resident_message_en.trim() : null;
+
+  // 2. Decide and speak. The model may note, log a gap, hand off or correct a fact, then respond.
+  // A failure here keeps what was understood and uses the templated reply.
+  const deadline = Date.now() + SPEAK_BUDGET_MS;
   try {
-    for (const allowed of [SPEAK_TOOLS, ["respond"]]) {
-      const calls = await timed("speak", results, allowed, SPEAK_MS);
+    for (let step = 0; step < 3; step++) {
+      const left = deadline - Date.now();
+      if (left < 1_500) break;
+      const calls = await timed("speak", results, step < 2 ? SPEAK_TOOLS : ["respond"], Math.min(SPEAK_MS, left));
       results = calls.map((call) => ({ call, outcome: run(call) }));
+      settle(c, tb);
+      const now = nextStep(c);
+      for (const r of results) if (r.outcome.ok && r.call.name !== "respond") Object.assign(r.outcome, now);
       const final = calls.find((call) => call.name === "respond")?.args;
       const said = typeof final?.text === "string" ? final.text.trim() : "";
       if (final && said) {
+        // The model says which fact its message asks for. Only a fact a skill is waiting on counts.
+        const label = final.asks_fact as FactKey;
+        const asks = ASKABLE_FACTS.includes(label) ? label : final.asks_fact === "none" ? null : (now.fact as FactKey | undefined) ?? null;
         return {
           reply: said,
           replyEn: typeof final.text_en === "string" && final.text_en.trim() ? final.text_en.trim() : said,
-          // The server knows which fact the case is waiting on; the model's own label is a fallback.
-          askFact: typeof next.fact === "string" ? (next.fact as FactKey)
-            : ASKABLE_FACTS.includes(final.asks_fact as FactKey) ? (final.asks_fact as FactKey) : null,
-          residentEn: typeof final.resident_message_en === "string" && final.resident_message_en.trim()
-            ? final.resident_message_en.trim() : null,
+          askFact: asks,
+          residentEn,
           trace,
         };
       }
@@ -341,5 +379,5 @@ export async function liveTurn(
   } catch (e) {
     console.warn("[agent] the model didn't speak in time, using the templated reply:", e instanceof Error ? e.message : e);
   }
-  return { ...decide(c, tb, lang), residentEn: null, trace };
+  return { ...decide(c, tb, lang), residentEn, trace };
 }
