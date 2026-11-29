@@ -30,6 +30,8 @@ let cafeForecastOk = false;
 let cafeProposalOk = false;
 let cafeRepeatOk = false;
 let cafeAcceptOk = false;
+let scamReportSeq = null;
+let reminderOk = false;
 let draftIds = [];
 let queueIds = [];
 
@@ -200,6 +202,48 @@ await step("café forecast reflects the moved rent", async () => {
   const f = await r.json();
   expect(f.payrollBalancePence === 40000, `payrollBalancePence is ${f.payrollBalancePence}`);
   expect(f.firstShortfall?.day === 12, `first shortfall day is ${f.firstShortfall?.day}`);
+});
+
+await step("resident reports a suspicious message", async () => {
+  expect(resetOk, "initial reset failed");
+  const r = await post(`${casePath}/scam-report`, { text: "A suspicious message asked for a code." });
+  expect(r.ok, `status ${r.status}`);
+  const { event } = await r.json();
+  const c = await readCase();
+  expect(event?.type === "scam_reported" && c.events.some((e) => e.seq === event.seq && e.type === "scam_reported"), "missing scam_reported event");
+  scamReportSeq = event.seq;
+});
+
+await step("caseworker sends a reminder", async () => {
+  expect(resetOk, "initial reset failed");
+  const text = "Your next council tax instalment is due soon.";
+  const r = await post(`${casePath}/messages`, { kind: "reminder", text });
+  expect(r.ok, `status ${r.status}`);
+  const c = await readCase();
+  const event = c.events.filter((e) => e.type === "council_message").at(-1);
+  expect(event?.data.kind === "reminder" && event.data.text === text, "missing reminder event");
+  reminderOk = true;
+});
+
+await step("caseworker broadcasts a warning linked to the report", async () => {
+  expect(scamReportSeq !== null && reminderOk, "scam report or reminder step failed");
+  const text = "Demo Council will never ask for a code or a payment by text.";
+  const list = await get("/api/cases");
+  expect(list.ok, `GET /api/cases status ${list.status}`);
+  const { cases } = await list.json();
+  const r = await post("/api/messages/broadcast", { kind: "scam_warning", text, report: { caseId, seq: scamReportSeq } });
+  expect(r.ok, `status ${r.status}`);
+  const result = await r.json();
+  expect(result.sent === cases.length, `sent ${result.sent}, expected ${cases.length}`);
+  for (const c of [await readCase(), await readCafe()]) {
+    expect(c.events.some((e) => e.type === "council_message" && e.data.broadcast === true && e.data.text === text), `missing broadcast on ${c.id}`);
+  }
+});
+
+await step("message route rejects a bad kind", async () => {
+  expect(resetOk, "initial reset failed");
+  const r = await post(`${casePath}/messages`, { kind: "bad", text: "Example." });
+  expect(r.status === 400, `expected 400, got ${r.status}`);
 });
 
 await step("POST /api/reset restores every case", async () => {

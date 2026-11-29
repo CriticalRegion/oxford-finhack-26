@@ -16,12 +16,14 @@ const pending = (g.__frontlineVoicePending ??= new Map());
 
 class VoiceProviderError extends Error {}
 
+const voiceKey = () => process.env.ELEVENLABS_API_KEY || process.env.ELEVENLABS_KEY;
+
 export async function GET() {
-  return NextResponse.json({ enabled: Boolean(process.env.ELEVENLABS_API_KEY) });
+  return NextResponse.json({ enabled: Boolean(voiceKey()) });
 }
 
 export async function POST(req: Request) {
-  const key = process.env.ELEVENLABS_API_KEY;
+  const key = voiceKey();
   if (!key) return fail(503, "voice is not configured");
 
   const b = await body(req);

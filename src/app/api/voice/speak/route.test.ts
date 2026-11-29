@@ -16,6 +16,7 @@ const mockCase = (id: string, messages: ReturnType<typeof message>[]) => ({ id, 
 
 beforeEach(() => {
   vi.stubEnv("ELEVENLABS_API_KEY", "test-key");
+  vi.stubEnv("ELEVENLABS_KEY", "");
   vi.stubEnv("ELEVENLABS_VOICE_ID", "");
   vi.stubEnv("ELEVENLABS_MODEL", "");
   getCase.mockReset();
@@ -26,6 +27,17 @@ afterEach(() => {
 });
 
 describe("voice", () => {
+  it("uses ELEVENLABS_KEY when the primary key is absent", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "");
+    vi.stubEnv("ELEVENLABS_KEY", "alias-test-key");
+    const fetch = vi.fn().mockResolvedValue(new Response("audio"));
+    vi.stubGlobal("fetch", fetch);
+    getCase.mockResolvedValue(mockCase("alias-test", [message(2, "agent", "hello")]));
+    expect(await (await GET()).json()).toEqual({ enabled: true });
+    expect((await post({ caseId: "alias-test" })).status).toBe(200);
+    expect(fetch.mock.calls[0][1].headers["xi-api-key"]).toBe("alias-test-key");
+  });
+
   it("reports configuration and refuses a missing key", async () => {
     vi.stubEnv("ELEVENLABS_API_KEY", "");
     expect(await (await GET()).json()).toEqual({ enabled: false });
