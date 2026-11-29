@@ -67,6 +67,20 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A27. Lens: point your phone at anything and see the money behind it (03:35; recommended of this pair)
+- **One sentence:** An augmented-reality X-ray for the physical world's money: hold up your camera and the truth floats over QR codes, shopfronts, finance adverts, letters, charity buckets and "for sale" boards.
+- **What it sees:** scam QR stickers (Which?: QR subscription traps are among the most reported complaints to its scam tool, [Which?](https://www.which.co.uk/news/article/qr-codes-are-still-being-hijacked-to-set-subscription-traps-and-scams-alyxt1h5FrBD)); the real company behind a shop and whether it's failing (Antibody engine); a finance advert's true total cost and whether the lender is FCA-authorised (Promise engine); whether a letter/bill is real and right; whether a charity is on the Charity Commission register; who owns a property and its future flood risk (High Water engine). Devin builds new lenses on demand.
+- **Demo:** judges point their own phones at planted objects: a fake QR poster turns red ("payment page registered 3 days ago"), a car-finance advert shows its true cost, a charity bucket label turns green.
+- **Why big:** everyday use for everyone; a visual unlike any finance demo; the front end for every engine designed tonight.
+- **Originality:** one search found only safety advice, no app overlaying financial truth on physical objects. Needs a deeper check.
+
+### A28. Before: money that arrives before the disaster, anywhere on Earth (03:35)
+- **One sentence:** Watches the planet's real flood/drought/food-price forecasts and, when a trigger is crossed, sends pre-funded cash to the phones of households in the path before it hits (parametric insurance for the world's poorest), with a voice call in their language (Roll Call skills).
+- **Steps:** real global forecasts (open satellite/weather data); trigger maps villages and households; pooled donor/insurer money released automatically; payouts via mobile-money test systems (e.g. M-Pesa developer sandbox); Devin adds new countries' payment systems and forecast models; donor/NGO command centre + recipient phone.
+- **Demo:** a 3D Earth with today's real forecasts; judges fund the pool live (card test mode); a real forecast crosses its trigger and their money arcs into thousands of phones 3 days before the water arrives.
+- **Originality (from memory, not searched):** anticipatory cash already exists inside GiveDirectly and WFP programmes in specific countries; new part would be open, live, planet-wide infrastructure anyone can fund and trigger.
+- **Option (Abhi, 03:35):** extend to the whole disaster: before / during / after (see chat notes).
+
 ### A25. Promise: every promise a financial company makes you, running as live code (03:32; Abhi: "cool but boring")
 - **One sentence:** Devin compiles every agreement you have (loans, cards, BNPL, mortgage, insurance, phone, tenancy, energy) into tested code (only accepted when it reproduces the contract's own legally required figures), adds UK consumer law as code, runs your real bank feed through it continuously, and enforces every broken promise (chargeback, Section 75, complaint citing real ombudsman decisions, a voice agent calling the firm).
 - **Firm side:** lenders run it over their loan book for Consumer Duty evidence.
