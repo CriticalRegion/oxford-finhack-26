@@ -26,7 +26,7 @@ export function Feed({ cases, left = 0 }: { cases: CaseSummary[]; left?: number 
   }
   if (!seen || seen.rows.length === 0) return null;
   return (
-    <div className="city-feed pointer-events-none absolute top-4 w-[250px] text-xs" style={{ left: left + 16 }}>
+    <div className="city-feed pointer-events-none absolute top-14 w-[250px] text-xs" style={{ left: left + 16 }}>
       <p className="mb-1 text-muted">Latest status changes</p>
       <ul>
         {seen.rows.map((r, i) => (
