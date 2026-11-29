@@ -54,6 +54,30 @@
     .reality .column ul { margin-top: 22px; }
     .reality .column li { font-size: 34px; line-height: 1.25; margin-top: 16px; }
     .reality .ask { margin-top: 44px; }
+    .exits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 54px; margin-top: 70px; }
+    .exit { border-top: 1px solid var(--hairline); padding-top: 22px; }
+    .exit strong { display: block; font-size: 104px; line-height: 1; font-weight: 600; }
+    .exit h2 { margin-top: 30px; font-size: 38px; }
+    .exit p { margin-top: 22px; color: var(--muted); font-size: 32px; line-height: 1.35; }
+    .exit-line { margin-top: 62px; }
+    .why .buyer-lines { margin-top: 54px; }
+    .why .buyer-lines p { font-size: 36px; line-height: 1.3; }
+    .why .buyer-lines p + p { margin-top: 25px; }
+    .why .sources p { font-size: 18px; line-height: 1.3; }
+    .reality .column li { font-size: 31px; margin-top: 13px; }
+    .reality .ask { margin-top: 30px; font-size: 36px; }
+    .reality .closing { margin-top: 22px; font-size: 49px; font-weight: 600; }
+    .title-slide .frontline-name { margin-top: 48px; font-size: 56px; font-weight: 600; }
+    .title-slide .small { margin-top: 58px; }
+    .doors-lead { max-width: 1600px; margin-top: 48px; color: var(--muted); font-size: 32px; line-height: 1.35; }
+    .doors .exits { margin-top: 70px; }
+    .doors .exit h2 { margin-top: 0; }
+    .impact-layout { display: grid; grid-template-columns: 1040px 1fr; gap: 42px; align-items: center; margin-top: 42px; }
+    .impact-layout img { display: block; width: 100%; border: 1px solid var(--hairline); }
+    .impact-block + .impact-block { margin-top: 28px; }
+    .impact-block h2 { font-size: 34px; }
+    .impact-block p { margin-top: 8px; font-size: 28px; line-height: 1.32; }
+    .impact-note { margin-top: 24px; max-width: 1650px; font-size: 23px; line-height: 1.4; }
     .notes { display: none; position: absolute; z-index: 5; left: 104px; right: 260px; bottom: 100px; max-height: 370px; overflow: auto; padding: 24px 30px; border: 1px solid var(--muted); background: #16263c; color: var(--paper); font-size: 25px; line-height: 1.4; }
     .show-notes .current .notes { display: block; }
     @page { size: 1920px 1080px; margin: 0; }
@@ -70,59 +94,64 @@
 <main class="stage">
   <section class="slide current">
     <div class="title-slide">
-      <h1>Frontline</h1>
-      <p class="intro">Councils flag who is struggling. Frontline handles what happens next.</p>
+      <h1>The council calls first.<br>Day 1 of 63.</h1>
+      <p class="frontline-name">Frontline</p>
       <p class="small">Prototype with synthetic households. Oxford FinHack, 29 November 2026.</p>
     </div>
     <span class="number">1 / 8</span>
-    <aside class="notes">"Councils already know which households have missed a payment. What they lack is a way to reach each one in time, in their own language."</aside>
+    <aside class="notes">"From April 2027 every council must wait 63 days between a missed payment and taking away instalments. Frontline fills those days: the council calls first, and the conversation ends in a bill the household can pay."</aside>
   </section>
   <section class="slide">
-    <h1>A missed payment is the earliest signal</h1>
+    <h1>Today the council speaks last</h1>
     <div class="figures">
-      <div class="figure"><strong>£6bn</strong><p>council tax arrears in England, a record, up from £3.5bn before the pandemic</p></div>
-      <div class="figure"><strong>£2.9bn</strong><p>spent by English councils on temporary accommodation, April 2025 to March 2026</p></div>
-      <div class="figure"><strong>135,580</strong><p>households in temporary accommodation</p></div>
+      <div class="figure"><strong>£7.4bn</strong><p>council tax outstanding in England at 31 March 2026</p></div>
+      <div class="figure"><strong>+£782m</strong><p>added in one year</p></div>
+      <div class="figure"><strong>95.6%</strong><p>collected in-year in 2025-26, down 0.3 points</p></div>
     </div>
-    <p class="signal-line">Today that signal triggers a letter about one debt.</p>
+    <p class="signal-line">A letter about one debt. A final notice. Court. Bailiffs.</p>
     <div class="sources">
-      <p>Policy in Practice, 4 March 2026, citing government council tax collection statistics<br>https://policyinpractice.co.uk/blog/future-proofing-council-tax-support-for-lgr-and-the-2027-policy-reset/</p>
-      <p>Crisis, 17 September 2026<br>https://www.crisis.org.uk/about-us/crisis-media-centre/council-spend-on-temporary-accommodation-reaches-a-record-29-billion/</p>
+      <p>MHCLG, Collection rates for Council Tax and non-domestic rates in England, 2025 to 2026, updated 31 July 2026<br>https://www.gov.uk/government/statistics/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026</p>
     </div>
     <span class="number">2 / 8</span>
-    <aside class="notes">Council tax arrears in England: a record £6bn, up from £3.5bn before the pandemic. Councils spent £2.9bn on temporary accommodation in 2025/26, with 135,580 households in it. A missed instalment is the earliest signal a council gets; today it triggers a letter about one debt.</aside>
+    <aside class="notes">£7.4bn of council tax outstanding in England, up £782m in a year. In-year collection fell to 95.6%. And today the council speaks last: a letter in English about one debt, a final notice, court, bailiffs. The resident is expected to work out what help exists.</aside>
   </section>
-  <section class="slide">
-    <h1>The help exists. The rules are public.</h1>
-    <p class="statement">What is missing is the step between "flagged" and "a caseworker has a complete case".</p>
-    <p class="statement">That step is a conversation, and it is where the things a form never asks come out.</p>
+  <section class="slide doors">
+    <h1>What happens in those 63 days</h1>
+    <p class="doors-lead">From April 2027: at least 63 days after a missed payment before a household loses instalments. Liability order costs capped at £100.</p>
+    <div class="exits">
+      <div class="exit"><h2>Two doors</h2><p>The council reaches out. Anyone can check for themselves.</p></div>
+      <div class="exit"><h2>One engine</h2><p>The same reviewed, tested rules behind both.</p></div>
+      <div class="exit"><h2>Three exits</h2><p>The resident does it today. The council makes one decision on a finished draft. A person takes over.</p></div>
+    </div>
+    <div class="sources"><p>GOV.UK, 15 April 2026: https://www.gov.uk/government/news/council-tax-shake-up-to-protect-the-most-vulnerable-households</p></div>
     <span class="number">3 / 8</span>
-    <aside class="notes">The help exists and the rules are public. The failure is the step between "flagged" and "a caseworker has a complete case". That step is a conversation, and it is where things a form never asks about come out.</aside>
+    <aside class="notes">Two doors: the council reaches out when its records flag a missed payment, and anyone can walk in and check for themselves. One engine: the same reviewed rules behind both. Three exits: the resident does it today, the council makes one decision on a finished draft, or a person takes over.</aside>
   </section>
   <section class="slide">
-    <h1>One missed payment, one conversation</h1>
+    <h1>The council reaches out</h1>
     <div class="demo-images">
       <img class="console-image" src="img/console.png" alt="Caseworker console showing a scripted Arabic conversation, facts, skills and the review queue">
-      <img class="phone-image" src="img/phone.png" alt="Resident review screen in Arabic, with the understood facts and draft referrals">
+      <img class="phone-image" src="img/phone.png" alt="Resident's plan in Arabic">
     </div>
-    <div class="captions"><span>Signal</span><span>Conversation in her language</span><span>The side remark</span><span>Consent</span><span>Caseworker review</span></div>
+    <div class="captions"><span>Signal</span><span>Conversation in her language</span><span>The side remark</span><span>Her plan</span><span>Caseworker decides</span></div>
     <p class="small demo-note">The screen says "Referral received". The council decides.</p>
     <p class="small image-note">Screens from the prototype running in scripted mode. All households are synthetic.</p>
     <span class="number">4 / 8</span>
-    <aside class="notes">Signal on the map of Cowley Road, tagged "Missed payment". Resident speaks on the phone in Arabic or Spanish. Facts appear in English with her words as evidence. Skills flip one by one; the single-person discount appears from a side remark. One question, then consent. Caseworker tray: three items, each with its rule version and source link (the payment arrangement says officer discretion). "Referral received", then "reviewed by caseworker".</aside>
+    <aside class="notes">"These are households the council's own records flagged. Nobody here asked for help." Resident speaks on the phone in Arabic or Spanish. Facts appear in English with her words as evidence. Skills flip one by one; the single-person discount appears from a side remark. The questions it still needs, then she agrees to what is sent. Her phone ends on "Your plan": what she does herself today, what went to the council. Caseworker tray: three finished items, each with its rule version and source link (the payment arrangement says officer discretion). Open one: the whole request is there. "Referral received", then "reviewed by caseworker". **[if built: send a reminder from Messages (M) and show it arrive in her inbox]**</aside>
   </section>
   <section class="slide">
-    <h1>One street, not one case</h1>
-    <div class="street-layout">
-      <img class="street-image" src="img/street.png" alt="Street simulation showing synthetic households at different stages">
-      <div class="street-copy">
-        <p>Twelve synthetic households, the same agent, the same rules.</p>
-        <p>The simulator never reviews anything. That stays with a person.</p>
+    <h1>What the council gets</h1>
+    <div class="impact-layout">
+      <img src="img/workload.png" alt="Council impact panel showing counts and editable assumptions">
+      <div>
+        <div class="impact-block"><h2>Time</h2><p>The agent holds the conversation. A caseworker makes one-click decisions on finished drafts.</p></div>
+        <div class="impact-block"><h2>Money</h2><p>A bill a household can pay is worth more than one it cannot. We never take a share of what is recovered.</p></div>
+        <div class="impact-block"><h2>Resources</h2><p>One reminder, or one confirmed scam warning, reaches every resident's inbox with one click.</p></div>
       </div>
     </div>
-    <p class="small image-note">Screens from the prototype running in scripted mode. All households are synthetic.</p>
+    <p class="small impact-note">Counted from stored cases and events. Staff minutes and hourly cost are the council's own assumptions. Messages are in-app only in this prototype.</p>
     <span class="number">5 / 8</span>
-    <aside class="notes">Twelve synthetic households on the same street go through the same agent and the same skills. Every colour change on the map follows a stored event. The simulator never reviews anything: the tray fills and waits for a person. Say "synthetic" out loud. **[verify on the hosted URL before using; in live mode this makes about 45 model calls, so rehearse it or run it scripted and say so]**</aside>
+    <aside class="notes">Time: the agent holds the conversation and a caseworker makes one-click decisions on finished drafts; the console counts it from stored cases and events, and the minutes and hourly cost are the council's own assumptions. Money: a bill a household can pay is worth more than one it cannot, and we never take a share of what is recovered. Resources: one reminder before a payment falls due, or one confirmed scam warning, reaches every resident's inbox with one click. In the prototype that is in-app only.</aside>
   </section>
   <section class="slide">
     <h1>What the AI does, and what it cannot</h1>
@@ -133,29 +162,34 @@
     <p class="limit-line">Enforced in code, with tests.</p>
     <p class="small bottom-note">New rules arrive as code. A Devin session drafted a second council's rule from its public page; it stays off until a person reviews it.</p>
     <span class="number">6 / 8</span>
-    <aside class="notes">Does: understand what a resident says in three languages, pick what to check and what to ask, draft the hand-over. Does not: decide who gets help, write an amount into a draft, send drafts to the review queue without consent. Those are refusals in code, with tests. One line on Devin: a Devin session wrote a second council's rule and tests from its public page; it sits in the repo switched off, because nothing is enabled without a named human reviewer.</aside>
+    <aside class="notes">Does: understand what a resident says in three languages, pick what to check and what to ask, draft the hand-over. Cannot: decide who gets help, write an amount into a draft, send drafts to the review queue without consent. Those are refusals in code, with tests. One line on Devin: a Devin session wrote a second council's rule and tests from its public page; it sits in the repo switched off, because nothing is enabled without a named human reviewer.</aside>
   </section>
-  <section class="slide">
+  <section class="slide why">
     <h1>Who buys it</h1>
     <div class="buyer-lines">
-      <p>Buyer: a council's revenues and benefits team.</p>
-      <p>Pilot: one council, one benefit, one caseworker team.</p>
-      <p>Measured on referrals completed, caseworker time per case, and applications completed.</p>
-      <p>No price yet. The procurement route comes first.</p>
+      <p>Buyer: a council's revenues and benefits team. 296 billing authorities in England.</p>
+      <p>Hypothesis: an annual licence per council, plus assurance of each rule. Never per case, never a share of money recovered.</p>
+      <p>Our arithmetic, roughly: last year's 0.3-point slip in collection is about £450k for an average council.</p>
+      <p>Crisis and Resilience Fund: £842m a year for prevention, 2026 to 2029.</p>
+    </div>
+    <div class="sources">
+      <p>MHCLG collection rates 2025 to 2026: https://www.gov.uk/government/statistics/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026</p>
+      <p>Local Government Association, 31 October 2025: https://www.local.gov.uk/about/news/councils-england-react-plans-new-local-crisis-and-resilience-fund</p>
     </div>
     <span class="number">7 / 8</span>
-    <aside class="notes">Buyer: a council's revenues and benefits team. Pilot: one council, one benefit, one caseworker team, a fixed number of referrals, measured against the council's current outreach on referrals completed and caseworker time per case. No price yet; we need the procurement route first.</aside>
+    <aside class="notes">Buyer: a council's revenues and benefits team; 296 billing authorities in England. Hypothesis: an annual licence per council, plus assurance of each rule against the council's published scheme. Never per case and never a share of money recovered. Roughly, and this is our arithmetic: last year's 0.3-point slip in collection is about £450k for an average council. The Crisis and Resilience Fund puts £842m a year into prevention.</aside>
   </section>
   <section class="slide reality">
     <h1>What is real</h1>
     <div class="columns">
-      <div class="column"><h2>Real</h2><ul><li>The published rules, with a source on each item that has one</li><li>Tested skills</li><li>The agent loop and its refusals</li><li>Consent and the caseworker queue</li><li>The street footprints (OpenStreetMap)</li></ul></div>
-      <div class="column"><h2>Simulated, and labelled</h2><ul><li>Demo Council</li><li>Every household, including the twelve on the map</li><li>The council data feed</li><li>Building heights</li></ul></div>
+      <div class="column"><h2>Real</h2><ul><li>The published rules, with a source on each item that has one</li><li>Tested skills</li><li>The agent loop and its refusals</li><li>Consent and the caseworker queue</li><li>Counts from stored cases and events</li><li>The street footprints (OpenStreetMap)</li></ul></div>
+      <div class="column"><h2>Simulated, and labelled</h2><ul><li>Demo Council</li><li>Every household, including those on the map</li><li>The council data feed</li><li>Message delivery (in-app only)</li><li>Building heights</li></ul></div>
     </div>
     <p class="ask">The ask: one conversation with a council revenues team.</p>
+    <p class="closing">The council calls first.</p>
     <p class="small bottom-note">https://oxford-finhack-26.vercel.app<br>github.com/CriticalRegion/oxford-finhack-26</p>
     <span class="number">8 / 8</span>
-    <aside class="notes">Real: the published rules, the tested skills, the agent loop and its refusals, consent, the caseworker queue, the street footprints (OpenStreetMap). Simulated and labelled: the council, every household including the twelve simulation households, the data feed, the building heights on the map. Ask: one conversation with a council revenues team.</aside>
+    <aside class="notes">Real: the published rules, the tested skills, the agent loop and its refusals, consent, the caseworker queue, the counts, the street footprints. Simulated and labelled: the council, every household, the data feed, message delivery, building heights. Ask: one conversation with a council revenues team. Close: "The council calls first."</aside>
   </section>
 </main>
 <script>
