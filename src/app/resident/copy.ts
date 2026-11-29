@@ -51,6 +51,9 @@ export interface Copy {
   reportFailed: string;
   reportedTitle: string;
   checkLink: string;       // the link to /check
+  dashboard: string;       // the link back to /home/[caseId]
+  backToDashboard: string;
+  sentLead: string;        // said to the resident, above the requests written for the council
 }
 
 const en: Copy = {
@@ -66,10 +69,10 @@ const en: Copy = {
   ],
   startersTitle: "Start with one of these, or type your own",
   starters: ["My hours were cut", "I lost my job", "My partner moved out", "I'm not sure why I got this"],
-  helpOne: "kind of help may apply",
-  helpMany: "kinds of help may apply",
+  helpOne: "way we may be able to help, found so far",
+  helpMany: "ways we may be able to help, found so far",
   helpChecking: "Checking what may apply",
-  checkingMore: "Checking {n} more",
+  checkingMore: "Still checking {n}",
   helpTitle: "Help that may apply",
   sendToCouncil: "Send to Demo Council",
   changeLanguage: "Change language",
@@ -98,6 +101,9 @@ const en: Copy = {
   reportFailed: "That didn't send. Your text is still here. Try again.",
   reportedTitle: "You reported",
   checkLink: "Check what help applies",
+  dashboard: "Dashboard",
+  backToDashboard: "Back to your dashboard",
+  sentLead: "This is what we would ask Demo Council to look at for you. The wording below is written for the caseworker who reads it.",
 };
 
 const es: Copy = {
@@ -113,10 +119,10 @@ const es: Copy = {
   ],
   startersTitle: "Empieza con una de estas o escribe la tuya",
   starters: ["Me redujeron las horas", "Perdí mi trabajo", "Mi pareja se fue de casa", "No sé por qué recibí esto"],
-  helpOne: "tipo de ayuda podría aplicarse",
-  helpMany: "tipos de ayuda podrían aplicarse",
+  helpOne: "forma en que podríamos ayudar, por ahora",
+  helpMany: "formas en que podríamos ayudar, por ahora",
   helpChecking: "Comprobando qué podría aplicarse",
-  checkingMore: "Comprobando {n} más",
+  checkingMore: "Aún comprobando {n}",
   helpTitle: "Ayudas que podrían aplicarse",
   sendToCouncil: "Enviar a Demo Council",
   changeLanguage: "Cambiar idioma",
@@ -145,6 +151,9 @@ const es: Copy = {
   reportFailed: "No se ha enviado. Tu texto sigue aquí. Inténtalo de nuevo.",
   reportedTitle: "Lo que has notificado",
   checkLink: "Comprueba qué ayudas se aplican",
+  dashboard: "Panel",
+  backToDashboard: "Volver a tu panel",
+  sentLead: "Esto es lo que pediríamos a Demo Council que revise por ti. El texto de abajo está escrito para la persona del ayuntamiento que lo lee.",
 };
 
 const ar: Copy = {
@@ -160,10 +169,10 @@ const ar: Copy = {
   ],
   startersTitle: "ابدأ بإحدى هذه العبارات أو اكتب ما تريد",
   starters: ["ساعات عملي خُفّضت", "فقدت عملي", "زوجي غادر المنزل", "لا أعرف لماذا وصلني هذا"],
-  helpOne: "نوع من المساعدة قد ينطبق",
-  helpMany: "أنواع من المساعدة قد تنطبق",
+  helpOne: "طريقة قد نساعد بها حتى الآن",
+  helpMany: "طرق قد نساعد بها حتى الآن",
   helpChecking: "أتحقق مما قد ينطبق",
-  checkingMore: "أتحقق من {n} أخرى",
+  checkingMore: "ما زلت أتحقق من {n}",
   helpTitle: "مساعدة قد تنطبق",
   sendToCouncil: "إرسال إلى Demo Council",
   changeLanguage: "تغيير اللغة",
@@ -192,6 +201,9 @@ const ar: Copy = {
   reportFailed: "لم يُرسَل البلاغ. نصّك ما زال هنا. حاول مرة أخرى.",
   reportedTitle: "ما أبلغت عنه",
   checkLink: "تحقّق من المساعدة التي تنطبق",
+  dashboard: "لوحتي",
+  backToDashboard: "العودة إلى لوحتك",
+  sentLead: "هذا ما سنطلب من Demo Council النظر فيه من أجلك. النص أدناه مكتوب للموظف الذي يقرؤه.",
 };
 
 export const COPY: Record<Lang, Copy> = { en, es, ar };

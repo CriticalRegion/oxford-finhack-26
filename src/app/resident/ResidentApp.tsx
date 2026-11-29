@@ -290,7 +290,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
           </AnimatePresence>
         </div>
 
-        <main ref={scroller} onScroll={onScroll} inert={sheetOpen || inboxOpen} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-5">
+        <main ref={scroller} onScroll={onScroll} inert={sheetOpen || inboxOpen} className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-5 ${sheetOpen ? "invisible" : ""}`}>
           <div ref={content} className={trayShown ? "pb-28" : "pb-4"}>
             {state.status === "loading" && <Skeleton label={t.loading} />}
 
@@ -328,8 +328,9 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
           </div>
         </main>
 
-        {kase && conversationShown && (
-          <footer inert={sheetOpen || inboxOpen} className="relative shrink-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+        {/* While the review sheet is open it has the only reply box; the conversation stays in its disclosure. */}
+        {kase && conversationShown && !sheetOpen && (
+          <footer inert={inboxOpen} className="relative shrink-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
             {chatting && !pinned && messageCount > seenCount && (
               <motion.button
                 {...POP}

@@ -67,7 +67,7 @@ function read(s: string): Found[] {
   const age = /i'?m\s+(\d{2})\b|i am\s+(\d{2})\b|(\d{2})\s+years? old/.exec(s) ?? /tengo\s+(\d{2})\s+anos/.exec(s) ?? /عمري\s+(\d{2})/.exec(s);
   const years = age ? Number(age[1] ?? age[2] ?? age[3]) : null;
   if (years !== null && years >= 18) out.push({ key: "age_band", value: ageBand(years) });
-  if (/other debts?|credit card debt|rent arrears|loan arrears/.test(s) || /otras deudas/.test(s) || /ديون اخرى/.test(s)) {
+  if (/other debts?|credit card debts?|rent arrears|loan arrears|in debt|owe money|payday loan|overdraft|behind (on|with) (my |the )?(rent|bills|loan|credit card|energy|gas|electric)/.test(s) || /otras deudas/.test(s) || /ديون اخرى/.test(s)) {
     out.push({ key: "other_debts", value: true });
   }
   return out;

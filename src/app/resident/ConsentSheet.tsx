@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import type { ActionDraft, Case } from "@contracts/types";
 import { Conversation, Isolated, lastAgentMessage } from "./Conversation";
 import type { Copy } from "./copy";
-import { SelfHelpList, selfHelpSteps } from "./SelfHelp";
+import { SelfHelpSection, selfHelpSteps } from "./SelfHelp";
 import { residentFacts, type Strings } from "./strings";
 import { BUTTON_ACCENT, BUTTON_QUIET, CARD, HEADING, LABEL, SMALL, SPRING, SPRING_SOFT, STAGGER } from "./ui";
 
@@ -164,6 +164,7 @@ export function ConsentSheet({ kase, t, x, opening, busy, sent, isTicked, onTick
 
         <section>
           <h2 className="font-medium">{t.wouldSendTitle}</h2>
+          <p className={`mt-1 text-muted ${SMALL}`}>{x.sentLead}</p>
           {t.inEnglishNote && <p className={`mt-1 text-muted ${SMALL}`}>{t.inEnglishNote}</p>}
           <ul className="mt-3 space-y-3">
             {kase.drafts.map((draft, i) => (
@@ -180,7 +181,8 @@ export function ConsentSheet({ kase, t, x, opening, busy, sent, isTicked, onTick
           </ul>
         </section>
 
-        <SelfHelpList steps={selfHelpSteps(kase)} t={t} x={x} />
+        {/* The full steps, with the numbers to call: the same cards the plan shows after sending. */}
+        <SelfHelpSection steps={selfHelpSteps(kase)} t={t} x={x} note={x.notSent} />
 
         <section>{children}</section>
 

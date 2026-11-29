@@ -105,7 +105,8 @@ export function Plan({ kase, t, x, opening }: { kase: Case; t: Strings; x: Copy;
         </div>
       </details>
 
-      <div className="flex justify-center">
+      <div className="flex flex-col items-center gap-1">
+        <a href={`/home/${kase.id}`} className={`font-medium text-(--r-accent) underline underline-offset-4 ${SMALL}`}>{x.backToDashboard}</a>
         <CheckLink label={x.checkLink} />
       </div>
 

@@ -138,6 +138,13 @@ export function Header({ caseId, lang, onLang, t, x, scripted, phase, unread, in
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        {/* Back to the resident's dashboard, where the plan, messages and next instalment live. */}
+        <a href={`/home/${caseId}`} className={`${PILL_TAG} flex items-center gap-1 border-(--r-accent) font-medium text-(--r-accent)`}>
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 3.5L5.5 8l4.5 4.5" />
+          </svg>
+          {x.dashboard}
+        </a>
         <span className={`${PILL_TAG} font-medium text-ink`}>
           {t.caseRef} <bdi className="font-mono">{sessionRef(caseId)}</bdi>
         </span>
