@@ -680,7 +680,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     ? skillLabel(result.status, "fact" in result ? result.fact : undefined)
                     : "not checked";
                 return (
-                  <li key={s.id} className={`flex items-baseline justify-between gap-4 border-b ${RULE} px-4 py-1`}>
+                  <li key={s.id} className={`flex items-baseline justify-between gap-4 border-b ${RULE} px-4 py-0.5`}>
                     <span className="min-w-0 text-sm">
                       {s.title}
                       {result?.status === "applies" && (

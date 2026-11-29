@@ -13,7 +13,7 @@ const clock = (iso: string) => new Date(iso).toTimeString().slice(0, 5);
 const SOON_DAYS = 3;
 
 export interface HubEvents { caseId: string; events: CaseEvent[] }
-type Due = CaseSummary & { nextInstalmentDue?: string };
+type Due = CaseSummary;
 const message = (e: CaseEvent) => e.data as unknown as CouncilMessage & { report?: { caseId: string; seq: number } };
 
 export function hubCounts(hub: HubEvents[]) {

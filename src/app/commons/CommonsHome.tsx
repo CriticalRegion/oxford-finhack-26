@@ -25,19 +25,24 @@ export function CommonsHome() {
     async function load() {
       try {
         const list = (await (await fetch("/api/cases", { cache: "no-store" })).json()) as CasesResponse;
-        const households = list.cases.filter((c) => c.subject === "household");
         const full = await Promise.all(
-          households.map(async (c) => (await (await fetch(`/api/cases/${c.id}`, { cache: "no-store" })).json()) as Case),
+          list.cases.map(async (c) => (await (await fetch(`/api/cases/${c.id}`, { cache: "no-store" })).json()) as Case),
         );
         if (cancelled) return;
-        // A warning goes to every resident, so the first household's events hold the whole list.
+        // A warning goes to every case, so the first case's events hold the whole list.
         setWarnings(
           (full[0]?.events ?? [])
             .filter((e) => e.type === "council_message" && (e.data as unknown as CouncilMessage).kind === "scam_warning")
             .map((e) => ({ at: e.at, text: (e.data as unknown as CouncilMessage).text }))
             .reverse(),
         );
-        setResidents(households.length);
+        setResidents(
+          full.reduce(
+            (n, c) =>
+              n + c.events.filter((e) => e.type === "council_message" && (e.data as unknown as CouncilMessage).kind === "scam_warning").length,
+            0,
+          ),
+        );
         setReports(full.reduce((n, c) => n + c.events.filter((e) => e.type === "scam_reported").length, 0));
       } catch {
         // keep the last known state; the next poll retries
@@ -81,7 +86,7 @@ export function CommonsHome() {
             {[
               [reports, "suspicious messages reported by residents"],
               [warnings.length, "confirmed by a caseworker, one click each"],
-              [warnings.length * residents, "warnings delivered to residents' inboxes"],
+              [residents, "warnings delivered to inboxes"],
             ].map(([value, label]) => (
               <div key={String(label)} className={`border-r ${RULE} px-4 py-2`}>
                 <div className="text-2xl leading-tight">{value}</div>
