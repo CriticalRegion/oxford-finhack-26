@@ -1,0 +1,9 @@
+/* Focus rings in the brand accent (design revision 2). The accent itself is set as CSS variables on the
+   page root in Frame.tsx; it is written out here because a CSS module scopes custom property names. */
+.root :focus-visible:not(textarea) {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.root textarea:focus-visible {
+  outline: none;
+}

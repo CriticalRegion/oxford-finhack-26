@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import type { Strings } from "./strings";
-import { LABEL } from "./ui";
+import { LABEL, SPRING } from "./ui";
 
 function Tick() {
   return (
@@ -12,21 +12,29 @@ function Tick() {
   );
 }
 
-// Tell us, Check, Sent. The current step is marked by weight and one solid ink bar that slides along the rail;
-// finished steps keep a thin ink line and a tick. Nothing here is told by colour.
+// Tell us, Check, Sent. Each step is a short track; finished and current steps are filled with ink, the
+// current one also carries the weight. Told by fill, weight and a tick, never by colour.
 export function ProgressRail({ step, t }: { step: 1 | 2 | 3; t: Strings }) {
   const labels = [t.stepTell, t.stepCheck, t.stepSent];
   return (
-    <ol aria-label={t.progress} className="grid shrink-0 grid-cols-3 gap-2 border-b border-(--hairline) px-4 pb-2">
+    <ol aria-label={t.progress} className="grid shrink-0 grid-cols-3 gap-2 border-b border-(--hairline) px-4 pb-3">
       {labels.map((label, i) => {
         const n = i + 1;
         const current = n === step;
         const done = n < step;
         return (
-          <li key={n} aria-current={current ? "step" : undefined} className="relative pt-2">
-            <span className={`absolute inset-x-0 top-0 h-px ${done ? "bg-ink" : "bg-(--hairline)"}`} />
-            {current && <motion.span layoutId="rail-bar" className="absolute inset-x-0 top-0 h-1 bg-ink" />}
-            <span className={`flex items-center gap-1 ${LABEL} ${current ? "font-medium text-ink" : "text-muted"}`}>
+          <li key={n} aria-current={current ? "step" : undefined}>
+            <span className="relative block h-1 overflow-hidden rounded-full bg-(--hairline)">
+              {(done || current) && (
+                <motion.span
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={SPRING}
+                  className="absolute inset-0 origin-left rounded-full bg-ink rtl:origin-right"
+                />
+              )}
+            </span>
+            <span className={`mt-2 flex items-center gap-1 ${LABEL} ${current ? "font-medium text-ink" : "text-muted"}`}>
               {done ? <Tick /> : <span>{n}</span>}
               <span>{label}</span>
               {done && <span className="sr-only">({t.done})</span>}

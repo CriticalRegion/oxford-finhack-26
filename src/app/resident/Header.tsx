@@ -1,62 +1,120 @@
 "use client";
 
-import { motion } from "motion/react";
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import type { Lang } from "@contracts/types";
-import { COUNCIL_NAME, LANGS, SCRIPTED_LABEL, SYNTHETIC_LABEL, sessionRef, type Strings } from "./strings";
-import { LABEL, TAG } from "./ui";
+import { AssistantMark } from "./AssistantMark";
+import type { Copy } from "./copy";
+import { LANGS, SCRIPTED_LABEL, SYNTHETIC_LABEL, sessionRef, type Strings } from "./strings";
+import { LABEL, SMALL, SOFT_SHADOW, SPRING, PILL_TAG, type Phase } from "./ui";
+
+function Globe() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <circle cx="10" cy="10" r="7.25" />
+      <path d="M2.75 10h14.5M10 2.75c2.2 2.3 2.2 12.2 0 14.5M10 2.75c-2.2 2.3-2.2 12.2 0 14.5" />
+    </svg>
+  );
+}
 
 interface Props {
   caseId: string;
   lang: Lang;
   onLang: (lang: Lang) => void;
   t: Strings;
+  x: Copy;
   scripted: boolean;
+  phase: Phase;
 }
 
-// Always on screen: the fictional council's name, the language control, the case reference and the honesty tags.
-export function Header({ caseId, lang, onLang, t, scripted }: Props) {
+// Always on screen: the assistant's mark and name (it carries the fictional council's name), what it is
+// doing right now, the language control, the case reference and the honesty tags.
+export function Header({ caseId, lang, onLang, t, x, scripted, phase }: Props) {
+  const [open, setOpen] = useState(false);
+  const status = phase === "reading" ? x.reading : phase === "checking" ? x.checking : x.ready;
+
   return (
-    <header className="shrink-0 px-4 pb-2 pt-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="shrink-0 font-medium">
-          <bdi>{COUNCIL_NAME}</bdi>
-        </p>
-        <div
-          role="group"
-          aria-label={t.language}
-          className="grid min-w-0 flex-1 grid-cols-3 overflow-hidden rounded-panel border border-ink sm:max-w-64"
-        >
-          {LANGS.map((l, i) => {
-            const active = l.code === lang;
-            return (
-              <button
-                key={l.code}
-                type="button"
-                lang={l.code}
-                aria-pressed={active}
-                onClick={() => onLang(l.code)}
-                className={`relative min-h-12 px-1 text-sm leading-[1.2] ${i > 0 ? "border-s border-ink" : ""} ${
-                  active ? "font-medium text-paper-warm" : "text-ink"
-                }`}
+    <header className="relative z-20 shrink-0 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+      <div className="flex items-center gap-3">
+        <AssistantMark working={phase !== "ready"} />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium leading-[1.25] rtl:leading-[1.5]">{x.assistantName}</p>
+          <p role="status" className={`flex items-center gap-2 text-muted ${LABEL}`}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={phase}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16 }}
+                className={phase === "ready" ? "" : "text-(--r-accent)"}
               >
-                {/* One ink block slides to the chosen language. */}
-                {active && <motion.span layoutId="lang-block" className="absolute inset-0 bg-ink" />}
-                <span className="relative">{l.label}</span>
-              </button>
-            );
-          })}
+                {status}
+              </motion.span>
+            </AnimatePresence>
+          </p>
+        </div>
+
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-label={x.changeLanguage}
+            onClick={() => setOpen(!open)}
+            className={`flex h-11 items-center gap-2 rounded-full border border-(--hairline) bg-white px-3 font-medium ${SMALL}`}
+          >
+            <Globe />
+            <span className="uppercase">{lang}</span>
+          </button>
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                role="menu"
+                initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                transition={SPRING}
+                className={`absolute end-0 top-full z-30 mt-2 w-44 rounded-2xl border border-(--hairline) bg-white p-1 ${SOFT_SHADOW}`}
+              >
+                {LANGS.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={l.code === lang}
+                    lang={l.code}
+                    onClick={() => {
+                      onLang(l.code);
+                      setOpen(false);
+                    }}
+                    className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-start ${SMALL} ${
+                      l.code === lang ? "bg-(--r-accent-soft) font-medium text-(--r-accent)" : "text-ink"
+                    }`}
+                  >
+                    <span>{l.label}</span>
+                    {l.code === lang && (
+                      <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3.5 8.5l3 3 6-6.5" />
+                      </svg>
+                    )}
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <p className={`me-auto text-muted ${LABEL}`}>
-          {t.caseRef} <bdi>{sessionRef(caseId)}</bdi>
-        </p>
-        <span dir="ltr" lang="en" title={t.synthetic} className={TAG}>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className={`${PILL_TAG} font-medium text-ink`}>
+          {t.caseRef} <bdi className="font-mono">{sessionRef(caseId)}</bdi>
+        </span>
+        <span dir="ltr" lang="en" title={t.synthetic} className={PILL_TAG}>
           {SYNTHETIC_LABEL}
         </span>
         {scripted && (
-          <span dir="ltr" lang="en" title={t.scripted} className={TAG}>
+          <span dir="ltr" lang="en" title={t.scripted} className={PILL_TAG}>
             {SCRIPTED_LABEL}
           </span>
         )}
