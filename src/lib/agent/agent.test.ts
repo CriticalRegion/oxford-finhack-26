@@ -354,11 +354,13 @@ describe("a routine live turn", () => {
         return [{ id: "1", name: "propose_facts", args: {
           facts: [{ key: "income_dropped", value: "true", quote: "My hours were cut", quote_en: "My hours were cut" }],
           resident_message_en: said, acknowledgement: "I'm sorry to hear that.", acknowledgement_en: "I'm sorry to hear that.", needs_judgment: "no",
+          other_needs: "Cannot pay rent either",
         } }];
       },
     };
     const out = await liveTurn(c, tb, "en", false, driver);
     expect(calls).toBe(1);
+    expect(c.events.at(-1)).toMatchObject({ type: "skill_gap_logged", data: { need: "Cannot pay rent either" } });
     expect(out.reply).toBe("I'm sorry to hear that. Is the council tax bill in your name, or in the name of a partner you live with?");
     expect(out.askFact).toBe("liable_for_bill");
   });

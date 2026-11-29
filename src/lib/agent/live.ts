@@ -86,10 +86,11 @@ const TOOLS: ToolSpec[] = [
         },
       },
       resident_message_en: { type: "string", description: "The resident's latest message in English." },
+      other_needs: { type: "string", description: "In English: any problem they mention that the council tax skills don't cover, such as rent, energy bills, food, other debts or a benefit problem. Empty if none." },
       acknowledgement: { type: "string", description: "One short, warm sentence in the resident's language that responds to what they just said (for example sympathy for what they described, or thanks for an answer). Empty if there is nothing to acknowledge." },
       acknowledgement_en: { type: "string", description: "That sentence in English." },
       needs_judgment: { type: "string", enum: ["no", "yes"], description: "\"yes\" if a set follow-up question would handle this message badly: they asked you something, are not the bill payer or may be a child, are upset, raised another problem, corrected you, may be at risk, or said anything unexpected. \"no\" if they simply told you about their situation or answered your question." },
-    }, ["facts", "resident_message_en", "acknowledgement", "acknowledgement_en", "needs_judgment"]),
+    }, ["facts", "resident_message_en", "other_needs", "acknowledgement", "acknowledgement_en", "needs_judgment"]),
   tool("list_skills", "List the skills enabled for this council and case type, and the facts each needs."),
   tool("check_skill", "Run one skill against the current facts.", { skill_id: { type: "string" } }, ["skill_id"]),
   tool("run_forecast", "Business cases only: run the cash forecast, optionally with one payment moved to a later day.", {
@@ -349,6 +350,9 @@ export async function liveTurn(
   for (const r of results) if (r.outcome.ok) Object.assign(r.outcome, next);
 
   const firstArgs = understood.find((call) => call.name === "propose_facts")?.args;
+  // A need no skill covers is logged for the team and the caseworker, whichever path the turn takes.
+  const otherNeeds = typeof firstArgs?.other_needs === "string" ? firstArgs.other_needs.trim() : "";
+  if (otherNeeds && !/^(none|n\/a|no)\.?$/i.test(otherNeeds)) tb.logSkillGap(otherNeeds);
   const residentEn = typeof firstArgs?.resident_message_en === "string" && firstArgs.resident_message_en.trim()
     ? firstArgs.resident_message_en.trim() : null;
 
