@@ -1,5 +1,7 @@
 # Frontline: the AI caseworker (agent-first version)
 
+> **Planning document from the morning of 29 Nov 2026, kept for the record.** It was written before the build and parts of it were later changed or cut (for example the Cambridge case and the café pitch). See [`README.md`](README.md) for what was built and what is simulated.
+
 **Status:** draft for team review, written 10:47 on Sun 29 Nov 2026 (Om). It responds to Abhi's [`MAIN_IDEA_3.md`](https://github.com/CriticalRegion/oxford-finhack-26/blob/main/MAIN_IDEA_3.md) and Sanjiv's `FRONTLINE_MARKET_PITCH.md` (PR #2). Not agreed yet. Abhi makes the final call.
 
 **What this file does not change:** the case model, statuses, audit rules, honest outcome labels and seeded café figures in [`FRONTLINE_PRODUCT_SPEC.md`](FRONTLINE_PRODUCT_SPEC.md). Nothing is built yet, so everything below is the build target, not a description of working software.

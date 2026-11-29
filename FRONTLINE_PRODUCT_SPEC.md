@@ -1,5 +1,7 @@
 # Frontline product specification
 
+> **Planning document from the morning of 29 Nov 2026, kept for the record.** It was written before the build and parts of it were later changed or cut (for example the Cambridge case and the café pitch). See [`README.md`](README.md) for what was built and what is simulated.
+
 Frontline is an early-intervention platform for organisations that help people and businesses in financial difficulty. It receives a warning, opens a case, uses the organisation’s policy to identify the next action, and helps the affected person take that action. It records the outcome and hands the case to a human wherever judgment or authority is required.
 
 The first release handles two problems through the same case system. A council can reach a household after a missed payment and prepare a support referral. A business adviser can act on an approaching payroll shortfall and see how a creditor’s response changes the forecast. The Oxford street view is the way an operator follows these cases and the way the team shows the product in five minutes.
