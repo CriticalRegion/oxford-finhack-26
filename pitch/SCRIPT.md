@@ -1,120 +1,117 @@
 # Frontline: 5-minute script for four speakers
 
-Written 15:47 Sun 29 Nov 2026 by @tudor's session. About 650 spoken words; the demo carries the rest.
-Speakers are a suggestion, swap freely: **SANJIV** (problem, close), **ABHI** (console), **OM** (phone, AI),
-**TUDOR** (how it works, business model). Figures and sources: `pitch/STATS.md`.
+Rewritten 15:56 Sun 29 Nov 2026 by @tudor's session to follow `pitch/deck.html` slide by slide, in deck
+order, using the words on each slide. About 620 spoken words. Speakers are a suggestion, swap freely:
+**SANJIV** (slides 1, 2, 8), **TUDOR** (slides 3, 7), **ABHI** (slides 4 console, 5), **OM** (slides 4 phone, 6).
 
-Judging criteria and where each is answered:
-
-| Criterion | Weight | Where |
+| Criterion | Weight | Slides |
 |---|---|---|
-| Problem & Insight | 25% | 0:00 to 1:00 |
-| Application of AI | 20% | 1:00 to 1:20, and 3:05 to 3:30 |
-| Prototype & Execution | 20% | 1:20 to 3:05 (live demo), 3:30 to 3:50 |
-| Commercial Potential | 20% | 3:50 to 4:40 |
-| Pitch & Clarity | 15% | one sentence at the start, repeated at the end |
-
-Before going on: `POST /api/reset`, load the console once, console on the projector, phone in OM's hand.
+| Problem & Insight | 25% | 1, 2 |
+| Application of AI | 20% | 3, 6 |
+| Prototype & Execution | 20% | 4, 8 |
+| Commercial Potential | 20% | 5, 7 |
+| Pitch & Clarity | 15% | the same sentence opens slide 1 and closes slide 8 |
 
 ---
 
-## 0:00 Slide 1. The sentence (SANJIV)
+## Slide 1 (0:00). The council calls first. Day 1 of 63. SANJIV
 
-"From April 2027, every council in England must wait sixty-three days after a missed council tax payment
-before it can take away a household's right to pay by instalments.
+"From April 2027, every council in England must wait at least sixty-three days after a missed council tax
+payment before a household loses the right to pay by instalments.
 
 Frontline is what the council does with those sixty-three days. The council calls first, and the
-conversation ends in a bill the household can pay."
+conversation ends in a bill the household can pay. What you will see is a prototype with synthetic
+households."
 
-## 0:20 Slide 2. Problem and insight (SANJIV)
+## Slide 2 (0:25). Today the council speaks last. SANJIV
 
-"Households owe their councils seven point four billion pounds in council tax. That grew by seven hundred
-and eighty-two million in one year.
+"Seven point four billion pounds of council tax is outstanding in England. Seven hundred and eighty-two
+million was added in one year, and in-year collection fell to ninety-five point six per cent.
 
-Here is what we learned. People do ask for help. In a StepChange survey, eighty-six per cent of their
-clients in arrears had contacted their council. But in their latest survey, only one in twenty said the
-council considered their situation.
+Today the council speaks last. A letter about one debt. A final notice. Court. Bailiffs. The household is
+expected to work out for itself what help exists, and the council never hears why the payment was missed."
 
-Councils send every household the same demand, because the rules push them to, and a small revenues team
-cannot assess each case. Then it goes to court and to bailiffs, who on Citizens Advice's figures recover
-about thirty pence in the pound. Meanwhile three point three billion pounds of Council Tax Support goes
-unclaimed. The help exists. Nobody has the time to match it to the household."
+*(Optional, spoken only, not on the slide: "In StepChange's 2024 client survey, one in twenty said the
+council considered their situation.")*
 
-## 1:00 Slide 3. How it works (TUDOR)
+## Slide 3 (0:55). What happens in those 63 days. TUDOR
 
-"Frontline gives every household the individual assessment the council cannot staff.
+"So what happens in those sixty-three days?
 
-One AI agent talks to the resident in their own language. The council's published rules sit behind it as
-reviewed, tested code. And every finding leaves by one of three exits: the resident does it themselves
-today, the council makes one decision on a finished draft, or a person takes over."
+Two doors. The council reaches out when its own records show a missed payment, and anyone can walk in and
+check for themselves.
 
-## 1:20 Slide 4. Live demo (ABHI on the console, OM on the phone)
+One engine. The same reviewed, tested rules sit behind both.
 
-**ABHI:** "This is the duty desk for Demo Council. Everything on it is synthetic. These households were
-flagged by the council's own records. Nobody here asked for help. I send today's reminders."
-*(Messages, send due reminders. Select CTR-001.)*
+Three exits. The resident does it today. The council makes one decision on a finished draft. Or a person
+takes over. Caseworker time is spent only on the last two."
 
-**OM:** "I am Amina. The council's message arrives on my phone, and I answer in my own language."
-*(Send the first demo line in Arabic or Spanish.)* "I said: my hours were cut, I started Universal Credit,
-and my husband moved out in September."
+## Slide 4 (1:20). The council reaches out. ABHI and OM
 
-**ABHI:** "On the desk her words become facts in English, each with her own quote as evidence. Watch the
-last one. No Council Tax Reduction form asks whether your husband moved out. The single-person discount
-has just lit up next to it."
-*(Stay silent while it appears.)*
+Follow the five captions on the slide. Live on the hosted app if it is behaving; otherwise talk over the
+five screens on the slide. Same words either way.
 
-**OM:** "It only asks what it still needs: is the bill in my name, and my age." *(Answer both.)* "Then it
-shows me exactly what would be sent, and nothing goes unless I agree." *(Agree.)* "My phone ends on Your
-plan: cheaper broadband I can sort out myself today, and what has gone to the council."
+**1. Signal. ABHI:** "This is the duty desk for Demo Council. Every household is synthetic. This one was
+flagged by the council's own records for a missed instalment. Nobody here asked for help."
 
-**ABHI:** "The caseworker opens one case with three finished items, each with its rule version and public
-source. One key each." *(A, A, A.)* "Reviewed. The broadband step never reached this desk."
+**2. Conversation in her language. OM:** "I am the resident. I answer on my phone, in Arabic: my hours
+were cut, I started Universal Credit, and my husband moved out in September. On the desk, each fact
+appears in English with my own words as evidence."
 
-## 3:05 Slide 6. What the AI does, and cannot do (OM)
+**3. The side remark. ABHI:** "No Council Tax Reduction form asks whether your husband moved out.
+Frontline hears it, and the single-person discount appears next to the reduction."
 
-"The model does the listening. It understands a resident in three languages, chooses what to ask, and
-drafts the hand-over.
+**4. Her plan. OM:** "It asks only what it still needs, shows me exactly what would be sent, and nothing
+goes unless I agree. My phone ends on my plan: what I can do myself today, and what went to the council."
 
-It cannot decide who gets help, it cannot write an amount, and it cannot send anything without consent.
-Those are refusals in code, with tests. The council decides.
+**5. Caseworker decides. ABHI:** "The caseworker opens one case with three finished items, each with its
+rule and its public source. The screen says Referral received, because the council decides."
 
-And each council's rules are a small tested function. A Devin session wrote a second council's rules
-from its public page today. It stays switched off until a person has reviewed it."
+*(These screens run in scripted mode. If asked, say so.)*
 
-*(If the console shows "Scripted mode", say: "Today's turns are running on our deterministic fallback; the
-live model was measured on this hosted app earlier today.")*
+## Slide 5 (3:05). What the council gets. ABHI
 
-## 3:30 Slide 5. What the council gets (ABHI)
+"What does the council get? Three things.
 
-*(Press W.)* "Council impact is counted from stored events: conversations held, decisions made, steps
-residents took themselves. The staff time is the council's own assumption. At a thousand missed payments
-a month and twenty minutes of intake each, that is four thousand officer hours a year spent on decisions
-instead."
+Time. The agent holds the conversation, and a caseworker makes one-click decisions on finished drafts.
 
-## 3:50 Slide 7. Who pays, and how we make money (TUDOR)
+Money. A bill a household can pay is worth more than one it cannot. And we never take a share of what is
+recovered.
 
-"Our customer is a council's revenues and benefits team. There are two hundred and ninety-six billing
+Resources. One reminder, or one confirmed scam warning, reaches every resident's inbox with one click.
+
+These are counted from stored cases and events. The staff minutes and hourly cost are the council's own
+assumptions, and messages are in-app only in this prototype."
+
+## Slide 6 (3:35). What the AI does, and what it cannot. OM
+
+"The AI understands what a resident says in English, Spanish or Arabic. It chooses what to check and what
+to ask. And it drafts the hand-over for a caseworker.
+
+It cannot decide who gets help. It cannot write an amount into a draft. It cannot send drafts for review
+without consent. That is enforced in code, with tests.
+
+New rules arrive as code. A Devin session drafted a second council's rule from its public page today, and
+it stays off until a person reviews it."
+
+## Slide 7 (4:00). Who buys it. TUDOR
+
+"Who buys it? A council's revenues and benefits team. There are two hundred and ninety-six billing
 authorities in England.
 
-Our pricing hypothesis is an annual licence per council, sized by the number of households it bills, plus
-a fee to keep each rule assured against that council's published scheme.
+How we make money, as a hypothesis: an annual licence per council, plus assurance of each rule against
+that council's scheme. Never per case, and never a share of money recovered, because either would pay us
+to push people through.
 
-We will never charge per case, and never take a share of money recovered. That is the bailiff's
-incentive, and it would pay us to push people through.
+Why a council would pay: by our own arithmetic, roughly, last year's nought point three point slip in
+collection is about four hundred and fifty thousand pounds for an average council. And the Crisis and
+Resilience Fund puts eight hundred and forty-two million pounds a year into prevention until 2029."
 
-Why would a council pay? By our own arithmetic, an average council bills about a hundred and fifty
-million pounds a year. Last year's fall in collection, nought point three of a point, is roughly four
-hundred and fifty thousand pounds for that council. Winning back a tenth of it covers a licence.
+## Slide 8 (4:35). What is real. SANJIV
 
-The budget exists: the Crisis and Resilience Fund puts eight hundred and forty-two million pounds a year
-into prevention. And every council writes its own scheme, so every new council is one rule set, drafted
-by Devin and reviewed by a person. That is how this scales."
-
-## 4:40 Slide 8. Real, simulated, the ask (SANJIV)
-
-"What is real: the published rules, the tested skills, the agent and its refusals, consent, and the
-caseworker queue. What is simulated, and labelled on screen: the council, every household, and message
-delivery.
+"What is real: the published rules, the tested skills, the agent and its refusals, consent and the
+caseworker queue. What is simulated, and labelled: Demo Council, every household, the data feed and
+message delivery.
 
 Our ask is one conversation with a council revenues team.
 
@@ -124,9 +121,9 @@ Today the council speaks last. With Frontline, the council calls first."
 
 ## If you are running long, cut in this order
 
-1. ABHI's Council impact section (3:30): keep only the first sentence.
-2. TUDOR's "the budget exists" sentence.
-3. OM's Devin paragraph (keep it if a Cognition judge is in the room).
+1. Slide 5: say only the three headings and one sentence each.
+2. Slide 8: drop the simulated list, keep "everything simulated is labelled on screen".
+3. Slide 2: drop the collection-rate figure.
 
 ## Do not say
 
