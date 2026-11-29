@@ -79,6 +79,23 @@ export function CommonsHome() {
   const confirm = (r: (typeof reports)[number]) =>
     run(() => post("/api/messages/broadcast", { kind: "scam_warning", sentBy: "caseworker", report: { caseId: r.caseId, seq: r.seq }, text: warning(r.text) }));
 
+  const stepNow = pending.length > 0 ? 2 : 1;
+  const step = (n: number, title: string, hint: string) => (
+    <div className={`flex items-center gap-3 border-b ${RULE} px-4 py-2 ${n === stepNow ? "bg-ink-raise" : ""}`}>
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-sm ${
+          n === stepNow ? "bg-accent text-ink" : `border ${RULE} text-muted`
+        }`}
+      >
+        {n}
+      </span>
+      <div className="min-w-0">
+        <div className="text-base font-medium">{title}</div>
+        <div className="text-xs text-muted">{hint}</div>
+      </div>
+    </div>
+  );
+
   const stat = [
     [reports.length, "reports from residents"],
     [warnings.length, "caseworker confirmations, one click each"],
@@ -115,21 +132,18 @@ export function CommonsHome() {
               </div>
             ))}
           </div>
-          <div className={`flex flex-wrap items-center gap-3 border-b ${RULE} px-4 py-2`}>
-            <span className="text-sm">1. A resident gets a scam:</span>
+          {step(1, "A resident gets a scam message and reports it", "Press one of these to play a resident reporting a scam from their inbox.")}
+          <div className={`flex flex-wrap items-center gap-3 border-b ${RULE} px-4 py-3`}>
             {SCAMS.map((s, i) => (
-              <button key={s.label} disabled={busy || cases.length === 0} onClick={() => simulate(i)} className={`rounded-[3px] border ${RULE} px-3 py-1 text-sm hover:bg-ink-raise disabled:opacity-50`}>
+              <button key={s.label} disabled={busy || cases.length === 0} onClick={() => simulate(i)} className={`rounded-[3px] px-4 py-2 text-sm font-medium disabled:opacity-50 ${stepNow === 1 ? "bg-accent text-ink hover:opacity-90" : `border ${RULE} hover:bg-ink-raise`}`}>
                 Simulate: {s.label.toLowerCase()}
               </button>
             ))}
             {error && <span className="text-xs">That did not go through. Try again.</span>}
           </div>
-          <div className={BAR}>
-            <span>2. Reported, waiting for a caseworker</span>
-            <span>{pending.length}</span>
-          </div>
+          {step(2, "A caseworker checks it once", pending.length > 0 ? `${pending.length} waiting. One click confirms it and warns everyone.` : "Nothing is waiting for a caseworker right now.")}
           <ul className="shrink-0">
-            {pending.length === 0 && <li className={`border-b ${RULE} px-4 py-2 text-xs text-muted`}>Nothing is waiting. Residents report from their dashboard or the assistant.</li>}
+            {pending.length === 0 && <li className={`border-b ${RULE} px-4 py-2 text-xs text-muted`}>Residents can also report from their own dashboard or the assistant.</li>}
             {pending.map((r) => (
               <li key={`${r.caseId}:${r.seq}`} className={`fact-land flex items-center justify-between gap-4 border-b ${RULE} px-4 py-2`}>
                 <div className="min-w-0">
@@ -142,19 +156,16 @@ export function CommonsHome() {
               </li>
             ))}
           </ul>
-          <div className={BAR}>
-            <span>3. Every resident in the area</span>
-            <span>{cases.filter((c) => warnedCount(c) > 0).length} of {cases.length} warned</span>
-          </div>
+          {step(3, "Every resident in the area is warned in their inbox", `${cases.filter((c) => warnedCount(c) > 0).length} of ${cases.length} residents warned so far. Each tile is one household.`)}
           <ul className="grid shrink-0 grid-cols-4 gap-2 p-4 xl:grid-cols-7">
             {cases.map((c) => {
               const reported = reports.some((r) => r.caseId === c.id);
               const n = warnedCount(c);
               return (
-                <li key={c.id} className={`rounded-[3px] border px-2 py-1.5 ${n > 0 ? "border-accent bg-ink-raise" : RULE}`} style={{ transition: "border-color 600ms var(--ease), background-color 600ms var(--ease)" }}>
-                  <div className="font-mono text-xs">{ref(c.id)}</div>
-                  <div className={`text-xs ${reported ? "text-accent" : "text-muted"}`}>{reported ? "reported it" : "resident"}</div>
-                  <div className="text-xs">{n > 0 ? `warned × ${n}` : "not warned yet"}</div>
+                <li key={c.id} className={`rounded-[3px] border px-3 py-3 ${n > 0 ? "border-accent bg-ink-raise" : RULE}`} style={{ transition: "border-color 600ms var(--ease), background-color 600ms var(--ease)" }}>
+                  <div className="font-mono text-sm">{ref(c.id)}</div>
+                  <div className={`text-xs ${reported ? "font-medium text-accent" : "text-muted"}`}>{reported ? "spotted and reported it" : "resident"}</div>
+                  <div className={`mt-1 text-sm ${n > 0 ? "text-accent" : "text-muted"}`}>{n > 0 ? `Warned: ${n} in inbox` : "Not warned yet"}</div>
                 </li>
               );
             })}
@@ -193,6 +204,20 @@ export function CommonsHome() {
             <li>If you have already paid or given details, call your bank on the number on your card.</li>
             <li>Not sure about a message? Report it from your inbox.</li>
           </ul>
+          <div className={BAR}>
+            <span>Watch it arrive</span>
+          </div>
+          <div className={`space-y-2 border-b ${RULE} px-4 py-3 text-sm`}>
+            <p>Every warning lands in each resident&rsquo;s inbox within a few seconds. Keep one open in another window and press the buttons on the left.</p>
+            <p className="flex flex-wrap gap-3">
+              <a href="/home/case-ctr-001" target="_blank" rel="noreferrer" className="rounded-[3px] bg-accent px-3 py-1.5 font-medium text-ink">
+                Open a resident&rsquo;s dashboard
+              </a>
+              <a href="/resident/case-ctr-001" target="_blank" rel="noreferrer" className={`rounded-[3px] border ${RULE} px-3 py-1.5`}>
+                Open the phone assistant
+              </a>
+            </p>
+          </div>
           <div className={BAR}>
             <span>Also for street businesses</span>
             <span>{NETTING.loops.length} debt loops</span>
