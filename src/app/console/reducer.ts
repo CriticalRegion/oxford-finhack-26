@@ -63,8 +63,17 @@ export function applyEvent(state: RevealedState, event: CaseEvent): RevealedStat
       return { ...state, skillGap: (d.need as string) ?? "No skill for this council" };
     case "handed_to_human":
       return { ...state, handoffReason: (d.reason as string) ?? null };
-    case "question_asked":
-      return { ...state, awaiting: "resident_answer" };
+    case "question_asked": {
+      const msg: Message = {
+        seq: event.seq,
+        at: event.at,
+        from: "agent",
+        lang: state.messages.findLast((m) => m.from === "resident")?.lang ?? "en",
+        text: (d.text as string) ?? "",
+        textEn: (d.textEn as string) ?? (d.text as string) ?? "",
+      };
+      return { ...state, awaiting: "resident_answer", messages: [...state.messages, msg] };
+    }
     default:
       return state;
   }

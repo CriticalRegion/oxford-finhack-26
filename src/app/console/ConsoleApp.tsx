@@ -247,19 +247,20 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
           )}
 
           {/* STEP RAIL */}
-          <ol className="mb-4 space-y-1">
+          <ol className="mb-1 grid grid-cols-6">
             {STEPS.map((s) => (
               <li
                 key={s}
-                className={`border-l-2 py-1 ps-3 text-sm ${s === step ? "border-paper font-medium" : "border-[color:var(--hairline)] text-muted"}`}
+                aria-current={s === step ? "step" : undefined}
+                className={`border-t-2 pt-2 text-sm ${s === step ? "border-paper font-medium" : "border-[color:var(--hairline)] text-muted"}`}
               >
                 {s}
-                {s === step && revealed.messages.length === 0 && (
-                  <span className="block text-xs text-muted">Waiting for the resident</span>
-                )}
               </li>
             ))}
           </ol>
+          <p className="mb-4 h-5 text-xs text-muted">
+            {revealed.messages.length === 0 ? "Waiting for the resident" : ""}
+          </p>
           {revealed.skillGap && (
             <p className="mb-4 text-xs text-muted">No skill for this council: {revealed.skillGap}</p>
           )}
@@ -280,10 +281,10 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
                       <span className="font-medium">{String(f.value)}</span>
                     </div>
                     {(f.quoteEn ?? f.quote) && (
-                      <div className="mt-1 text-xs text-muted">&ldquo;{f.quoteEn ?? f.quote}&rdquo;</div>
+                      <div className="mt-1 truncate text-xs text-muted">&ldquo;{f.quoteEn ?? f.quote}&rdquo;</div>
                     )}
                     {f.quote && f.quoteEn && f.quote !== f.quoteEn && (
-                      <div className="text-xs text-muted">
+                      <div className="truncate text-xs text-muted">
                         <bdi>«{f.quote}»</bdi>
                       </div>
                     )}
@@ -322,7 +323,10 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
           </ul>
 
           {/* CASEWORKER TRAY */}
-          <h3 className="mb-2 text-xs text-muted">Caseworker tray</h3>
+          <h3 className="mb-2 flex justify-between text-xs text-muted">
+            Caseworker tray
+            {liveQueue.length > 0 && selectedSummary && <StatusTag status={selectedSummary.status} />}
+          </h3>
           <ul className="space-y-2">
             {revealed.drafts.length === 0 && <li className="text-xs text-muted">No drafted items yet.</li>}
             {revealed.drafts.map((draft) => {
@@ -337,9 +341,9 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
                   <div>
                     <div className="text-sm">{draft.title}</div>
                     <SourceLink version={draft.version} url={draft.sourceUrl} />
-                    {queueItem && !approved && <div className="text-xs text-muted">Referral received</div>}
-                    {queueItem && approved && <div className="text-xs text-signal-green">Reviewed by caseworker</div>}
                   </div>
+                  {queueItem && approved && <span className="shrink-0 text-xs text-signal-green">Reviewed by caseworker</span>}
+                  {queueItem && !approved && !isCaseworker && <span className="shrink-0 text-xs text-muted">Referral received</span>}
                   {isCaseworker && queueItem && !approved && (
                     <button
                       onClick={() => approve(queueItem.id)}
