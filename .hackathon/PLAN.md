@@ -9,7 +9,7 @@
 - Team (handle: skills, usage-window start): @sanjiv (CriticalRegion), Tudor (Tizzle1, unconfirmed handle), Om (Infosuii, UCL CS), Abhi (abhit-7); skills and windows unknown
 - Links (Devpost, Discord, docs): https://www.chch.ox.ac.uk/events/devin-hackathon-oxford-finhack , RSVP https://luma.com/nz33orcg
 ## Plan
-- One-line pitch:
+- One-line pitch: Frontline (MAIN_IDEA_3.md): a council's financial emergency service — when a shock hits a city, it sees every household and small business caught in it and acts (calls them in their language, fixes the forecast, files the claim, stops the scam), with a human approving every step. Core = Om's FRONTLINE_PRODUCT_SPEC.md (branch codex/frontline); layers only after the core works.
 - Demo path (3-5 steps a judge will see):
 - Stack:
 - Scaffold command (official starter/generator):

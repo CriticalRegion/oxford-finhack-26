@@ -42,3 +42,4 @@ dist/
 .hackathon/rev/
 # reference code (blueprints, example repos): clone it here, never commit it into the project
 .hackathon/ref/
+.hackathon/fleet/
