@@ -105,6 +105,20 @@ function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "si
                 text: `Your council tax instalment${c.signal.amountPence == null ? "" : ` of £${(c.signal.amountPence / 100).toFixed(2)}`} has not been paid. Nothing else happens yet. Open the assistant and tell us what happened: it checks what help applies, and nothing is sent unless you agree.`,
               },
             },
+            {
+              seq: 4, at: "2026-11-29T09:03:00.000Z", type: "council_message" as const, actor: "system" as const,
+              data: {
+                kind: "note", sentBy: "caseworker",
+                text: "Scam alert for this area: a text saying your council tax band is wrong and you can claim £1,200 back is going round. Demo Council did not send it. Do not click the link or give card details. Report anything like it from this inbox.",
+              },
+            },
+            {
+              seq: 5, at: "2026-11-29T09:04:00.000Z", type: "council_message" as const, actor: "system" as const,
+              data: {
+                kind: "note", sentBy: "schedule",
+                text: "Did you know? If you are the only adult in your home, you may be able to get 25% off your council tax. The assistant can check this with you in a couple of minutes.",
+              },
+            },
           ]
         : []),
     ],

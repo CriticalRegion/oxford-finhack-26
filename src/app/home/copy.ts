@@ -61,6 +61,8 @@ const en = {
   navCheck: "Check what help applies",
   navCommunity: "Community",
   language: "Language",
+  canCheck: "The assistant can check",
+  scamAlert: "Scam alert",
   safeHead: "Staying safe",
   safe: ["Demo Council never asks for a password, a security code or a payment by message.", "Not sure a message is real? Report it here and a caseworker checks it.", "If you have already paid or given details, call your bank on the number on your card."],
 };
@@ -123,6 +125,8 @@ const es: Copy = {
   navCheck: "Comprobar qué ayudas le corresponden",
   navCommunity: "Comunidad",
   language: "Idioma",
+  canCheck: "El asistente puede comprobar",
+  scamAlert: "Alerta de estafa",
   safeHead: "Para su seguridad",
   safe: ["Demo Council nunca pide una contraseña, un código de seguridad ni un pago por mensaje.", "¿Duda de un mensaje? Avísenos aquí y un gestor de casos lo comprueba.", "Si ya ha pagado o ha dado sus datos, llame a su banco al número que figura en su tarjeta."],
 };
@@ -183,6 +187,8 @@ const ar: Copy = {
   navCheck: "تحقق من المساعدة المتاحة",
   navCommunity: "المجتمع",
   language: "اللغة",
+  canCheck: "يمكن للمساعد أن يتحقق من",
+  scamAlert: "تنبيه احتيال",
   safeHead: "لسلامتك",
   safe: ["Demo Council لا يطلب أبداً كلمة مرور أو رمز أمان أو دفعة عبر رسالة.", "تشك في رسالة؟ أبلغ عنها هنا وسيتحقق منها موظف المجلس.", "إذا دفعت أو أعطيت بياناتك، اتصل ببنكك على الرقم الموجود على بطاقتك."],
 };

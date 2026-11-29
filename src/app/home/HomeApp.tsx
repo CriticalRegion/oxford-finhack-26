@@ -4,7 +4,7 @@
 // and one-tap doors to the assistant, the self-check and Commons. Read from GET /api/cases/:id.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import type { ActionDraft, Case, CouncilMessage, Lang } from "@contracts/types";
+import type { ActionDraft, Case, CasesResponse, CouncilMessage, Lang } from "@contracts/types";
 import { useChosenLang } from "@/app/resident/useLang";
 import { COPY, LANG_LABEL, LOCALE, type Copy } from "./copy";
 import { ResidentNav } from "./ResidentNav";
@@ -32,6 +32,13 @@ function standing(c: Case, t: Copy): { title: string; next: string; button: stri
 export function HomeApp({ caseId }: { caseId: string }) {
   const [c, setCase] = useState<Case | null>(null);
   const [missing, setMissing] = useState(false);
+  const [routes, setRoutes] = useState<string[]>([]);
+  useEffect(() => {
+    fetch("/api/cases", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: CasesResponse) => setRoutes(d.skills.filter((k) => k.enabled && k.subject === "household").map((k) => k.title)))
+      .catch(() => {});
+  }, []);
   const [chosen, chooseLang] = useChosenLang(caseId);
   const lang: Lang = chosen ?? "en";
   const t = COPY[lang];
@@ -124,11 +131,11 @@ export function HomeApp({ caseId }: { caseId: string }) {
       </header>
 
       <main className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 gap-4 p-4 lg:grid-cols-3 lg:grid-rows-[auto_minmax(0,1fr)]">
-        <section className={`${CARD} border-accent bg-accent/10 lg:col-span-2`}>
+        <section className={`${CARD} border-accent border-s-[6px] bg-accent/10 lg:col-span-2`}>
           <div className="flex flex-wrap items-center justify-between gap-4 p-4">
             <div className="min-w-0">
               <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.where}</p>
-              <p className="text-xl font-medium leading-tight">{s.title}</p>
+              <p className="text-2xl font-medium leading-tight">{s.title}</p>
               <p className="mt-1 max-w-xl text-sm">{s.next}</p>
             </div>
             <Link href={talk} className={PRIMARY}>
@@ -137,7 +144,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
           </div>
         </section>
 
-        <section className={CARD}>
+        <section className={`on-ink flex flex-col justify-center rounded-panel`}>
           <dl className="grid grid-cols-2 gap-x-4 p-4">
             <div>
               <dt className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.missed}</dt>
@@ -161,7 +168,17 @@ export function HomeApp({ caseId }: { caseId: string }) {
             {messages.map((m) => (
               <li key={m.seq} className={`border-b ${RULE} px-4 py-2`}>
                 <p className="flex items-baseline justify-between gap-3 text-xs">
-                  <span className={`font-medium ${m.kind === "scam_warning" ? "text-signal-red" : ""}`}>{t[m.kind] ?? t.note}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-medium ${
+                      m.kind === "scam_warning" || m.text.startsWith("Scam alert")
+                        ? "bg-signal-red/10 text-signal-red"
+                        : m.kind === "reminder"
+                          ? "bg-accent/10 text-accent"
+                          : "bg-ink/[0.06]"
+                    }`}
+                  >
+                    {m.kind === "note" && m.text.startsWith("Scam alert") ? t.scamAlert : (t[m.kind] ?? t.note)}
+                  </span>
                   <span className="font-mono text-muted">{when(m.at)}</span>
                 </p>
                 <p className="text-sm" dir="ltr" lang="en">
@@ -174,14 +191,6 @@ export function HomeApp({ caseId }: { caseId: string }) {
               </li>
             ))}
           </ul>
-          <div className={`shrink-0 border-t ${RULE} bg-ink/[0.04] px-4 py-3`}>
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.safeHead}</p>
-            <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
-              {t.safe.map((tip) => (
-                <li key={tip}>{tip}</li>
-              ))}
-            </ul>
-          </div>
         </section>
 
         <section className={CARD}>
@@ -195,11 +204,23 @@ export function HomeApp({ caseId }: { caseId: string }) {
                 <ol className="space-y-2 px-4 py-3">
                   {t.steps.map((step, i) => (
                     <li key={step} className="flex items-baseline gap-3 text-sm">
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${RULE} font-mono text-xs`}>{i + 1}</span>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-xs text-paper">{i + 1}</span>
                       {step}
                     </li>
                   ))}
                 </ol>
+                {routes.length > 0 && (
+                  <div className={`border-t ${RULE} px-4 py-3`}>
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.canCheck}</p>
+                    <ul className="mt-2 flex flex-wrap gap-2" dir="ltr" lang="en">
+                      {routes.map((r) => (
+                        <li key={r} className="rounded-full bg-accent/10 px-3 py-1 text-xs text-accent">
+                          {r}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </>
             )}
             {own.length > 0 && <p className="px-4 pt-3 font-mono text-[11px] uppercase tracking-wider text-muted">{t.own}</p>}
@@ -258,9 +279,17 @@ export function HomeApp({ caseId }: { caseId: string }) {
                     ? `${t.youReported} ${reported}. ${t.never}`
                     : t.never}
             </p>
-            <Link href="/commons" className="mt-auto text-sm underline">
+            <Link href="/commons" className="text-sm font-medium text-accent underline">
               {t.neighbours}
             </Link>
+          </div>
+          <div className={`mt-auto shrink-0 border-t ${RULE} bg-ink/[0.04] px-4 py-3`}>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.safeHead}</p>
+            <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
+              {t.safe.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>
