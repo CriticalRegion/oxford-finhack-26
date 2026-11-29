@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ActionDraft, Fact, FactKey, Facts, FactValue, Skill, SkillResult } from "@contracts/types";
 import { skills } from "@/lib/skills";
+import { ResidentNav } from "../home/ResidentNav";
 
 const RULE = "border-[color:var(--hairline)]";
 const CARD = `rounded-panel border ${RULE} bg-paper p-4`;
@@ -107,14 +107,7 @@ export function CheckApp() {
             <span className="text-lg font-medium">Frontline</span>
             <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Demo Council</span>
           </div>
-          <nav className="flex gap-4 text-sm">
-            <Link href="/commons" className="underline">
-              Commons: acting together
-            </Link>
-            <Link href="/console?role=caseworker" className="underline">
-              Council console
-            </Link>
-          </nav>
+          <ResidentNav current="check" />
         </div>
       </header>
 

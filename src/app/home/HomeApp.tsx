@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { ActionDraft, Case, CouncilMessage } from "@contracts/types";
+import { ResidentNav } from "./ResidentNav";
 
 const RULE = "border-[color:var(--hairline)]";
 const CARD = `flex min-h-0 flex-col rounded-panel border ${RULE} bg-paper`;
@@ -98,6 +99,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
             <span className="text-lg font-medium">Your council tax</span>
             <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Demo Council</span>
           </div>
+          <ResidentNav current="dashboard" caseId={c.id} />
           <div className="flex items-center gap-2 font-mono text-xs text-muted">
             <span className={`rounded-full border ${RULE} px-3 py-1`}>Case ref {ref}</span>
             <span className={`rounded-full border ${RULE} px-3 py-1`}>Synthetic case</span>
@@ -184,15 +186,9 @@ export function HomeApp({ caseId }: { caseId: string }) {
         </section>
 
         <section className={CARD}>
-          <h2 className={HEAD}>More you can do</h2>
+          <h2 className={HEAD}>Report a suspicious message</h2>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-4">
-            <Link href="/check" className={QUIET}>
-              Check what help applies
-            </Link>
-            <Link href="/commons" className={QUIET}>
-              Commons: acting together
-            </Link>
-            <label className="mt-2 text-sm font-medium" htmlFor="report">
+            <label className="text-sm font-medium" htmlFor="report">
               Had a message you are not sure about?
             </label>
             <textarea
@@ -202,7 +198,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
                 setReport(e.target.value);
                 setReportState("idle");
               }}
-              rows={2}
+              rows={4}
               placeholder="Paste or type the message"
               className={`rounded-panel border ${RULE} bg-paper-warm p-2 text-sm`}
             />
@@ -218,6 +214,9 @@ export function HomeApp({ caseId }: { caseId: string }) {
                     ? `You have reported ${reported}. Demo Council never asks for a password, a code or a payment by message.`
                     : "Demo Council never asks for a password, a code or a payment by message."}
             </p>
+            <Link href="/commons" className="mt-auto text-sm underline">
+              See the warnings your neighbours&rsquo; reports have triggered
+            </Link>
           </div>
         </section>
       </main>

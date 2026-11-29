@@ -62,13 +62,16 @@ export function CommonsHome() {
         <div className="flex h-12 items-stretch">
           <div className={`flex w-[280px] shrink-0 items-baseline gap-3 border-r ${RULE} px-4 pt-2.5`}>
             <span className="text-lg font-medium">Frontline</span>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Commons</span>
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Community</span>
           </div>
           <p className="flex min-w-0 flex-1 items-center px-4 text-sm">
             Residents and street businesses acting together, so one person&rsquo;s problem is dealt with once for everyone.
           </p>
+          <Link href="/home/case-ctr-001" className={`flex items-center border-l ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-muted underline`}>
+            Resident dashboard
+          </Link>
           <Link href="/console?role=caseworker" className={`flex items-center border-l ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-muted underline`}>
-            Console
+            Council console
           </Link>
         </div>
         <p className={`border-t ${RULE} px-4 py-1 text-xs text-muted`}>

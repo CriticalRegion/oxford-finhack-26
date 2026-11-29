@@ -95,8 +95,10 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const router = useRouter();
   const isCaseworker = searchParams.get("role") === "caseworker";
   const showDevin = searchParams.get("devin") === "1";
+  const showBusiness = searchParams.get("business") === "1";
 
-  const [cases, setCases] = useState<CaseSummary[]>([]);
+  const [allCases, setCases] = useState<CaseSummary[]>([]);
+  const cases = showBusiness ? allCases : allCases.filter((c) => c.subject !== "business");
   const [skills, setSkills] = useState<SkillInfo[]>([]);
   const [selectedId, setSelectedId] = useState<string>(initialCaseIds[0] ?? "");
   const [revealed, setRevealed] = useState<RevealedState>(EMPTY_REVEALED);
@@ -829,7 +831,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             <kbd className="text-paper">D</kbd> read the drafts
           </span>
           <Link href="/commons" className="underline">
-            <kbd className="text-paper">C</kbd> commons: acting together
+            <kbd className="text-paper">C</kbd> community: scam warnings
           </Link>
           {isCaseworker && (
             <span>
