@@ -204,7 +204,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     return () => clearInterval(t);
   }, []);
 
-  const selectedPath = `${cases.find((c) => c.id === selectedId)?.subject === "business" ? "/cafe/" : "/resident/"}${selectedId}`;
+  const selectedPath = `${cases.find((c) => c.id === selectedId)?.subject === "business" ? "/cafe/" : "/home/"}${selectedId}`;
   useEffect(() => {
     if (!selectedId || typeof window === "undefined") return;
     const url = `${window.location.origin}${selectedPath}`;
