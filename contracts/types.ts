@@ -120,7 +120,8 @@ export interface Case {
 }
 export type CaseSummary = Omit<Case, "events" | "messages">;
 
-export interface TurnRequest { caseId: string; message: string; lang: Lang }
+// `scripted: true` skips the model for this turn (the simulator uses it for background households).
+export interface TurnRequest { caseId: string; message: string; lang: Lang; scripted?: boolean }
 export interface TurnResponse {
   reply: string;
   facts: Fact[];

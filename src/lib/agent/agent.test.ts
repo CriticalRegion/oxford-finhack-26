@@ -6,6 +6,8 @@ import { getStore } from "@/lib/store";
 import { skills } from "@/lib/skills";
 import { AgentError, defaultDeps, reassessOpenCases, recordConsent, runTurn, submitToQueue, approveQueueItem } from "./index";
 import { createToolbox } from "./toolbox";
+import { liveTurn, type CallResult, type Driver, type ModelCall } from "./live";
+import { addMessage } from "./state";
 
 const OX = CASE_IDS.oxfordHousehold;
 const CAM = CASE_IDS.cambridgeHousehold;
@@ -210,5 +212,88 @@ describe("enabling a council's skill part-way through a case", () => {
     const c = (await getStore().getCase(CAM))!;
     expect(c.queue.map((q) => q.draft.skillId)).toEqual(["payment-arrangement"]);
     expect(c.events.at(-1)).toMatchObject({ type: "note_added" });
+  });
+});
+
+describe("live turn (the model is replaced by a scripted driver)", () => {
+  // Plays back fixed tool calls, and records what the loop asked for and told the model.
+  function fakeDriver(steps: ModelCall[][]) {
+    const seen: { allowed: string[]; results: CallResult[] }[] = [];
+    const driver: Driver = {
+      async next(results, allowed) {
+        seen.push({ allowed, results });
+        const calls = steps.shift();
+        if (!calls) throw new Error("the model call timed out");
+        return calls;
+      },
+    };
+    return { driver, seen };
+  }
+  const call = (name: string, args: Record<string, unknown>): ModelCall => ({ id: `call-${name}`, name, args });
+  const said = "I missed it because my hours were cut and I started Universal Credit last month. My husband moved out in September.";
+  async function open(message: string) {
+    const { c, tb } = await toolbox(OX);
+    addMessage(c, "resident", "en", message, message, new Date().toISOString());
+    return { c, tb };
+  }
+
+  it("understands first, then speaks, and asks for the fact the server names", async () => {
+    const { c, tb } = await open(said);
+    const { driver, seen } = fakeDriver([
+      [call("propose_facts", { facts: [
+        { key: "on_universal_credit", value: "true", quote: "I started Universal Credit last month", quote_en: "I started Universal Credit last month" },
+        { key: "adults_in_home", value: "1", quote: "My husband moved out in September", quote_en: "My husband moved out in September" },
+      ] })],
+      [call("respond", { text: "Thanks. Is the bill in your name?", text_en: "Thanks. Is the bill in your name?", resident_message_en: said, asks_fact: "age_band" })],
+    ]);
+    const out = await liveTurn(c, tb, "en", false, driver);
+    expect(seen[0].allowed).toEqual(["propose_facts"]);
+    expect(seen[1].allowed).toContain("respond");
+    // The model was told what the case needs next, and its own label for the question is overruled.
+    expect(seen[1].results[0].outcome).toMatchObject({ ok: true, next_step: "ask_resident", fact: "liable_for_bill" });
+    expect(out).toMatchObject({ reply: "Thanks. Is the bill in your name?", askFact: "liable_for_bill" });
+    expect(c.facts.adults_in_home?.value).toBe(1);
+    expect(c.skillResults["single-person-discount"].status).toBe("needs_fact");   // still needs liable_for_bill
+  });
+
+  it("accepts an empty list of facts and still checks the skills", async () => {
+    const { c, tb } = await open("Hello?");
+    const { driver } = fakeDriver([
+      [call("propose_facts", { facts: [] })],
+      [call("respond", { text: "Hello. Is the bill in your name?", text_en: "Hello. Is the bill in your name?", resident_message_en: "Hello?", asks_fact: "none" })],
+    ]);
+    const out = await liveTurn(c, tb, "en", false, driver);
+    expect(out.askFact).toBe("liable_for_bill");
+    expect(Object.keys(c.skillResults)).toContain("payment-arrangement");
+  });
+
+  it("keeps what was understood and uses the templated reply when the model is slow to speak", async () => {
+    const { c, tb } = await open(said);
+    const { driver } = fakeDriver([
+      [call("propose_facts", { facts: [
+        { key: "income_dropped", value: "true", quote: "my hours were cut", quote_en: "my hours were cut" },
+      ] })],
+    ]);
+    const out = await liveTurn(c, tb, "en", false, driver);
+    expect(c.facts.income_dropped?.value).toBe(true);
+    expect(out.reply).toBe("Thank you. Is the council tax bill in your name?");
+    expect(out.askFact).toBe("liable_for_bill");
+  });
+
+  it("fails the turn when it cannot understand the message, so index.ts can fall back", async () => {
+    const { c, tb } = await open(said);
+    await expect(liveTurn(c, tb, "en", false, fakeDriver([]).driver)).rejects.toThrow();
+  });
+
+  it("runs scripted when the request asks for it, whatever keys are set", async () => {
+    process.env.AGENT_MODE = "";
+    process.env.GEMINI_API_KEY = "test-key-never-used";
+    try {
+      const turn = await runTurn({ caseId: OX, message: said, lang: "en", scripted: true });
+      expect(turn.mode).toBe("scripted");
+    } finally {
+      delete process.env.GEMINI_API_KEY;
+      process.env.AGENT_MODE = "scripted";
+    }
   });
 });

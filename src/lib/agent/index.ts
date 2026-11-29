@@ -40,7 +40,7 @@ export async function runTurn(req: TurnRequest, deps: AgentDeps = defaultDeps())
     let out: TurnOutput;
     let tb = createToolbox(c, deps, skillState);
     let councilGap = noteCouncilGap(c, tb);
-    if (liveAvailable()) {
+    if (!req.scripted && liveAvailable()) {
       try {
         out = await liveTurn(c, tb, req.lang, councilGap);
         mode = "live";

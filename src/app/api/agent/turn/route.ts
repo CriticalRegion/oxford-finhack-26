@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const lang = LANGS.includes(body.lang as Lang) ? (body.lang as Lang) : "en";
   try {
     const caseId = body.caseId;
-    return NextResponse.json(await withCaseLock(caseId, () => runTurn({ caseId, message: message.slice(0, 2000), lang })));
+    return NextResponse.json(await withCaseLock(caseId, () => runTurn({ caseId, message: message.slice(0, 2000), lang, scripted: body.scripted === true })));
   } catch (e) {
     const status = e instanceof CaseBusyError ? 409 : e instanceof AgentError ? e.status : 500;
     return NextResponse.json({ error: e instanceof Error ? e.message : "turn failed" }, { status });

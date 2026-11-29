@@ -4,31 +4,35 @@
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import type { Case, FactKey, Lang, Scenario } from "@contracts/types";
-import { ASKABLE_FACTS, pendingFact } from "./state";
-import { decide, type TurnOutput } from "./scripted";
+import { ASKABLE_FACTS, nextFactToAsk, pendingFact } from "./state";
+import { decide, settle, type TurnOutput } from "./scripted";
 import { summarise, type ProposedFact, type ToolOutcome, type Toolbox } from "./toolbox";
 
 const GEMINI_MODEL = "gemini-3.8-flash";
 const OPENAI_MODEL = "gpt-5.4-mini";
-const MAX_STEPS = 6;
-const CALL_TIMEOUT_MS = 15_000;
-const TURN_BUDGET_MS = 28_000;
+// A turn is two model calls: understand the message, then speak. Each has a hard time limit.
+// If understanding fails the whole turn is redone in scripted mode; if speaking fails the reply is
+// the templated one, so the resident never waits on a slow call.
+const UNDERSTAND_MS = 9_000;
+const SPEAK_MS = 7_000;
+const SPEAK_TOOLS = ["respond", "log_skill_gap", "note_for_caseworker", "handoff_to_human"];
 
 const LANG_NAME: Record<Lang, string> = { en: "English", es: "Spanish", ar: "Arabic" };
 
 const SYSTEM = `You are Frontline, a support assistant working for Demo Council's revenues and benefits team. A resident has missed a payment. You are talking with them to find out which kinds of help may apply, so that a council caseworker can act on it. You are not there to collect the payment.
 
 How you work
-- Read the resident's message and record every relevant fact they state with propose_facts. Each fact needs "quote": the resident's own words copied exactly from their message, in their language, and "quote_en": those words in English. Record facts they mention in passing too, such as a partner moving out or hours being cut: a side remark is often what unlocks help that a form would miss. Record only what they actually said. Never guess, and never infer a fact from silence.
-- propose_facts returns the result of every skill check. Skills are the council's published rules, written as code and reviewed by people. They decide what may apply. You never decide that yourself, and you never state or estimate an amount of money.
-- If a skill result is needs_fact, ask the resident for that fact. Ask one question per turn: the fact the most skills are waiting on. Don't ask for anything no skill needs.
-- When no skill is waiting on a fact and at least one applies, call request_consent. Then tell the resident, in a sentence or two, that you found things that may help and that their screen now shows exactly what would be sent, for them to check.
-- If the resident corrects something, record the corrected fact with propose_facts and carry on from the new results.
-- If the resident raises a need that no skill covers, acknowledge it, call log_skill_gap with a short description, and carry on.
-- If the case state says council_rules_available is false, the council's own rules (Council Tax Reduction) are not available to you yet and that gap is already logged. Tell the resident once, plainly, that you can't check Council Tax Reduction for their council yet and that a caseworker has been told. Then carry on with the skills you do have.
-- If there is no enabled skill at all, call handoff_to_human and tell the resident a caseworker will be in touch.
-- If the resident says they are at risk of harm, in danger or in crisis, stop asking questions, call handoff_to_human, and tell them a person will contact them.
-- End every turn by calling respond. It is the only way to speak to the resident. You can call several tools in one step, for example propose_facts first and respond after you have seen its result.
+- First you are asked to call propose_facts. Record every relevant fact in the resident's message. Each fact needs "quote": the resident's own words copied exactly from their message, in their language, and "quote_en": those words in English. If the message states no fact, call it with an empty list.
+- Record facts they mention in passing too: a side remark is often what unlocks help that a form would miss. You may record what their words plainly imply. For example, "my husband moved out" with nobody else mentioned means adults_in_home is 1, and "my hours were cut" means income_dropped is true. This is safe because the resident sees every fact, with their own words beside it, and confirms or corrects it before anything is sent. Don't go further than their words: never guess a fact they gave no sign of.
+- propose_facts returns the result of every skill check, and "next_step": what the case needs now. Skills are the council's published rules, written as code and reviewed by people. They decide what may apply. You never decide that yourself, and you never state or estimate an amount of money.
+- Then you are asked to call respond, which is the only way to speak to the resident. Follow next_step:
+  - ask_resident: ask for that one fact, in your own words. Ask nothing else.
+  - consent_requested: tell the resident, in a sentence or two, that you found things that may help and that their screen now shows exactly what would be sent, for them to check.
+  - handed_to_caseworker: tell them a caseworker will be in touch.
+  - already_sent: tell them their referral is with the council and a caseworker will review it.
+- If the resident raises a need that no skill covers, acknowledge it and call log_skill_gap with a short English description.
+- If the case state says council_rules_available is false, the council's own rules (Council Tax Reduction) are not available to you yet and that gap is already logged. Tell the resident once, plainly, that you can't check Council Tax Reduction for their council yet and that a caseworker has been told.
+- If the resident says they are at risk of harm, in danger or in crisis, call handoff_to_human, and tell them a person will contact them.
 
 How you talk
 - Write "text" in the resident's language. Short, warm, plain sentences. No jargon, no lists, no headings.
@@ -128,9 +132,22 @@ function dispatch(tb: Toolbox, name: string, args: Record<string, unknown>): Too
 }
 
 // What a provider gives back each step, and what it is told about the tools that ran.
-interface ModelCall { id: string; name: string; args: Record<string, unknown> | null }
-interface CallResult { call: ModelCall; outcome: ToolOutcome }
-interface Driver { next(results: CallResult[]): Promise<{ calls: ModelCall[]; text: string | null }> }
+export interface ModelCall { id: string; name: string; args: Record<string, unknown> | null }
+export interface CallResult { call: ModelCall; outcome: ToolOutcome }
+export interface Driver {
+  // `allowed` names the tools the model may call in this step; `timeoutMs` bounds the call.
+  next(results: CallResult[], allowed: string[], timeoutMs: number): Promise<ModelCall[]>;
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${what} took longer than ${ms} ms`)), ms);
+    work.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+  });
+}
+
+// Whether this model accepts a thinking level. Learned on the first call and kept for the process.
+let geminiThinking: string | null = process.env.GEMINI_THINKING_LEVEL || "minimal";
 
 function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Driver {
   const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY });
@@ -151,30 +168,43 @@ function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Dr
   const history: unknown[] = [
     { type: "user_input", content: [{ type: "text", text: c.messages.at(-1)?.text ?? "" }] },
   ];
+  const call = (allowed: string[], timeoutMs: number, thinking: string | null) =>
+    withTimeout(client.interactions.create(
+      {
+        model, store: false, system_instruction, tools,
+        input: history as never,
+        generation_config: {
+          ...(thinking ? { thinking_level: thinking } : {}),
+          tool_choice: { allowed_tools: { mode: "any", tools: allowed } },
+        },
+      },
+      { timeout_ms: timeoutMs, retries: { strategy: "none" } },
+    ), timeoutMs + 500, "the Gemini call");
   return {
-    async next(results) {
-      for (const { call, outcome } of results) {
+    async next(results, allowed, timeoutMs) {
+      for (const { call: made, outcome } of results) {
         history.push({
-          type: "function_result", name: call.name, call_id: call.id,
+          type: "function_result", name: made.name, call_id: made.id,
           result: [{ type: "text", text: JSON.stringify(outcome) }],
         });
       }
-      const interaction = await client.interactions.create(
-        {
-          model, store: false, system_instruction, tools,
-          input: history as never,
-          generation_config: { tool_choice: "any" },
-        },
-        { timeout: CALL_TIMEOUT_MS },
-      );
+      let interaction;
+      try {
+        interaction = await call(allowed, timeoutMs, geminiThinking);
+      } catch (e) {
+        // Some models reject a thinking level. Try once without it, and remember.
+        const message = e instanceof Error ? e.message : String(e);
+        if (!geminiThinking || !/thinking/i.test(message)) throw e;
+        geminiThinking = null;
+        interaction = await call(allowed, timeoutMs, null);
+      }
       const steps = (interaction.steps ?? []) as unknown as Array<Record<string, unknown>>;
       history.push(...steps);
-      const calls = steps.filter((s) => s.type === "function_call").map((s): ModelCall => ({
+      return steps.filter((s) => s.type === "function_call").map((s): ModelCall => ({
         id: String(s.id ?? ""),
         name: String(s.name ?? ""),
         args: s.arguments && typeof s.arguments === "object" ? (s.arguments as Record<string, unknown>) : null,
       }));
-      return { calls, text: interaction.output_text?.trim() || null };
     },
   };
 }
@@ -184,7 +214,6 @@ function openaiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Dr
     apiKey: process.env.OPENAI_API_KEY,
     baseURL: process.env.OPENAI_BASE_URL || undefined,
     maxRetries: 0,
-    timeout: CALL_TIMEOUT_MS,
   });
   const model = process.env.OPENAI_MODEL || OPENAI_MODEL;
   type Msg = OpenAI.Chat.Completions.ChatCompletionMessageParam;
@@ -199,21 +228,26 @@ function openaiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Dr
     ...c.messages.slice(-12).map((m): Msg => ({ role: m.from === "resident" ? "user" : "assistant", content: m.text })),
   ];
   return {
-    async next(results) {
+    async next(results, allowed, timeoutMs) {
       for (const { call, outcome } of results) {
         messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(outcome) });
       }
-      const res = await client.chat.completions.create({ model, messages, tools, tool_choice: "required" });
+      const res = await client.chat.completions.create(
+        {
+          model, messages, tool_choice: "required",
+          tools: tools.filter((t) => t.type === "function" && allowed.includes(t.function.name)),
+        },
+        { timeout: timeoutMs },
+      );
       const m = res.choices[0]?.message;
       if (!m) throw new Error("the model returned no message");
       messages.push(m);
-      const calls = (m.tool_calls ?? []).map((call): ModelCall => {
+      return (m.tool_calls ?? []).map((call): ModelCall => {
         if (call.type !== "function") return { id: call.id, name: "", args: null };
         let args: Record<string, unknown> | null = null;
-        try { args = JSON.parse(call.function.arguments || "{}") as Record<string, unknown>; } catch { /* reported below */ }
+        try { args = JSON.parse(call.function.arguments || "{}") as Record<string, unknown>; } catch { /* reported to the model */ }
         return { id: call.id, name: call.function.name, args };
       });
-      return { calls, text: m.content?.trim() || null };
     },
   };
 }
@@ -227,40 +261,61 @@ export function liveProvider(): Provider | null {
 }
 export const liveAvailable = () => liveProvider() !== null;
 
-export async function liveTurn(c: Case, tb: Toolbox, lang: Lang, councilGap = false): Promise<TurnOutput> {
-  const driver = liveProvider() === "openai" ? openaiDriver(c, tb, lang, councilGap) : geminiDriver(c, tb, lang, councilGap);
-  const started = Date.now();
-  let results: CallResult[] = [];
-
-  for (let step = 0; step < MAX_STEPS; step++) {
-    if (Date.now() - started > TURN_BUDGET_MS) throw new Error("live turn ran out of time");
-    const { calls, text } = await driver.next(results);
-    if (calls.length === 0) {
-      if (text) return { reply: text, replyEn: text, askFact: null, residentEn: null };
-      throw new Error("the model returned neither a tool call nor text");
-    }
-    results = [];
-    let final: Record<string, unknown> | null = null;
-    for (const call of calls) {
-      let outcome: ToolOutcome;
-      if (!call.args) outcome = { ok: false, error: "Arguments were missing or not valid JSON." };
-      else if (call.name === "respond") { final = call.args; outcome = { ok: true }; }
-      else outcome = dispatch(tb, call.name, call.args);
-      results.push({ call, outcome });
-    }
-    if (final) {
-      const said = typeof final.text === "string" ? final.text.trim() : "";
-      if (!said) continue;
-      const asks = ASKABLE_FACTS.includes(final.asks_fact as FactKey) ? (final.asks_fact as FactKey) : null;
-      return {
-        reply: said,
-        replyEn: typeof final.text_en === "string" && final.text_en.trim() ? final.text_en.trim() : said,
-        askFact: asks,
-        residentEn: typeof final.resident_message_en === "string" && final.resident_message_en.trim()
-          ? final.resident_message_en.trim() : null,
-      };
-    }
+// What the case needs next, worked out by the server. The model words it; it doesn't choose it.
+function nextStep(c: Case): Record<string, unknown> {
+  if (c.queue.length > 0) return { next_step: "already_sent" };
+  if (c.awaiting === "caseworker") return { next_step: "handed_to_caseworker" };
+  if (c.awaiting === "resident_consent") return { next_step: "consent_requested", items: c.drafts.map((d) => d.title) };
+  const fact = nextFactToAsk(c.skillResults);
+  if (fact) {
+    const waiting = Object.values(c.skillResults).find((r) => r.status === "needs_fact" && r.fact === fact);
+    return { next_step: "ask_resident", fact, hint: waiting?.status === "needs_fact" ? waiting.hint : fact };
   }
-  // The model used its steps without speaking: say the next thing the case state calls for.
+  return { next_step: "nothing_more" };
+}
+
+export async function liveTurn(
+  c: Case, tb: Toolbox, lang: Lang, councilGap = false,
+  driver: Driver = liveProvider() === "openai" ? openaiDriver(c, tb, lang, councilGap) : geminiDriver(c, tb, lang, councilGap),
+): Promise<TurnOutput> {
+  const run = (call: ModelCall): ToolOutcome => {
+    if (!call.args) return { ok: false, error: "Arguments were missing or not valid JSON." };
+    if (call.name === "respond") return { ok: true };
+    if (call.name === "propose_facts" && Array.isArray(call.args.facts) && call.args.facts.length === 0) {
+      return { ok: true, accepted: [], rejected: [], skill_results: summarise(tb.checkAll()) };
+    }
+    return dispatch(tb, call.name, call.args);
+  };
+
+  // 1. Understand. A failure here throws, and index.ts redoes the turn in scripted mode.
+  const understood = await driver.next([], ["propose_facts"], UNDERSTAND_MS);
+  let results: CallResult[] = understood.map((call) => ({ call, outcome: run(call) }));
+  if (!understood.some((call) => call.name === "propose_facts" && call.args)) tb.checkAll();
+  settle(c, tb);
+  const next = nextStep(c);
+  for (const r of results) if (r.outcome.ok) Object.assign(r.outcome, next);
+
+  // 2. Speak. A failure here keeps what was understood and uses the templated reply.
+  try {
+    for (const allowed of [SPEAK_TOOLS, ["respond"]]) {
+      const calls = await driver.next(results, allowed, SPEAK_MS);
+      results = calls.map((call) => ({ call, outcome: run(call) }));
+      const final = calls.find((call) => call.name === "respond")?.args;
+      const said = typeof final?.text === "string" ? final.text.trim() : "";
+      if (final && said) {
+        return {
+          reply: said,
+          replyEn: typeof final.text_en === "string" && final.text_en.trim() ? final.text_en.trim() : said,
+          // The server knows which fact the case is waiting on; the model's own label is a fallback.
+          askFact: typeof next.fact === "string" ? (next.fact as FactKey)
+            : ASKABLE_FACTS.includes(final.asks_fact as FactKey) ? (final.asks_fact as FactKey) : null,
+          residentEn: typeof final.resident_message_en === "string" && final.resident_message_en.trim()
+            ? final.resident_message_en.trim() : null,
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("[agent] the model didn't speak in time, using the templated reply:", e instanceof Error ? e.message : e);
+  }
   return { ...decide(c, tb, lang), residentEn: null };
 }
