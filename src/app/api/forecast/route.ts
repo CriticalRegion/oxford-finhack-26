@@ -32,9 +32,10 @@ export async function POST(req: Request) {
     } catch (e) {
       return fail(501, e instanceof Error ? e.message : "forecast failed");
     }
-    const previous = c.events.findLast((e) => e.type === "forecast_run");
-    if (!previous || JSON.stringify(previous.data.scenario) !== JSON.stringify(scenario) ||
-        previous.data.payrollBalancePence !== result.payrollBalancePence) {
+    const previous = c.events.some((e) => e.type === "forecast_run" &&
+      JSON.stringify(e.data.scenario) === JSON.stringify(scenario) &&
+      e.data.payrollBalancePence === result.payrollBalancePence);
+    if (!previous) {
       addEvent(c, "forecast_run", "system", {
         scenario, payrollBalancePence: result.payrollBalancePence, firstShortfall: result.firstShortfall,
       });

@@ -16,6 +16,7 @@ export async function POST(req: Request, { params }: Params) {
     const c = await store.getCase(id);
     if (!c) return fail(404, `no case ${id}`);
     if (c.subject !== "business" || !c.ledger) return fail(409, `case ${id} is not a business case`);
+    if (!c.consent) return fail(409, `the owner has not agreed to send a proposal on ${id}`);
     if (c.events.some((e) => e.type === "creditor_responded")) return fail(409, `the creditor already responded on ${id}`);
     const moved = c.ledger.find((e) => e.id === CAFE_DEFERRAL.moveEventId);
     if (!moved) return fail(409, `no ledger event ${CAFE_DEFERRAL.moveEventId} on ${id}`);

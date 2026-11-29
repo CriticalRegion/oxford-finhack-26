@@ -25,6 +25,11 @@ let turnsOk = false;
 let consentOk = false;
 let queueOk = false;
 let repeatOk = false;
+let cafeRefusalOk = false;
+let cafeForecastOk = false;
+let cafeProposalOk = false;
+let cafeRepeatOk = false;
+let cafeAcceptOk = false;
 let draftIds = [];
 let queueIds = [];
 
@@ -132,6 +137,69 @@ await step("POST /api/queue/:id/approve reviews all items", async () => {
   const c = await readCase();
   expect(c.status === "Action recorded", `status is ${c.status}`);
   expect(c.outcomeLabel === "Referral received · reviewed by caseworker", `outcomeLabel is ${c.outcomeLabel}`);
+});
+
+// FAKE: the café case and forecast values mirror the synthetic fixtures.
+const cafeId = "case-cafe-001";
+const cafePath = `/api/cases/${cafeId}`;
+async function readCafe() {
+  const r = await get(cafePath);
+  expect(r.ok, `GET ${cafePath} status ${r.status}`);
+  return r.json();
+}
+
+await step("café creditor response refuses without a proposal", async () => {
+  expect(resetOk, "initial reset failed");
+  const r = await post(`${cafePath}/creditor-response`, { decision: "accept" });
+  expect(r.status === 409, `expected 409, got ${r.status}`);
+  cafeRefusalOk = true;
+});
+
+await step("café baseline forecast", async () => {
+  expect(cafeRefusalOk, "creditor refusal step failed");
+  const r = await post("/api/forecast", { caseId: cafeId });
+  expect(r.ok, `status ${r.status}`);
+  const f = await r.json();
+  expect(f.payrollBalancePence === -120000, `payrollBalancePence is ${f.payrollBalancePence}`);
+  cafeForecastOk = true;
+});
+
+await step("café owner sends proposal", async () => {
+  expect(cafeForecastOk, "café baseline forecast step failed");
+  const r = await post(`${cafePath}/proposal`);
+  expect(r.ok, `status ${r.status}`);
+  const c = await readCafe();
+  expect(c.consent !== null, "consent was not recorded");
+  expect(c.drafts.length === 1 && c.drafts[0].kind === "deferral_request", "expected one deferral draft");
+  cafeProposalOk = true;
+});
+
+await step("café proposal is idempotent", async () => {
+  expect(cafeProposalOk, "café proposal step failed");
+  const r = await post(`${cafePath}/proposal`);
+  expect(r.ok, `status ${r.status}`);
+  const c = await readCafe();
+  expect(c.events.filter((e) => e.type === "consent_given").length === 1, "expected exactly one consent_given event");
+  cafeRepeatOk = true;
+});
+
+await step("café creditor accepts proposal", async () => {
+  expect(cafeRepeatOk, "café proposal idempotency step failed");
+  const r = await post(`${cafePath}/creditor-response`, { decision: "accept" });
+  expect(r.ok, `status ${r.status}`);
+  const c = await readCafe();
+  expect(c.status === "Action recorded", `status is ${c.status}`);
+  expect(c.outcomeLabel === "Payroll covered in forecast · later shortfall remains", `outcomeLabel is ${c.outcomeLabel}`);
+  cafeAcceptOk = true;
+});
+
+await step("café forecast reflects the moved rent", async () => {
+  expect(cafeAcceptOk, "café creditor response step failed");
+  const r = await post("/api/forecast", { caseId: cafeId });
+  expect(r.ok, `status ${r.status}`);
+  const f = await r.json();
+  expect(f.payrollBalancePence === 40000, `payrollBalancePence is ${f.payrollBalancePence}`);
+  expect(f.firstShortfall?.day === 12, `first shortfall day is ${f.firstShortfall?.day}`);
 });
 
 await step("POST /api/reset restores every case", async () => {
