@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import type { Case, CaseEvent, CaseSummary, SkillInfo } from "@contracts/types";
+import type { Case, CaseEvent, CaseStatus, CaseSummary, Fact, SkillInfo } from "@contracts/types";
 import { StatusTag } from "@/components/StatusTag";
 import { SourceLink } from "@/components/SourceLink";
 import { DevinPanel } from "./DevinPanel";
@@ -27,6 +27,43 @@ function skillLabel(status: string, fact?: string): string {
   return "not applicable";
 }
 
+const RULE = "border-[color:var(--hairline)]";
+const TONE = {
+  red: "bg-signal-red",
+  amber: "bg-signal-amber",
+  outline: "border border-signal-green",
+  green: "bg-signal-green",
+} as const;
+
+function clock(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function Bar({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className={`flex h-7 shrink-0 items-center justify-between gap-4 border-b ${RULE} bg-ink-raise px-4 font-mono text-[11px] uppercase tracking-wider text-muted`}>
+      <span className="truncate">{title}</span>
+      {children}
+    </div>
+  );
+}
+
+function Tick({ label, value, tone, note }: { label: string; value: ReactNode; tone?: keyof typeof TONE; note?: string }) {
+  return (
+    <div className={`flex min-w-0 flex-1 flex-col justify-center border-r ${RULE} px-4`}>
+      <dt className="flex items-center gap-2 truncate text-[11px] uppercase tracking-wider text-muted">
+        {tone && <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${TONE[tone]}`} />}
+        {label}
+      </dt>
+      <dd className="flex items-baseline gap-2 text-lg leading-tight">
+        {value}
+        {note && <span className="text-[11px] text-muted">{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
 export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: string[]; devinRuns: DevinRun[] }) {
   const searchParams = useSearchParams();
   const isCaseworker = searchParams.get("role") === "caseworker";
@@ -45,7 +82,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const seenSeqRef = useRef(0);
   const pendingRef = useRef<CaseEvent[]>([]);
   const revealedRef = useRef<RevealedState>(EMPTY_REVEALED);
-  const transcriptRef = useRef<HTMLElement>(null);
+  const transcriptRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -160,37 +197,96 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   );
 
   const selectedSummary = cases.find((c) => c.id === selectedId);
-  const flaggedCount = cases.filter((c) => c.status === "New" || c.status === "Needs review").length;
-  const workingCount = cases.filter((c) => c.status === "Assessing" || c.status === "Awaiting response").length;
+  const count = (...statuses: CaseStatus[]) => cases.filter((c) => statuses.includes(c.status)).length;
   const step = currentStep(revealed, revealed !== EMPTY_REVEALED);
+  const stepIndex = STEPS.indexOf(step);
   const landed = new Set(revealed.landedFactKeys);
+  const facts = Object.values(revealed.facts).filter((f): f is Fact => !!f && f.key !== "council");
   const caseSkills = skills.filter(
     (s) =>
       selectedSummary &&
       s.subject === selectedSummary.subject &&
       (s.councils === "any" || s.councils.includes(selectedSummary.councilId)),
   );
+  const nextApproval = isCaseworker
+    ? liveQueue.find((q) => q.state !== "approved" && !revealed.approvedQueueIds.includes(q.id))
+    : undefined;
+
+  const [referralMs, setReferralMs] = useState<Record<string, number>>({});
+  const sentKey = cases
+    .filter((c) => c.status === "Needs review" || c.status === "Action recorded")
+    .map((c) => c.id)
+    .join(",");
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(
+      (sentKey ? sentKey.split(",") : []).map(async (id) => {
+        const res = await fetch(`/api/cases/${id}`, { cache: "no-store" });
+        if (!res.ok) return null;
+        const full = (await res.json()) as Case;
+        const first = full.events.find((e) => e.type === "resident_said");
+        const sent = full.events.find((e) => e.type === "submitted_for_review");
+        return first && sent ? ([id, Date.parse(sent.at) - Date.parse(first.at)] as const) : null;
+      }),
+    )
+      .then((rows) => {
+        if (!cancelled) setReferralMs(Object.fromEntries(rows.filter((r) => r !== null)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [sentKey]);
+  const times = Object.values(referralMs).sort((a, b) => a - b);
+  const mid = times.length >> 1;
+  const median = times.length === 0 ? null : times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const i = cases.findIndex((c) => c.id === selectedId);
+      const move = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
+      if (move) {
+        const next = cases[Math.min(Math.max(i + move, 0), cases.length - 1)];
+        if (next) selectCase(next.id);
+        e.preventDefault();
+      } else if (e.key.toLowerCase() === "a" && nextApproval) approve(nextApproval.id);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div data-surface="ink" className="flex h-screen w-screen flex-col overflow-hidden text-paper">
-      <header className="shrink-0 border-b border-[color:var(--hairline)] px-6 py-3">
-        <div className="flex items-center justify-between text-lg font-medium">
-          <span>Frontline · Demo Council</span>
-          <span className="flex gap-4 text-sm text-muted">
-            <span>{flaggedCount} flagged</span>
-            <span>{workingCount} agent working</span>
-            <span>{now.toTimeString().slice(0, 5)}</span>
-          </span>
+      <header className={`shrink-0 border-b ${RULE}`}>
+        <div className="flex h-12 items-stretch">
+          <div className={`flex w-[280px] shrink-0 items-baseline gap-3 border-r ${RULE} px-4 pt-2.5`}>
+            <span className="text-lg font-medium">Frontline</span>
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Demo Council</span>
+          </div>
+          <dl className="flex min-w-0 flex-1 items-stretch font-mono">
+            <Tick label="Flagged" value={cases.length} />
+            <Tick label="Missed payment" value={count("New")} tone="red" />
+            <Tick label="Agent working" value={count("Assessing", "Awaiting response")} tone="amber" />
+            <Tick label="Referral received" value={count("Needs review")} tone="outline" />
+            <Tick label="Reviewed by caseworker" value={count("Action recorded", "Closed")} tone="green" />
+            <Tick
+              label="Median first message to referral"
+              value={median === null ? "none yet" : clock(median)}
+              note={times.length ? `${times.length} sent` : undefined}
+            />
+          </dl>
+          <div className="flex w-[112px] shrink-0 items-center justify-center font-mono text-sm" suppressHydrationWarning>
+            {now.toTimeString().slice(0, 8)}
+          </div>
         </div>
-        <p className="text-xs text-muted">
+        <p className={`border-t ${RULE} px-4 py-1 text-xs text-muted`}>
           Synthetic cases on a real map. No real household or business is shown.
         </p>
       </header>
 
       {fetchError && (
-        <div className="shrink-0 border-b border-[color:var(--hairline)] px-6 py-1 text-xs">
-          Lost the case feed. Retrying every second.
-        </div>
+        <div className={`shrink-0 border-b ${RULE} px-4 py-1 text-xs`}>Lost the case feed. Retrying every second.</div>
       )}
 
       <div className="relative flex min-h-0 flex-1">
@@ -204,135 +300,152 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         </div>
 
         {/* CASES */}
-        <aside className="relative z-10 flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-[color:var(--hairline)] bg-ink/95">
+        <aside className={`relative z-10 flex w-[280px] shrink-0 flex-col overflow-hidden border-r ${RULE} bg-ink/95`}>
+          <Bar title="Cases">
+            <span>{cases.length}</span>
+          </Bar>
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {cases.length === 0 && (
               <li className="p-4 text-xs text-muted">No flagged cases. POST /api/reset to load the demo council.</li>
             )}
             {cases.map((c) => (
-              <li key={c.id}>
+              <li key={c.id} className={`border-b ${RULE}`}>
                 <button
                   onClick={() => selectCase(c.id)}
-                  className={`block w-full border-l-2 px-4 py-3 text-left ${
+                  className={`block w-full border-l-2 px-4 py-[5px] text-left leading-4 ${
                     c.id === selectedId ? "border-paper bg-ink-raise" : "border-transparent"
                   }`}
                 >
-                  <div className="text-xs text-muted">{c.id}</div>
-                  <div className="text-sm">{c.subject === "household" ? "Household case" : "Café case"}</div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-xs">{sessionRef(c.id)}</span>
+                    <span className="truncate text-xs text-muted">
+                      {c.subject === "household" ? "Household case" : "Café case"}
+                    </span>
+                  </div>
                   <StatusTag status={c.status} />
                 </button>
               </li>
             ))}
           </ul>
           {selectedId && (
-            <div className="shrink-0 border-t border-[color:var(--hairline)] p-4">
-              <p className="mb-2 text-xs text-muted">Resident link</p>
-              {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL, nothing for next/image to optimise */}
-              {qrSrc && <img src={qrSrc} alt="QR link to resident page" width={190} height={190} />}
-              <p className="mt-1 break-all text-xs text-muted">/resident/{selectedId}</p>
-              <p className="text-xs text-muted">Session {sessionRef(selectedId)}</p>
+            <div className={`shrink-0 border-t ${RULE}`}>
+              <Bar title="Resident link">
+                <span>{sessionRef(selectedId)}</span>
+              </Bar>
+              <div className="p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL, nothing for next/image to optimise */}
+                {qrSrc && <img src={qrSrc} alt="QR link to resident page" width={190} height={190} />}
+                <p className="mt-1 break-all font-mono text-xs text-muted">/resident/{selectedId}</p>
+              </div>
             </div>
           )}
         </aside>
 
         <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col justify-end">
-        {/* CONVERSATION */}
-        <section
-          ref={transcriptRef}
-          className="pointer-events-auto me-[560px] h-[300px] shrink-0 overflow-y-auto border-t border-[color:var(--hairline)] bg-ink/90 p-4"
-        >
-          <h2 className="mb-2 text-xs text-muted">Conversation{selectedId ? `, session ${sessionRef(selectedId)}` : ""}</h2>
-          {revealed.messages.length === 0 ? (
-            <p className="text-sm text-muted">Nothing said yet. Open the resident link on a phone — the QR is on the left.</p>
-          ) : (
-            <ul className="space-y-4">
-              {revealed.messages.map((m) => (
-                <li key={m.seq}>
-                  <div className="text-xs text-muted">
-                    {new Date(m.at).toTimeString().slice(0, 5)} {m.from === "resident" ? "Resident" : "Agent"}
-                  </div>
-                  <div className="text-sm">&ldquo;{m.textEn}&rdquo;</div>
-                  {m.lang !== "en" && (
-                    <div
-                      className="mt-1 ps-3 text-xs text-muted"
-                      style={{ borderInlineStart: "1px solid var(--hairline)" }}
-                    >
-                      {m.lang}: <bdi lang={m.lang} dir={m.lang === "ar" ? "rtl" : "ltr"}>«{m.text}»</bdi>
-                    </div>
-                  )}
+          {/* CONVERSATION */}
+          <section className={`pointer-events-auto me-[560px] flex h-[300px] shrink-0 flex-col border-t ${RULE} bg-ink/90`}>
+            <Bar title={`Transcript ${selectedId ? sessionRef(selectedId) : ""}`}>
+              <span>English, as the agent reads it</span>
+            </Bar>
+            <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
+              {revealed.messages.length === 0 ? (
+                <p className="p-4 text-sm text-muted">
+                  Nothing said yet. Open the resident link on a phone — the QR is on the left.
+                </p>
+              ) : (
+                <ul>
+                  {revealed.messages.map((m) => (
+                    <li key={m.seq} className={`grid grid-cols-[72px_80px_1fr] gap-x-3 border-b ${RULE} px-4 py-1.5`}>
+                      <span className="font-mono text-xs text-muted">{new Date(m.at).toTimeString().slice(0, 8)}</span>
+                      <span className={`font-mono text-xs uppercase ${m.from === "agent" ? "text-accent" : ""}`}>
+                        {m.from === "resident" ? "Resident" : "Agent"}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm">&ldquo;{m.textEn}&rdquo;</div>
+                        {m.lang !== "en" && (
+                          <div className="text-xs text-muted">
+                            {m.lang}: <bdi lang={m.lang} dir={m.lang === "ar" ? "rtl" : "ltr"}>«{m.text}»</bdi>
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* AGENT PANEL */}
+          <aside
+            className={`pointer-events-auto absolute inset-y-0 right-0 flex w-[560px] flex-col overflow-y-auto border-l ${RULE} bg-ink/95`}
+            style={{ boxShadow: "var(--shadow-float)" }}
+          >
+            <Bar title={`Agent ${selectedId ? sessionRef(selectedId) : ""}`}>
+              {selectedSummary?.agentMode === "scripted" && <span>Scripted mode</span>}
+              {selectedSummary?.agentMode === "live" && <span className="text-accent">Live model</span>}
+            </Bar>
+            {approveError && (
+              <div className={`border-b ${RULE} px-4 py-2 text-xs`}>Approve failed. Nothing was sent. Try again.</div>
+            )}
+
+            {/* STEP RAIL */}
+            <ol className={`grid shrink-0 grid-cols-6 border-b ${RULE}`}>
+              {STEPS.map((s, i) => (
+                <li
+                  key={s}
+                  aria-current={i === stepIndex ? "step" : undefined}
+                  className={`border-t-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-wide ${
+                    i === stepIndex ? "border-accent text-accent" : i < stepIndex ? "border-paper" : "border-transparent text-muted"
+                  }`}
+                >
+                  <span className="block text-muted">{i + 1}</span>
+                  {s}
                 </li>
               ))}
-            </ul>
-          )}
-        </section>
+            </ol>
+            {revealed.messages.length === 0 && (
+              <p className={`border-b ${RULE} px-4 py-1.5 text-xs text-muted`}>Waiting for the resident</p>
+            )}
+            {revealed.skillGap && (
+              <div className={`border-b ${RULE} px-4 py-2`}>
+                <p className="text-sm font-medium">No skill for this council</p>
+                <p className="truncate text-xs text-muted">Logged as a skill gap: {revealed.skillGap}</p>
+              </div>
+            )}
 
-        {/* AGENT PANEL */}
-        <aside
-          className="pointer-events-auto absolute inset-y-0 right-0 flex w-[560px] flex-col overflow-y-auto border-l border-[color:var(--hairline)] bg-ink/95 p-4"
-          style={{ boxShadow: "var(--shadow-float)" }}
-        >
-          {approveError && (
-            <div className="mb-2 border border-[color:var(--hairline)] p-2 text-xs">Approve failed. Nothing was sent. Try again.</div>
-          )}
-
-          {/* STEP RAIL */}
-          <ol className="mb-1 grid grid-cols-6">
-            {STEPS.map((s) => (
-              <li
-                key={s}
-                aria-current={s === step ? "step" : undefined}
-                className={`border-t-2 pt-2 text-sm ${s === step ? "border-paper font-medium" : "border-[color:var(--hairline)] text-muted"}`}
-              >
-                {s}
-              </li>
-            ))}
-          </ol>
-          <p className="mb-4 flex h-5 justify-between text-xs text-muted">
-            <span>{revealed.messages.length === 0 ? "Waiting for the resident" : ""}</span>
-            {selectedSummary?.agentMode === "scripted" && <span>Scripted mode</span>}
-          </p>
-          {revealed.skillGap && (
-            <div className="mb-4">
-              <p className="text-sm font-medium">No skill for this council</p>
-              <p className="truncate text-xs text-muted">Logged as a skill gap: {revealed.skillGap}</p>
-            </div>
-          )}
-
-          {/* FACTS */}
-          <h3 className="mb-2 text-xs text-muted">Facts</h3>
-          <ul className="mb-4 grid grid-cols-2 gap-2">
-            {Object.values(revealed.facts)
-              .filter((f) => f && f.key !== "council")
-              .map((f) =>
-                f ? (
-                  <li
-                    key={f.key}
-                    className={`min-w-0 rounded-[3px] border border-[color:var(--hairline)] bg-ink-raise p-2 ${landed.has(f.key) ? "fact-land" : ""}`}
-                  >
-                    <div className="flex justify-between gap-2 text-sm">
-                      <span className="truncate">{f.key}</span>
-                      <span className="font-medium">{String(f.value)}</span>
-                    </div>
+            {/* FACTS */}
+            <Bar title="Facts, with the resident's words">
+              <span>{facts.length}</span>
+            </Bar>
+            <ul className="shrink-0">
+              {facts.map((f) => (
+                <li
+                  key={f.key}
+                  className={`grid grid-cols-[168px_104px_1fr] items-baseline gap-x-3 border-b ${RULE} px-4 py-1 ${landed.has(f.key) ? "fact-land" : ""}`}
+                >
+                  <span className="truncate font-mono text-xs text-muted">{f.key}</span>
+                  <span className="truncate font-mono text-sm font-medium">{String(f.value)}</span>
+                  <div className="min-w-0">
                     {(f.quoteEn ?? f.quote) && (
-                      <div className="mt-1 truncate text-xs text-muted">&ldquo;{f.quoteEn ?? f.quote}&rdquo;</div>
+                      <div className="truncate text-xs">&ldquo;{f.quoteEn ?? f.quote}&rdquo;</div>
                     )}
                     {f.quote && f.quoteEn && f.quote !== f.quoteEn && (
                       <div className="truncate text-xs text-muted">
                         <bdi>«{f.quote}»</bdi>
                       </div>
                     )}
-                  </li>
-                ) : null,
-              )}
-            {Object.keys(revealed.facts).filter((k) => k !== "council").length === 0 && (
-              <li className="text-xs text-muted">No facts yet.</li>
-            )}
-          </ul>
+                  </div>
+                </li>
+              ))}
+              {facts.length === 0 && <li className={`border-b ${RULE} px-4 py-2 text-xs text-muted`}>No facts yet.</li>}
+            </ul>
 
-          {/* SKILLS */}
-          <h3 className="mb-2 text-xs text-muted">Skills</h3>
-          <ul className="mb-4 space-y-1">
-            {caseSkills.map((s) => {
+            {/* SKILLS */}
+            <Bar title="Skills checked">
+              <span>{caseSkills.length}</span>
+            </Bar>
+            <ul className="shrink-0">
+              {caseSkills.map((s) => {
                 const result = revealed.skillResults[s.id];
                 const label = !s.enabled
                   ? "not enabled"
@@ -340,8 +453,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     ? skillLabel(result.status, "fact" in result ? result.fact : undefined)
                     : "not checked";
                 return (
-                  <li key={s.id} className="flex justify-between gap-4 text-sm">
-                    <span>
+                  <li key={s.id} className={`flex items-baseline justify-between gap-4 border-b ${RULE} px-4 py-1`}>
+                    <span className="min-w-0 text-sm">
                       {s.title}
                       {result?.status === "applies" && (
                         <span className="block">
@@ -349,63 +462,97 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                         </span>
                       )}
                     </span>
-                    <span key={label} className={`fact-land shrink-0 ${result?.status === "applies" ? "font-medium" : "text-muted"}`}>
+                    <span
+                      key={label}
+                      className={`fact-land shrink-0 font-mono text-xs uppercase ${result?.status === "applies" ? "font-medium" : "text-muted"}`}
+                    >
                       {label}
                     </span>
                   </li>
                 );
               })}
-          </ul>
+            </ul>
 
-          {/* CASEWORKER TRAY */}
-          <h3 className="mb-2 flex justify-between text-xs text-muted">
-            Caseworker tray
-            {liveQueue.length > 0 && selectedSummary && <StatusTag status={selectedSummary.status} />}
-          </h3>
-          <ul className="space-y-2">
-            {revealed.drafts.length === 0 && <li className="text-xs text-muted">No drafted items yet.</li>}
-            {revealed.drafts.map((draft, i) => {
-              const agreed = revealed.consentDraftIds?.includes(draft.id);
-              const queueItem = liveQueue.find((q) => q.draft.id === draft.id);
-              const approved =
-                revealed.approvedQueueIds.includes(queueItem?.id ?? "") || queueItem?.state === "approved";
-              return (
-                <li
-                  key={draft.id}
-                  className="fact-land flex items-center justify-between gap-4 rounded-panel border border-[color:var(--hairline)] bg-ink-raise p-3"
-                  style={{ animationDelay: `${i * 120}ms` }}
-                >
-                  <div>
-                    <div className="text-sm">{draft.title}</div>
-                    <SourceLink version={draft.version} url={draft.sourceUrl} />
-                    <div key={String(agreed)} className={`fact-land text-xs ${agreed ? "" : "text-muted"}`}>
-                      {agreed ? "Resident agreed to share this" : "Waiting for the resident to agree"}
+            {/* CASEWORKER TRAY */}
+            <Bar title="Caseworker tray">
+              {liveQueue.length > 0 && selectedSummary && (
+                <span className="font-sans normal-case tracking-normal text-paper">
+                  <StatusTag status={selectedSummary.status} />
+                </span>
+              )}
+            </Bar>
+            <ul className="shrink-0">
+              {revealed.drafts.length === 0 && (
+                <li className={`border-b ${RULE} px-4 py-2 text-xs text-muted`}>No drafted items yet.</li>
+              )}
+              {revealed.drafts.map((draft, i) => {
+                const agreed = revealed.consentDraftIds?.includes(draft.id);
+                const queueItem = liveQueue.find((q) => q.draft.id === draft.id);
+                const approved =
+                  revealed.approvedQueueIds.includes(queueItem?.id ?? "") || queueItem?.state === "approved";
+                return (
+                  <li
+                    key={draft.id}
+                    className={`fact-land flex items-center justify-between gap-4 border-b ${RULE} px-4 py-2`}
+                    style={{ animationDelay: `${i * 120}ms` }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm">{draft.title}</div>
+                      <SourceLink version={draft.version} url={draft.sourceUrl} />
+                      <div key={String(agreed)} className={`fact-land text-xs ${agreed ? "" : "text-muted"}`}>
+                        {agreed ? "Resident agreed to share this" : "Waiting for the resident to agree"}
+                      </div>
                     </div>
-                  </div>
-                  {queueItem && approved && <span className="shrink-0 text-xs text-signal-green">Reviewed by caseworker</span>}
-                  {queueItem && !approved && !isCaseworker && <span className="shrink-0 text-xs text-muted">Referral received</span>}
-                  {isCaseworker && queueItem && !approved && (
-                    <button
-                      onClick={() => approve(queueItem.id)}
-                      className="shrink-0 rounded-panel border border-[color:var(--hairline)] px-4 py-2 text-sm font-medium hover:bg-ink"
-                    >
-                      Approve
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                    {queueItem && approved && (
+                      <span className="shrink-0 text-xs text-signal-green">Reviewed by caseworker</span>
+                    )}
+                    {queueItem && !approved && !isCaseworker && (
+                      <span className="shrink-0 text-xs text-muted">Referral received</span>
+                    )}
+                    {isCaseworker && queueItem && !approved && (
+                      <button
+                        onClick={() => approve(queueItem.id)}
+                        className="shrink-0 rounded-[3px] bg-accent px-4 py-1.5 text-sm font-medium text-ink hover:opacity-90"
+                      >
+                        Approve
+                        {queueItem.id === nextApproval?.id && <kbd className="ms-2 font-mono text-xs opacity-70">A</kbd>}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
 
-          {caseSkills
-            .filter((s) => showDevin && s.origin === "devin")
-            .map((s) => {
-              const run = devinRuns.find((r) => r.skillId === s.id);
-              return run ? <DevinPanel key={s.id} run={run} skill={s} canEnable={isCaseworker} /> : null;
-            })}
-        </aside>
+            {caseSkills
+              .filter((s) => showDevin && s.origin === "devin")
+              .map((s) => {
+                const run = devinRuns.find((r) => r.skillId === s.id);
+                return run ? (
+                  <div key={s.id} className="px-4">
+                    <DevinPanel run={run} skill={s} canEnable={isCaseworker} />
+                  </div>
+                ) : null;
+              })}
+          </aside>
         </div>
       </div>
+
+      <footer className={`flex h-7 shrink-0 items-center justify-between border-t ${RULE} bg-ink-raise px-4 font-mono text-[11px] uppercase tracking-wider text-muted`}>
+        <span className="flex gap-6">
+          <span>
+            <kbd className="text-paper">↑ ↓</kbd> case
+          </span>
+          {isCaseworker && (
+            <span>
+              <kbd className="text-paper">A</kbd> approve next item
+            </span>
+          )}
+        </span>
+        <span className="flex gap-6">
+          <span>{fetchError ? "Feed lost, retrying" : "Feed every 1 s"}</span>
+          <span>{isCaseworker ? "Caseworker view" : "Observer view"}</span>
+        </span>
+      </footer>
     </div>
   );
 }
