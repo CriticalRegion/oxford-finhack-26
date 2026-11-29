@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { ActionDraft, Case } from "@contracts/types";
 import type { Copy } from "./copy";
+import { stepTitle } from "./SelfHelp";
 import type { Strings } from "./strings";
 import { LABEL, SMALL, SOFT_SHADOW, SPRING } from "./ui";
 
@@ -21,6 +22,8 @@ export function HelpTray({ results, t, x }: { results: Case["skillResults"]; t: 
   const applying: Applying[] = Object.entries(results).flatMap(([id, r]) =>
     r.status === "applies" ? [{ id, action: r.action, why: r.why }] : [],
   );
+  // Do-it-yourself steps come first, so their marker is in view beside the items that go to the council.
+  applying.sort((a, b) => Number(b.action.kind === "self_help") - Number(a.action.kind === "self_help"));
   const checking = Object.values(results).filter((r) => r.status === "needs_fact").length;
   if (applying.length === 0 && checking === 0) return null;
   const count = applying.length;
@@ -63,8 +66,12 @@ export function HelpTray({ results, t, x }: { results: Case["skillResults"]; t: 
         <ul className="flex gap-2 overflow-x-auto px-3 pb-3">
           {applying.map((item) => (
             <motion.li key={item.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="shrink-0">
-              <span dir="ltr" lang="en" className={`block whitespace-nowrap rounded-full bg-(--r-accent-soft) px-3 py-1 font-medium text-(--r-accent) ${LABEL}`}>
-                {item.action.title}
+              <span className={`flex items-center gap-2 whitespace-nowrap rounded-full bg-(--r-accent-soft) px-3 py-1 font-medium text-(--r-accent) ${LABEL}`}>
+                <bdi dir="ltr" lang="en">
+                  {stepTitle(item.action.title)}
+                </bdi>
+                {/* A step the person does themselves, not something sent to the council. */}
+                {item.action.kind === "self_help" && <span className="rounded-full border border-(--r-accent) px-2 font-normal">{x.diyMarker}</span>}
               </span>
             </motion.li>
           ))}
@@ -90,7 +97,7 @@ export function HelpTray({ results, t, x }: { results: Case["skillResults"]; t: 
             {applying.map((item) => (
               <li key={item.id} className="px-4 py-3">
                 <p dir="ltr" lang="en" className={`text-start font-medium ${SMALL}`}>
-                  {item.action.title}
+                  {stepTitle(item.action.title)}
                 </p>
                 {/* The skill's own reason. Left out if it carries a figure: amounts belong on the review sheet. */}
                 {!/£|\bGBP\b/.test(item.why) && !item.why.includes("%") && (

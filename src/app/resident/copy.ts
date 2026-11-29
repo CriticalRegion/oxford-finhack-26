@@ -1,6 +1,8 @@
-// Copy added in design revision 2: the opening screen, the assistant's status line, the help tray.
+// Copy added in design revision 2 and for "Your plan": the opening screen, the assistant's status line,
+// the help tray, and the do-it-yourself steps.
 // FAKE: Spanish and Arabic are plain translations; have a native speaker read them before the pitch.
 // Wording rules are unchanged: "may apply", "the council decides", never a promise of an outcome.
+// A do-it-yourself step is a suggestion the person may follow, not something they will get.
 import type { Lang } from "@contracts/types";
 
 // Shown only around the device frame on a laptop. FAKE: "Demo Council" is fictional.
@@ -23,6 +25,16 @@ export interface Copy {
   helpTitle: string;
   sendToCouncil: string;
   changeLanguage: string;
+  stepPlan: string;        // the third step of the rail, and the name of the last screen
+  diyTitle: string;
+  diyNote: string;
+  diyMarker: string;       // the small marker on a do-it-yourself pill in the help tray
+  nothingToSend: string;
+  alsoYourself: string;
+  notSent: string;
+  officialSource: string;
+  nextTitle: string;
+  inEnglish: string | null;  // beside step text the server wrote in English
 }
 
 const en: Copy = {
@@ -45,6 +57,16 @@ const en: Copy = {
   helpTitle: "Help that may apply",
   sendToCouncil: "Send to Demo Council",
   changeLanguage: "Change language",
+  stepPlan: "Your plan",
+  diyTitle: "Do this yourself today",
+  diyNote: "Nothing here is sent to the council. These are steps you can take yourself.",
+  diyMarker: "do it yourself",
+  nothingToSend: "Nothing needed to go to the council.",
+  alsoYourself: "You can also do these yourself today",
+  notSent: "Not sent to the council",
+  officialSource: "Official source",
+  nextTitle: "What happens next",
+  inEnglish: null,
 };
 
 const es: Copy = {
@@ -67,6 +89,16 @@ const es: Copy = {
   helpTitle: "Ayudas que podrían aplicarse",
   sendToCouncil: "Enviar a Demo Council",
   changeLanguage: "Cambiar idioma",
+  stepPlan: "Tu plan",
+  diyTitle: "Haz esto por tu cuenta hoy",
+  diyNote: "Nada de esto se envía al ayuntamiento. Son pasos que puedes dar por tu cuenta.",
+  diyMarker: "por tu cuenta",
+  nothingToSend: "No hacía falta enviar nada al ayuntamiento.",
+  alsoYourself: "También puedes hacer esto por tu cuenta hoy",
+  notSent: "No se envía al ayuntamiento",
+  officialSource: "Fuente oficial",
+  nextTitle: "Qué pasa ahora",
+  inEnglish: "Se muestra en inglés.",
 };
 
 const ar: Copy = {
@@ -89,6 +121,16 @@ const ar: Copy = {
   helpTitle: "مساعدة قد تنطبق",
   sendToCouncil: "إرسال إلى Demo Council",
   changeLanguage: "تغيير اللغة",
+  stepPlan: "خطتك",
+  diyTitle: "افعل هذا بنفسك اليوم",
+  diyNote: "لا يُرسَل شيء من هذا إلى المجلس. هذه خطوات يمكنك القيام بها بنفسك.",
+  diyMarker: "بنفسك",
+  nothingToSend: "لم تكن هناك حاجة لإرسال شيء إلى المجلس.",
+  alsoYourself: "يمكنك أيضًا القيام بهذه الأمور بنفسك اليوم",
+  notSent: "لا يُرسَل إلى المجلس",
+  officialSource: "المصدر الرسمي",
+  nextTitle: "ما الذي سيحدث بعد ذلك",
+  inEnglish: "معروض بالإنجليزية.",
 };
 
 export const COPY: Record<Lang, Copy> = { en, es, ar };

@@ -1,7 +1,7 @@
 // The agent's tools. Every refusal here holds whatever the model asks for (MASTER_PROMPT.md s8).
 // Each call that really happens appends a CaseEvent; the console animates from those.
 import type { ActionDraft, Case, Fact, FactKey, Scenario, Skill, SkillResult, SkillState } from "@contracts/types";
-import { addEvent, AgentError, ASKABLE_FACTS, norm, type AgentDeps } from "./state";
+import { addEvent, AgentError, applying, ASKABLE_FACTS, norm, type AgentDeps } from "./state";
 import { applySubmit, LABELS } from "./transitions";
 
 export type ToolOutcome = { ok: true; [k: string]: unknown } | { ok: false; error: string };
@@ -168,6 +168,7 @@ export function createToolbox(c: Case, deps: AgentDeps, skillState: Record<strin
       if (c.queue.length > 0) return fail("This case has already been sent for review.");
       const r = check(skill);
       if (r.status !== "applies") return fail(`${skillId} does not apply (${r.status}), so there is nothing to draft.`);
+      if (r.action.kind === "self_help") return fail(`${skillId} is a step the resident does themselves. It is shown on their plan and is never sent to the council.`);
       addDrafts([r.action]);
       return { ok: true, draft_id: r.action.id, title: r.action.title };
     },
@@ -178,7 +179,7 @@ export function createToolbox(c: Case, deps: AgentDeps, skillState: Record<strin
         return fail("Only the person responsible for the bill can agree to send anything, and that is not confirmed.");
       }
       const results = checkAll();
-      const actions = Object.values(results).flatMap((r) => (r.status === "applies" ? [r.action] : []));
+      const actions = applying(results);   // self-help steps are left out: nothing about them is sent
       const before = c.drafts.map((d) => d.id).sort().join("|");
       c.drafts = c.drafts.filter((d) => actions.some((a) => a.id === d.id));
       addDrafts(actions);

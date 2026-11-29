@@ -365,3 +365,28 @@ describe("a routine live turn", () => {
     expect(out.askFact).toBe("liable_for_bill");
   });
 });
+
+describe("steps the resident does themselves", () => {
+  const enable = (id: string) => getStore().setSkillState(id, { enabled: true, reviewedBy: "test reviewer" });
+
+  it("are found, but never drafted, consented or queued", async () => {
+    await enable("broadband-social-tariff");
+    const turn = await play(OX, "en");
+    const c = (await getStore().getCase(OX))!;
+    expect(c.skillResults["broadband-social-tariff"]).toMatchObject({ status: "applies", action: { kind: "self_help" } });
+    expect(turn.drafts.map((d) => d.skillId).sort()).toEqual(["ctr-oxford", "payment-arrangement", "single-person-discount"]);
+    expect(c.messages.at(-1)!.textEn).toContain("something you can do yourself today");
+    const { tb } = await toolbox(OX);
+    expect(tb.draftAction("broadband-social-tariff").ok).toBe(false);
+    await recordConsent(OX, turn.drafts.map((d) => d.id));
+    const sent = await submitToQueue(OX);
+    expect(sent.queue.map((q) => q.draft.kind)).not.toContain("self_help");
+    expect(sent.queue).toHaveLength(3);
+  });
+
+  it("refuses consent for a self-help step even if a client names it", async () => {
+    await enable("broadband-social-tariff");
+    await play(OX, "en");
+    await expect(recordConsent(OX, [`${OX}:broadband-social-tariff`])).rejects.toBeInstanceOf(AgentError);
+  });
+});

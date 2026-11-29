@@ -73,8 +73,13 @@ export function nextFactToAsk(results: Record<string, SkillResult>): FactKey | n
   return best;
 }
 
+// Requests that would go to the council. A self-help step is something the resident does themselves:
+// it is never drafted, never part of consent and never queued.
 export function applying(results: Record<string, SkillResult>) {
-  return Object.values(results).flatMap((r) => (r.status === "applies" ? [r.action] : []));
+  return Object.values(results).flatMap((r) => (r.status === "applies" && r.action.kind !== "self_help" ? [r.action] : []));
+}
+export function selfHelp(results: Record<string, SkillResult>) {
+  return Object.values(results).flatMap((r) => (r.status === "applies" && r.action.kind === "self_help" ? [r.action] : []));
 }
 
 // The fact the agent's last question asked for, if the resident hasn't answered yet.

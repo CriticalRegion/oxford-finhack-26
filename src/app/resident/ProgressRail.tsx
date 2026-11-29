@@ -12,10 +12,10 @@ function Tick() {
   );
 }
 
-// Tell us, Check, Sent. Each step is a short track; finished and current steps are filled with ink, the
+// Tell us, Check, Your plan. Each step is a short track; finished and current steps are filled with ink, the
 // current one also carries the weight. Told by fill, weight and a tick, never by colour.
-export function ProgressRail({ step, t }: { step: 1 | 2 | 3; t: Strings }) {
-  const labels = [t.stepTell, t.stepCheck, t.stepSent];
+export function ProgressRail({ step, t, planLabel }: { step: 1 | 2 | 3; t: Strings; planLabel: string }) {
+  const labels = [t.stepTell, t.stepCheck, planLabel];
   return (
     <ol aria-label={t.progress} className="grid shrink-0 grid-cols-3 gap-2 border-b border-(--hairline) px-4 pb-3">
       {labels.map((label, i) => {

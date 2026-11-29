@@ -4,7 +4,7 @@
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import type { Case, FactKey, Lang, Scenario, TraceStep } from "@contracts/types";
-import { ASKABLE_FACTS, nextFactToAsk, pendingFact } from "./state";
+import { ASKABLE_FACTS, nextFactToAsk, pendingFact, selfHelp } from "./state";
 import { decide, settle, type TurnOutput } from "./scripted";
 import { summarise, type ProposedFact, type ToolOutcome, type Toolbox } from "./toolbox";
 
@@ -45,6 +45,7 @@ Take next_step as the default, and use your judgment about the person in front o
 - consent_requested: name the kinds of help you found, each in a few plain words, say their screen now shows exactly what would be sent, and that nothing goes to the council unless they agree. Also call note_for_caseworker with a two-sentence English summary of their situation.
 - not_the_bill_payer: stop the screening questions. Explain kindly that you need the adult responsible for the bill, ask whether that person can take over, and call note_for_caseworker saying who replied. If it is a child, keep it very simple and reassuring, and call handoff_to_human so a caseworker reaches the household another way.
 - handed_to_caseworker or already_sent: tell them plainly what happens next.
+- do_it_yourself lists steps the resident can take themselves today, such as free debt advice or a cheaper broadband tariff. They are shown on the resident's plan and are never sent to the council. Mention them in a few words once the questions are finished. If next_step is nothing_more and there are such steps, say there is nothing the council needs to decide but there is something they can do today, shown on their plan.
 - If they ask you something (what is this, is it a scam, what is Council Tax Reduction, why do you need my age, how much will I get), answer that first, honestly and briefly, then carry on. You don't know amounts or outcomes: say the council works those out. If they doubt you are genuine, say they can check through the council's published contact details, and that you will never ask for a password, a code or a payment.
 - If they mention a problem no skill covers (rent, energy bills, food, other debts, a benefit problem), acknowledge it, call log_skill_gap with a short English description so the team learns what residents need, and say a caseworker will see it.
 - If they correct you, thank them, record the correction with propose_facts, and carry on.
@@ -294,6 +295,11 @@ export const liveAvailable = () => liveProvider() !== null;
 
 // What the case needs next, worked out by the server. The model words it; it doesn't choose it.
 function nextStep(c: Case): Record<string, unknown> {
+  const step = stepFor(c);
+  const yourself = selfHelp(c.skillResults).map((a) => a.title);
+  return yourself.length ? { ...step, do_it_yourself: yourself } : step;
+}
+function stepFor(c: Case): Record<string, unknown> {
   if (c.queue.length > 0) return { next_step: "already_sent" };
   if (c.awaiting === "caseworker") return { next_step: "handed_to_caseworker" };
   if (c.awaiting === "resident_consent") {

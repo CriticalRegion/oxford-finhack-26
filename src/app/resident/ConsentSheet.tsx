@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import type { ActionDraft, Case } from "@contracts/types";
 import { Conversation, Isolated, lastAgentMessage } from "./Conversation";
 import type { Copy } from "./copy";
+import { SelfHelpList, selfHelpSteps } from "./SelfHelp";
 import { residentFacts, type Strings } from "./strings";
 import { BUTTON_ACCENT, BUTTON_QUIET, CARD, HEADING, LABEL, SMALL, SPRING, SPRING_SOFT, STAGGER } from "./ui";
 
@@ -178,6 +179,8 @@ export function ConsentSheet({ kase, t, x, opening, busy, sent, isTicked, onTick
             ))}
           </ul>
         </section>
+
+        <SelfHelpList steps={selfHelpSteps(kase)} t={t} x={x} />
 
         <section>{children}</section>
 

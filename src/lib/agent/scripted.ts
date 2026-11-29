@@ -3,7 +3,7 @@
 // carries agentMode "scripted" and the screens say so.
 import type { Case, FactKey, Lang, TraceStep } from "@contracts/types";
 import { SCRIPTED_LINES } from "@contracts/fixtures";
-import { addEvent, addMessage, applying, nextFactToAsk, norm, plain } from "./state";
+import { addEvent, addMessage, applying, nextFactToAsk, norm, plain, selfHelp } from "./state";
 import type { ProposedFact, Toolbox } from "./toolbox";
 
 export interface TurnOutput {
@@ -175,6 +175,17 @@ const SUBMITTED: Text = {
   ar: "طلبك الآن لدى المجلس. سيراجعه موظف مختص، والمجلس يقرر الخطوة التالية.",
 };
 
+const ALSO_YOURSELF: Text = {
+  en: "There is also something you can do yourself today. It is on your plan, and it is not sent to the council.",
+  es: "También hay algo que puede hacer usted mismo hoy. Está en su plan y no se envía al ayuntamiento.",
+  ar: "هناك أيضاً شيء يمكنك القيام به بنفسك اليوم. ستجده في خطتك، ولن يُرسل إلى المجلس.",
+};
+const ONLY_YOURSELF: Text = {
+  en: "I didn't find anything the council needs to decide, but there is something you can do yourself today. It is on your plan below.",
+  es: "No he encontrado nada que el ayuntamiento tenga que decidir, pero hay algo que puede hacer usted mismo hoy. Está en su plan, más abajo.",
+  ar: "لم أجد ما يحتاج إلى قرار من المجلس، لكن هناك شيء يمكنك القيام به بنفسك اليوم. ستجده في خطتك أدناه.",
+};
+
 const WRONG_PERSON: Text = {
   en: "Thank you for telling me. I need to speak with the adult who is responsible for the council tax bill, so I've asked a caseworker to get in touch with your household. You don't need to do anything else.",
   es: "Gracias por decírmelo. Necesito hablar con la persona adulta responsable de la factura del council tax, así que he pedido a una persona del ayuntamiento que se ponga en contacto con su hogar. No tiene que hacer nada más.",
@@ -253,7 +264,13 @@ export function decide(c: Case, tb: Toolbox, lang: Lang): Omit<TurnOutput, "resi
   }
   const ask = nextFactToAsk(c.skillResults);
   if (ask) return say(QUESTIONS[ask] ?? GENERIC_QUESTION, lang, ask);
-  if (c.awaiting === "resident_consent") return say(FOUND(c.drafts.length), lang);
+  const yourself = selfHelp(c.skillResults).length > 0;
+  if (c.awaiting === "resident_consent") {
+    const found = say(FOUND(c.drafts.length), lang);
+    return yourself ? { ...found, reply: `${found.reply} ${ALSO_YOURSELF[lang]}`, replyEn: `${found.replyEn} ${ALSO_YOURSELF.en}` } : found;
+  }
+  // Nothing for the council, but a step the resident can take: the conversation ends on their plan.
+  if (yourself && c.awaiting !== "caseworker") return say(ONLY_YOURSELF, lang);
   if (c.awaiting !== "caseworker") {
     const whys = Object.values(c.skillResults).flatMap((r) => (r.status === "needs_review" ? [r.why] : []));
     tb.handoffToHuman(whys[0] ?? "No skill applies; a caseworker should look.");

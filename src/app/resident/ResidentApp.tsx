@@ -11,7 +11,8 @@ import { Frame } from "./Frame";
 import { Header } from "./Header";
 import { HelpTray } from "./HelpTray";
 import { ProgressRail } from "./ProgressRail";
-import { HandedOver, Receipt } from "./Receipt";
+import { Plan, PlanCard, planNeedsNothingSent } from "./Plan";
+import { HandedOver } from "./Receipt";
 import { LANGS, STRINGS, isLang, openingLine, quickRepliesFor, wantsNumber } from "./strings";
 import { CARD, HEADING, POP, SMALL, SOFT_SHADOW, type Phase } from "./ui";
 import { pendingQuestion, understoodByMessage, type Understood } from "./understood";
@@ -260,7 +261,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
   return (
     <Frame lang={lang}>
       <Header caseId={caseId} lang={lang} onLang={chooseLang} t={t} x={x} scripted={kase?.agentMode === "scripted"} phase={phase} />
-      <ProgressRail step={step} t={t} />
+      <ProgressRail step={step} t={t} planLabel={x.stepPlan} />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <main ref={scroller} onScroll={onScroll} inert={sheetOpen} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-5">
@@ -288,6 +289,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
                   caseId={kase.id}
                 />
                 {polled === "handed" && <HandedOver messages={kase.messages} t={t} />}
+                {polled === "chat" && !working && planNeedsNothingSent(kase) && <PlanCard kase={kase} t={t} x={x} />}
                 {polled === "chat" && !working && justDeclined(kase) && (
                   <motion.p {...POP} role="status" className={`mt-6 rounded-3xl px-4 py-3 text-muted ${CARD} ${SMALL}`}>
                     {t.declinedNote}
@@ -296,7 +298,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
               </>
             )}
 
-            {kase && screen === "receipt" && <Receipt kase={kase} t={t} x={x} opening={opening} />}
+            {kase && screen === "receipt" && <Plan kase={kase} t={t} x={x} opening={opening} />}
           </div>
         </main>
 
