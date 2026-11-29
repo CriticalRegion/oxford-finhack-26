@@ -67,6 +67,18 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A36. Recourse: money that can't be stolen from you (04:04)
+- **One sentence:** A new kind of bank transfer: instant for honest people, but recoverable for fraud within a short window, even after the money has hopped across several accounts.
+- **How:** risky payments (new payee, unusual amount) travel as a guaranteed but locked credit the receiver can't move on until the window closes; a fraud report snaps it back along its exact path; a shared guarantee fund protects honest receivers; AI decides disputes in minutes; Devin connects each bank.
+- **Demo:** a judge "gets scammed" and sends £500; it hops across three banks towards cash-out; the judge taps "That was a scam" and the money flies back along its path live.
+- **Closest (from memory):** UK banks may now delay suspicious payments; card chargebacks. Not a built-in property of bank transfers.
+
+### A37. Terra: turning the world's "invisible" land into wealth people can borrow against (04:04)
+- **One sentence:** AI maps every plot from satellite imagery, neighbours and elders confirm boundaries by phone, each plot gets a tamper-proof digital title with history, and lenders can lend against proven land; Devin adapts it to each country's land law and registry.
+- **Problem:** "dead capital": billions live on land they can't prove they own (estimates in the trillions, from memory).
+- **Demo:** a real satellite image of a village; AI traces hundreds of plots in seconds; "owners" in the room confirm boundaries on their phones; titles appear and loan offers light up over each field.
+- **Closest (from memory):** blockchain land-registry pilots in a few countries, mostly stalled.
+
 ### A33-A35. "The room goes silent" batch (03:52). Originality from memory, not searched.
 - **A33 Cassandra:** predicts UK company and financial-firm collapses months ahead from public data (accounts, filing behaviour, charges, Gazette, payment practices, regulator notices, complaints, hiring, app reviews), proves its lead time by replaying a decade of real collapses (e.g. Carillion: ~30,000 businesses owed ~£1bn), then protects the people with money inside (suppliers, deposit-holders' chargeback deadlines, staff wage/pension rights, fintech customers). Devin turns each new warning sign into a backtested detector. UI: the UK corporate network with a time slider replaying collapses. Closest: Company Watch, Red Flag Alert (B2B scoring). Lead time not yet verified.
 - **A34 Warden:** an independent AI watchdog over every FCA-regulated firm's public behaviour (websites, terms, fees, ads, app reviews, complaint figures, ombudsman decisions), checks Consumer Duty-type outcomes, spots harm spreading across firms, builds the case, gives the public a live "how it treats people" record; Devin turns each new rule into checks across all firms within hours. UI: a constellation of firms with harm rippling like weather. Risk: never accuse real firms without proof (show "signals", not verdicts).
