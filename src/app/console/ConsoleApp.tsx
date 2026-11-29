@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import type { Case, CaseEvent, CaseStatus, CaseSummary, Fact, SkillInfo } from "@contracts/types";
+import type { ActionDraft, Case, CaseEvent, CaseStatus, CaseSummary, Fact, SkillInfo } from "@contracts/types";
+import { findLoops } from "@/lib/commons/netting";
+import { STREET_INVOICES } from "@/lib/commons/seed";
 import { StatusTag } from "@/components/StatusTag";
 import { SourceLink } from "@/components/SourceLink";
 import { AuditTrail } from "./AuditTrail";
@@ -44,6 +46,18 @@ const SIGNAL_TITLE = {
 } as const;
 const pounds = (pence: number) =>
   `£${(pence / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Steps the resident takes themselves: found by a skill, never sent to the council.
+function selfHelp(c: Pick<CaseSummary, "skillResults">): ActionDraft[] {
+  return Object.values(c.skillResults).flatMap((r) =>
+    r.status === "applies" && r.action.kind === "self_help" ? [r.action] : [],
+  );
+}
+const routesFound = (c: CaseSummary) => c.drafts.filter((d) => d.kind !== "self_help").length + selfHelp(c).length;
+
+// FAKE: the cafe case is tied to the synthetic "cafe" in the Commons invoices.
+const CAFE_LOOPS = findLoops(STREET_INVOICES).loops.filter((l) => l.members.includes("cafe"));
+const CAFE_CANCELLED = CAFE_LOOPS.reduce((sum, l) => sum + l.amountPence, 0);
 
 function clock(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -222,6 +236,10 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
       s.subject === selectedSummary.subject &&
       (s.councils === "any" || s.councils.includes(selectedSummary.councilId)),
   );
+  const ownSteps = selectedSummary ? selfHelp(selectedSummary) : [];
+  const trayDrafts = revealed.drafts.filter(
+    (d) => d.kind !== "self_help" || liveQueue.some((q) => q.draft.id === d.id),
+  );
   const nextApproval = isCaseworker
     ? liveQueue.find((q) => q.state !== "approved" && !revealed.approvedQueueIds.includes(q.id))
     : undefined;
@@ -268,7 +286,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     said: sum((w) => w.said),
     asked: sum((w) => w.asked),
     facts: sum((w) => w.facts),
-    routes: cases.reduce((n, c) => n + c.drafts.length, 0),
+    routes: cases.reduce((n, c) => n + routesFound(c), 0),
+    selfServe: cases.reduce((n, c) => n + selfHelp(c).length, 0),
     awaiting: queue.filter((q) => q.state !== "approved").length,
     reviewed: queue.filter((q) => q.state === "approved").length,
   };
@@ -324,7 +343,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
       else if (e.key.toLowerCase() === "t") setTab((t) => (t === "transcript" ? "audit" : "transcript"));
       else if (e.key.toLowerCase() === "w") setTab("workload");
       else if (e.key.toLowerCase() === "d")
-        setOpenDrafts((o) => (o.length ? [] : revealed.drafts.map((x) => x.id)));
+        setOpenDrafts((o) => (o.length ? [] : [...revealed.drafts, ...ownSteps].map((x) => x.id)));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -403,8 +422,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                       label={c.status === "New" && c.signal.type === "payroll_shortfall_forecast" ? "Payroll shortfall forecast" : undefined}
                     />
                     <span className="shrink-0 font-mono text-xs text-muted">
-                      {c.drafts.length > 0
-                        ? `${c.drafts.length} ${c.drafts.length === 1 ? "route" : "routes"} found`
+                      {routesFound(c) > 0
+                        ? `${routesFound(c)} ${routesFound(c) === 1 ? "route" : "routes"} found`
                         : c.signal.amountPence != null
                           ? pounds(c.signal.amountPence)
                           : ""}
@@ -527,6 +546,16 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                   })}
                   .
                 </p>
+                {selectedSummary.subject === "business" && CAFE_LOOPS.length > 0 && (
+                  <p className="mt-1 text-xs">
+                    This business is in {CAFE_LOOPS.length} debt loops with others on the street (synthetic invoices). Clearing
+                    them would cancel <span className="font-mono">{pounds(CAFE_CANCELLED)}</span> of what it owes with{" "}
+                    <span className="font-mono">{pounds(0)}</span> moved.{" "}
+                    <Link href="/commons" className="text-accent underline">
+                      Open Commons
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
 
@@ -624,10 +653,10 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
               )}
             </Bar>
             <ul className="shrink-0">
-              {revealed.drafts.length === 0 && (
+              {trayDrafts.length === 0 && (
                 <li className={`border-b ${RULE} px-4 py-2 text-xs text-muted`}>No drafted items yet.</li>
               )}
-              {revealed.drafts.map((draft, i) => {
+              {trayDrafts.map((draft, i) => {
                 const agreed = revealed.consentDraftIds?.includes(draft.id);
                 const queueItem = liveQueue.find((q) => q.draft.id === draft.id);
                 const approved =
@@ -676,6 +705,23 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                 );
               })}
             </ul>
+
+            {ownSteps.length > 0 && (
+              <>
+                <Bar title="The resident does these themselves">
+                  <span>needs no caseworker</span>
+                </Bar>
+                <ul className="shrink-0">
+                  {ownSteps.map((step) => (
+                    <li key={step.id} className={`fact-land border-b ${RULE} px-4 py-2`}>
+                      <div className="text-sm">{step.title}</div>
+                      <SourceLink version={step.version} url={step.sourceUrl} />
+                      {openDrafts.includes(step.id) && <p className={`my-1 border-l ${RULE} ps-3 text-xs`}>{step.body}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
 
             {caseSkills
               .filter((s) => showDevin && s.origin === "devin")

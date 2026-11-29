@@ -10,6 +10,7 @@ export interface WorkloadCounts {
   asked: number;
   facts: number;
   routes: number;
+  selfServe: number;
   awaiting: number;
   reviewed: number;
 }
@@ -30,12 +31,13 @@ export function Workload({ counts }: { counts: WorkloadCounts }) {
   const spared = counts.handled * minutes;
   return (
     <div>
-      <div className={`grid grid-cols-6 border-b ${RULE}`}>
+      <div className={`grid grid-cols-7 border-b ${RULE}`}>
         <Cell value={counts.handled} label="Conversations the agent handled" note="No member of staff on the line" />
         <Cell value={counts.said} label="Resident messages read" />
         <Cell value={counts.asked} label="Questions the agent asked" note="Only for facts a rule needs" />
         <Cell value={counts.facts} label="Facts gathered" note="Each with the resident's own words" />
         <Cell value={counts.routes} label="Routes of help found and drafted" note="With rule version and source" />
+        <Cell value={counts.selfServe} label="Steps residents do themselves" note="Official provider linked, no caseworker" />
         <Cell
           value={`${counts.reviewed} of ${counts.awaiting + counts.reviewed}`}
           label="Items reviewed by a caseworker"
