@@ -67,6 +67,17 @@ Status (01:00): **A1 lost its lead: UPI Lite X already does it (see Originality)
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A4. The Union: everyone's AI money agents act as one giant customer (banked)
+- **One sentence:** Your AI agent manages your bills, and it teams up with everyone else's, so a million customers negotiate, switch and fight unfair charges together.
+- **What it does:**
+  - Watches your bills; switches or negotiates when a better deal exists.
+  - Joins every agent with the same provider to demand a better price as a group.
+  - When one member is targeted by a scam, every agent becomes immune.
+  - Members vote for a new campaign (e.g. "fight overdraft fees"), and **Devin builds that skill and pushes it to every agent** (Devin level 3).
+- **Demo:** the room's agents join live and the combined buying power grows on screen; they win a group deal from a supplier's (simulated) AI agent; a fake scam hits one phone and every phone lights up "protected".
+- **Originality:** one-person bill negotiation is crowded ([Pine AI](https://www.19pine.ai/blog/ai-agents-changing-consumer-advocacy), Rocket Money). Consumer Reports has floated a ["union of agents"](https://innovation.consumerreports.org/agents-talking-to-agents-a2a-reshaping-the-marketplace-and-your-power), but we found no product. Verdict: **Adjacent**.
+- **Risks:** suppliers must be simulated; "why would a supplier deal with you?" (answer: thousands of customers moving together, like group-switching schemes); demo less physical than A1.
+
 ### Rejected by Abhi as not ambitious enough (kept for reference)
 - **Tailor:** Devin builds each vulnerable person their own banking app on a guarded bank API.
 - **Patch:** a new scam is shut down across all banks within minutes of the first victim (adjacent: CommBank's rule-writing agent, Vocalink's mule tracing).
