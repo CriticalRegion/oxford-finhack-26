@@ -12,7 +12,7 @@
 
 ## Abhi (A1, A2, A3…)
 
-Status (01:00): **A1 lost its lead: UPI Lite X already does it (see Originality).** Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
+Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X already does it). Abhi still wants more ambition. Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
 
 ### A1. Blackout: money that keeps working when everything goes dark ⭐ lead
 - **One sentence:** Phones pay each other with no signal at all, safely, and everything settles with the bank when the network returns.
@@ -66,6 +66,26 @@ Status (01:00): **A1 lost its lead: UPI Lite X already does it (see Originality)
 - **One sentence:** A whole bank, built in a day, for people banks turn away (no fixed address, no ID, recently released from prison). Every department is an AI agent, and Devin is its engineering team.
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
+
+### A6. Commons: give ordinary people the financial power of a corporation ⭐ current best (01:05)
+- **One sentence:** Everyone's AI agents act together, so ordinary people and small businesses get what big companies have: better prices, debts cancelled against each other, and shared fraud intelligence.
+- **What it does** (every part serves "act together"):
+  1. **Bargain as one:** members on the same deal demand a better price together (from A4 Union).
+  2. **Cancel debts in loops:** A owes B, B owes C, C owes A, so all three cancel with £0 moved (from A5 Loop; Slovenia's proven method).
+  3. **Immunise each other:** a scam hits one member, and every agent is protected in seconds.
+  4. **New powers on demand:** members vote (e.g. "fight overdraft fees"), and **Devin builds the ability and pushes it to every agent live** (Devin level 3).
+- **Demo:**
+  1. The room scans a QR code; each phone gets an agent with sample bills and invoices and shows up as a light on the big screen.
+  2. "Act together": the lights flow together like starlings into one shape and the combined buying power appears.
+  3. The group's agent negotiates live with a supplier's AI agent and wins.
+  4. Debt loops between people in the room vanish: "£X cleared, £0 moved".
+  5. A fake scam hits one phone, and every phone flashes "protected".
+  6. The room votes for a new power, and Devin ships it before the pitch ends.
+- **Problem (sourced):** UK businesses are owed ~£26bn in late payments; ~38 close a day as a result ([OSBC](https://www.smallbusinesscommissioner.gov.uk/?p=64916)); £576.4m APP scam losses in 2025 ([UK Finance via FinTech Futures](https://www.fintechfutures.com/financial-crime-fraud-prevention/uk-payment-fraud-losses-topped-1-28bn-in-2025-new-uk-finance-report-finds)).
+- **Originality:** parts have relatives (Pine AI, Cycles Protocol, scam-signal sharing); no product combining them found yet. **Dedicated search not done yet.**
+- **Both sides:** members + suppliers/businesses. **Judge takes part:** the whole room.
+- **Viable:** members pay a small cut of savings (like collective-switching schemes).
+- **Risks:** "pile of features" (answer: every part serves "act together"); suppliers are simulated.
 
 ### A4. The Union: everyone's AI money agents act as one giant customer (banked)
 - **One sentence:** Your AI agent manages your bills, and it teams up with everyone else's, so a million customers negotiate, switch and fight unfair charges together.
