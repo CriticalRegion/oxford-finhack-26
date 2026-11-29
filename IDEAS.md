@@ -67,6 +67,12 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A29. Aegis: the AI that runs and defends your entire financial life (03:42; Abhi: "good, I like combining stuff")
+- **One sentence:** One AI that watches every company your money touches (Antibody), enforces every contract you have as code (Promise), sees the physical world through your camera (Lens), verifies everyone who contacts you (signed calls/texts/letters/QR), bargains together with millions of other users (Union), and acts for you: speaks on the phone in your language, files claims, moves money.
+- **UI:** one living home screen: you at the centre of your financial universe, every threat being handled, a "money protected this year" number rising.
+- **Demo:** a judge's day in 5 minutes, all live: scam call blocked, failing shop flagged, overcharge refunded, group deal won, fake QR caught.
+- **Originality:** the combination; each part has relatives (see A6, A13, A25, A27 and MAIN_IDEA_1).
+
 ### A27. Lens: point your phone at anything and see the money behind it (03:35; recommended of this pair)
 - **One sentence:** An augmented-reality X-ray for the physical world's money: hold up your camera and the truth floats over QR codes, shopfronts, finance adverts, letters, charity buckets and "for sale" boards.
 - **What it sees:** scam QR stickers (Which?: QR subscription traps are among the most reported complaints to its scam tool, [Which?](https://www.which.co.uk/news/article/qr-codes-are-still-being-hijacked-to-set-subscription-traps-and-scams-alyxt1h5FrBD)); the real company behind a shop and whether it's failing (Antibody engine); a finance advert's true total cost and whether the lender is FCA-authorised (Promise engine); whether a letter/bill is real and right; whether a charity is on the Charity Commission register; who owns a property and its future flood risk (High Water engine). Devin builds new lenses on demand.
