@@ -16,6 +16,7 @@ export async function runTurn(req: TurnRequest, deps: AgentDeps = defaultDeps())
   if (!c) throw new AgentError(404, `No case ${req.caseId}.`);
   if (running.has(c.id)) throw new AgentError(409, "The agent is still working on the last message for this case.");
   running.add(c.id);
+  const original: Case = structuredClone(c);
   try {
     const skillState = await deps.store.getSkillState();
     const at = deps.now();
@@ -87,6 +88,11 @@ export async function runTurn(req: TurnRequest, deps: AgentDeps = defaultDeps())
       awaiting: c.awaiting,
       mode,
     };
+  } catch (e) {
+    // The turn failed after the resident's message was stored: put the case back, so a retry
+    // doesn't record the same words twice.
+    if (!(e instanceof AgentError)) await deps.store.saveCase(original).catch(() => undefined);
+    throw e;
   } finally {
     running.delete(req.caseId);
   }
