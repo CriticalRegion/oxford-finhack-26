@@ -269,12 +269,10 @@ export function decide(c: Case, tb: Toolbox, lang: Lang): Omit<TurnOutput, "resi
     const found = say(FOUND(c.drafts.length), lang);
     return yourself ? { ...found, reply: `${found.reply} ${ALSO_YOURSELF[lang]}`, replyEn: `${found.replyEn} ${ALSO_YOURSELF.en}` } : found;
   }
+  const whys = Object.values(c.skillResults).flatMap((r) => (r.status === "needs_review" ? [r.why] : []));
   // Nothing for the council, but a step the resident can take: the conversation ends on their plan.
-  if (yourself && c.awaiting !== "caseworker") return say(ONLY_YOURSELF, lang);
-  if (c.awaiting !== "caseworker") {
-    const whys = Object.values(c.skillResults).flatMap((r) => (r.status === "needs_review" ? [r.why] : []));
-    tb.handoffToHuman(whys[0] ?? "No skill applies; a caseworker should look.");
-  }
+  if (yourself && whys.length === 0 && c.awaiting !== "caseworker") return say(ONLY_YOURSELF, lang);
+  if (c.awaiting !== "caseworker") tb.handoffToHuman(whys[0] ?? "No skill applies; a caseworker should look.");
   return say(REVIEW, lang);
 }
 
