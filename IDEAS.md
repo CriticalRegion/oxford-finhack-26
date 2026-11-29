@@ -12,7 +12,7 @@
 
 ## Abhi (A1, A2, A3…)
 
-Status (00:55): **A1 is the lead so far.** Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
+Status (01:00): **A1 lost its lead: UPI Lite X already does it (see Originality).** Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
 
 ### A1. Blackout: money that keeps working when everything goes dark ⭐ lead
 - **One sentence:** Phones pay each other with no signal at all, safely, and everything settles with the bank when the network returns.
@@ -41,7 +41,7 @@ Status (00:55): **A1 is the lead so far.** Abhi wants even more ambition and eve
 - **4-way split:** offline wallet · settlement + fraud engine · control room + simulation · demo/pitch + audience onboarding.
 - **Devin level:** 1-2 (helps build; not the product). **Weakness if Devin must be in the product.**
 - **Both sides / judge takes part:** yes / the entire room.
-- **Originality:** exists in research and central-bank plans; we found no shipped end-to-end product. Verdict: **Clear to Adjacent**.
+- **Originality: CORRECTED (01:00). Largely EXISTS.** India's [UPI Lite X](https://www.npci.org.in/what-we-do/upi-lite/upi-lite-x/faqs) (NPCI, launched 2023) already does phone-to-phone offline payments over NFC (Rs 500 per payment, Rs 2,000 wallet). Our only differences: works on iPhone (QR/sound), the UK setting, the settlement/double-spend screen and the audience demo. Verdict: **Exists**. Keep only as a fallback, or for its audience demo idea.
 - **Toughest questions:**
   - Security without secure hardware? Spending limits + detection make it risk-limited, not risk-free; production would use secure elements.
   - Why not just cash? ATMs failed too, and cash use is shrinking.
