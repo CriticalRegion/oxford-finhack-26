@@ -41,6 +41,23 @@ function Pulse() {
   );
 }
 
+// What to say when the microphone cannot be used, by the recogniser language. Kept here, beside the
+// only place it shows. FAKE: the Spanish and Arabic are machine-written, not checked by a speaker.
+const MIC_PROBLEM: Record<string, { blocked: string; unavailable: string }> = {
+  "en-GB": {
+    blocked: "The microphone is blocked for this page. Allow it in your browser, or type instead.",
+    unavailable: "Voice input isn't working right now. You can type instead.",
+  },
+  "es-ES": {
+    blocked: "El micrófono está bloqueado para esta página. Permítalo en su navegador o escriba su respuesta.",
+    unavailable: "La entrada por voz no funciona ahora mismo. Puede escribir su respuesta.",
+  },
+  "ar-SA": {
+    blocked: "الميكروفون محظور لهذه الصفحة. اسمح به في المتصفح أو اكتب إجابتك.",
+    unavailable: "الإدخال الصوتي لا يعمل الآن. يمكنك كتابة إجابتك.",
+  },
+};
+
 interface QuickProps {
   replies: QuickReply[];
   label: string;
@@ -171,6 +188,12 @@ export function Composer({ value, onChange, onSend, disabled, t, speechLang, num
       </div>
 
       {error}
+
+      {speech.problem && !speech.listening && (
+        <p role="alert" className={`mt-2 px-3 text-center ${LABEL}`}>
+          {(MIC_PROBLEM[speechLang] ?? MIC_PROBLEM["en-GB"])[speech.problem]}
+        </p>
+      )}
 
       <p role={speech.listening ? "status" : undefined} className={`mt-2 px-3 text-center text-muted ${LABEL}`}>
         {speech.listening ? t.listening : t.demoNote}

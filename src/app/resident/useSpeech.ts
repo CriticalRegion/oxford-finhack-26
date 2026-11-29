@@ -12,7 +12,7 @@ interface SpeechRec {
   interimResults: boolean;
   continuous: boolean;
   onresult: ((event: SpeechEvent) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start(): void;
   stop(): void;
@@ -37,6 +37,8 @@ const neverChanges = () => () => {};
 export function useSpeech(speechLang: string, onHeard: (text: string) => void) {
   const supported = useSyncExternalStore(neverChanges, () => speechCtor() !== null, () => false);
   const [listening, setListening] = useState(false);
+  // Why the microphone gave up, so the page can say so instead of doing nothing.
+  const [problem, setProblem] = useState<"blocked" | "unavailable" | null>(null);
   const rec = useRef<SpeechRec | null>(null);
   const heard = useRef(onHeard);
   useEffect(() => {
@@ -61,6 +63,7 @@ export function useSpeech(speechLang: string, onHeard: (text: string) => void) {
     try {
       const Ctor = speechCtor();
       if (!Ctor) return;
+      setProblem(null);
       const next = new Ctor();
       next.lang = speechLang;
       next.interimResults = true;
@@ -78,7 +81,14 @@ export function useSpeech(speechLang: string, onHeard: (text: string) => void) {
         if (rec.current === next) rec.current = null;
         setListening(false);
       };
-      next.onerror = done;
+      next.onerror = (event) => {
+        // Saying nothing, or stopping, is not a failure. A blocked microphone or a recogniser that
+        // cannot be reached is, and the person should be told they can type instead.
+        const code = event?.error;
+        if (code === "not-allowed" || code === "service-not-allowed") setProblem("blocked");
+        else if (code && code !== "no-speech" && code !== "aborted") setProblem("unavailable");
+        done();
+      };
       next.onend = done;
       rec.current = next;
       next.start();
@@ -86,6 +96,7 @@ export function useSpeech(speechLang: string, onHeard: (text: string) => void) {
     } catch {
       rec.current = null;
       setListening(false);
+      setProblem("unavailable");
     }
   }, [speechLang]);
 
@@ -99,5 +110,5 @@ export function useSpeech(speechLang: string, onHeard: (text: string) => void) {
     };
   }, []);
 
-  return { supported, listening, start, stop };
+  return { supported, listening, problem, start, stop };
 }
