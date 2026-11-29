@@ -45,6 +45,22 @@
   opacity: 0.75;
   transition: height 600ms var(--ease), background-color 900ms var(--ease);
 }
+/* A case nobody has contacted yet shows as its red dot, so fourteen of them don't bury the street.
+   The label opens on hover or keyboard focus, and the key on the map names every colour. */
+.city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__status,
+.city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__docs { display: none; }
+.city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__box { padding: 3px; border-radius: 50%; }
+.city-tag[data-look="red"]:not([data-selected="true"]) .city-tag__stalk { height: 22px; }
+.city-tag:hover, .city-tag:focus-visible { z-index: 3; }
+
+.city-legend { display: flex; gap: 16px; margin: 0; padding: 4px 10px; list-style: none; border: 1px solid var(--hairline); background: var(--ink); }
+.city-legend li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.city-legend li[data-look="red"] { --light: var(--signal-red); }
+.city-legend li[data-look="amber"] { --light: var(--signal-amber); }
+.city-legend li[data-look="outline"], .city-legend li[data-look="green"] { --light: var(--signal-green); }
+.city-legend i { width: 8px; height: 8px; border: 1px solid var(--light); border-radius: 50%; background: var(--light); }
+.city-legend li[data-look="outline"] i { background: transparent; }
+
 .city-tag[data-selected="true"] { z-index: 2; }
 .city-tag[data-selected="true"] .city-tag__box { padding: 6px 12px; border-color: var(--paper); font-size: 15px; }
 .city-tag[data-selected="true"] .city-tag__title { display: block; }

@@ -17,6 +17,9 @@ type Look = "red" | "amber" | "outline" | "green";
 const lookOf = (s: CaseStatus): Look =>
   s === "New" ? "red" : s === "Assessing" || s === "Awaiting response" ? "amber" : s === "Needs review" ? "outline" : "green";
 
+// The map key: one entry per look, named with the same status words the tags use.
+const LEGEND: [Look, CaseStatus][] = [["red", "New"], ["amber", "Assessing"], ["outline", "Needs review"], ["green", "Action recorded"]];
+
 // How much of the map other panels cover, in px. By default the agent panel floats over the right (ConsoleApp).
 export interface Inset { left?: number; right?: number; top?: number; bottom?: number }
 const DEFAULT_INSET: Inset = { right: 560 };
@@ -314,6 +317,8 @@ export function CityMap({
           L.tag.dataset.look = L.ring.dataset.look = L.look;
           L.tag.dataset.selected = String(c.id === selectedRef.current);
           L.tag.querySelector(".city-tag__status")!.textContent = STATUS_LABEL[c.status];
+          // A collapsed tag shows only its dot, so the button carries its meaning as a label.
+          L.tag.setAttribute("aria-label", `${c.site?.tag ?? "Case"}: ${STATUS_LABEL[c.status]}`);
         };
         // The tether from the selected case's tag to the agent panel that describes it.
         const thread = threadRef.current;
@@ -601,6 +606,9 @@ export function CityMap({
         <path pathLength={1} />
         <rect width={6} height={6} />
       </svg>
+      <ul className="city-legend pointer-events-none absolute text-xs text-muted" aria-label="Map key" style={{ left: (inset.left ?? 0) + 16, top: (inset.top ?? 0) + 12 }}>
+        {LEGEND.map(([look, status]) => <li key={look} data-look={look}><i />{STATUS_LABEL[status]}</li>)}
+      </ul>
       <p className="pointer-events-none absolute text-xs text-muted" style={{ left: (inset.left ?? 0) + 16, bottom: (inset.bottom ?? 0) + 8 }}>
         © OpenStreetMap contributors. Block heights are illustrative.{TOKEN ? " Imagery © Mapbox © Maxar." : ""}
       </p>

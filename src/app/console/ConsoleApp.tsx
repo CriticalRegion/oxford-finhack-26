@@ -58,9 +58,9 @@ function Bar({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
-function Tick({ label, value, tone, note }: { label: string; value: ReactNode; tone?: keyof typeof TONE; note?: string }) {
+function Tick({ label, value, tone, note, title }: { label: string; value: ReactNode; tone?: keyof typeof TONE; note?: string; title?: string }) {
   return (
-    <div className={`flex min-w-0 flex-1 flex-col justify-center border-r ${RULE} px-4`}>
+    <div title={title ?? label} className={`flex min-w-0 flex-1 flex-col justify-center border-r ${RULE} px-4`}>
       <dt className="flex items-center gap-2 truncate text-[11px] uppercase tracking-wider text-muted">
         {tone && <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${TONE[tone]}`} />}
         {label}
@@ -288,7 +288,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             <Tick label="Referral received" value={count("Needs review")} tone="outline" />
             <Tick label="Reviewed by caseworker" value={count("Action recorded", "Closed")} tone="green" />
             <Tick
-              label="Median first message to referral"
+              label="Median time to referral"
+              title="From the resident's first message to the referral reaching the caseworker queue"
               value={median === null ? "none yet" : clock(median)}
               note={times.length ? `${times.length} sent` : undefined}
             />
