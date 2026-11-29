@@ -308,6 +308,7 @@ Why: the humans want the console to be the most striking screen in the room. Wha
 | Status `New` | Red block; three rings ripple on the ground, on a loop, until someone picks the case up. |
 | First resident message on the selected case | The camera flies in and tilts (2.6s); the block drains red to amber (0.9s); one ring. |
 | Status `Assessing` / `Awaiting response` | One slow amber ring and a breathing column: an agent is at work. |
+| The selected case is `Agent working` | The camera circles that building at 3 degrees a second for as long as the agent is at work, and stops when the status changes or the operator touches the map. |
 | `submitted_for_review` | Block returns to dark, edge and light turn green; one ring. |
 | Last `item_approved` | Red or amber drains to solid green over 1.8s, three green rings travel outward, then the camera pulls back to the overview. |
 | Operator selects a case | The camera flies to that building; a case off the map returns to the overview. |

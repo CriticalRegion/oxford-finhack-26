@@ -87,8 +87,12 @@ export function CityMap({
     let raf = 0;
     let dead = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const touched = () => { lastUser = performance.now(); };
+    const touched = () => {
+      lastUser = performance.now();
+      at = null; // the operator has taken the camera: stop circling
+    };
     let lastUser = -1e9;
+    let at: string | null = null; // the case whose building the camera last flew to
     box.addEventListener("pointerdown", touched);
     box.addEventListener("wheel", touched, { passive: true });
 
@@ -259,6 +263,7 @@ export function CityMap({
         let flight = 0;
         let flying = false;
         let drifting = false;
+        let orbiting = false;
         let driftBase = BEARING;
         let driftT0 = 0;
         // The part of the map nothing floats over; flights aim at its middle.
@@ -284,21 +289,27 @@ export function CityMap({
           else m.on("moveend", done);
         };
         const overview = (ms: number) => {
+          at = null;
           const { left, right, top, bottom } = clear();
           const cam = m.cameraForBounds(BOUNDS, { bearing: BEARING, padding: { top: top + 24, bottom: bottom + 24, left: left + 24, right: right + 24 } });
           const c = cam?.center as { lng: number; lat: number } | undefined;
           fly({ center: c ? [c.lng, c.lat] : [-1.2329, 51.7469], zoom: (cam?.zoom ?? 16.4) + 0.85, pitch: 60, bearing: BEARING }, ms);
         };
-        // A case still waiting gets a look from above the roofs; one in conversation gets the close, tilted view.
-        const visit = (L: Lit, ms: number) => {
-          const close = L.look !== "red";
+        // Where a visited building sits on screen: the middle of the clear part, a little low.
+        const aim = (close: boolean): [number, number] => {
           const [dx, dy] = clear().offset;
+          return [dx, dy + (close ? 70 : 40)];
+        };
+        // A case still waiting gets a look from above the roofs; one in conversation gets the close, tilted view.
+        const visit = (id: string, L: Lit, ms: number) => {
+          at = id;
+          const close = L.look !== "red";
           fly({
             center: L.building.at,
             zoom: close ? 17.75 : 17.4,
-            pitch: close ? 63 : 60,
+            pitch: close ? 58 : 58,
             bearing: BEARING + (close ? 30 : 12) * Math.sin(L.building.id),
-            offset: [dx, dy + (close ? 70 : 40)],
+            offset: aim(close),
           }, ms);
         };
 
@@ -352,7 +363,7 @@ export function CityMap({
               if (c.id === selectedRef.current) {
                 redraw();
                 // First message on the selected case: fly in and tilt. Fully reviewed: let the green land, then pull back.
-                if (was === "red") visit(L, 2600);
+                if (was === "red") visit(c.id, L, 2600);
                 if (next === "green") timers.push(setTimeout(() => overview(3000), 2600));
               }
             }
@@ -366,7 +377,7 @@ export function CityMap({
           for (const [caseId, L] of lit) L.tag.dataset.selected = String(caseId === id);
           redraw();
           const L = lit.get(id);
-          if (L) visit(L, 2400);
+          if (L) visit(id, L, 2400);
           else overview(2400);
         };
 
@@ -401,12 +412,17 @@ export function CityMap({
             m.setFeatureState({ source: "columns", id: L.columnId }, { glow: css(L.glow), h: L.column });
           }
           const idle = !reduced && !flying && !m.isMoving() && now - lastUser > 8000;
-          if (idle && !drifting) {
+          // While an agent is at work on the selected case the camera circles its building; otherwise it sways.
+          const chosen = lit.get(selectedRef.current);
+          const orbit = idle && chosen?.look === "amber" && at === selectedRef.current;
+          if (idle && (!drifting || orbit !== orbiting)) {
             driftBase = m.getBearing();
             driftT0 = now;
           }
           drifting = idle;
-          if (drifting) m.setBearing(driftBase + 5 * Math.sin((now - driftT0) / 7000));
+          orbiting = orbit;
+          if (orbit) m.easeTo({ center: chosen!.building.at, bearing: driftBase + ((now - driftT0) / 1000) * 3, offset: aim(true), duration: 0 });
+          else if (drifting) m.setBearing(driftBase + 5 * Math.sin((now - driftT0) / 7000));
           tether();
         };
 
