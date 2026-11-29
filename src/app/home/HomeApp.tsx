@@ -10,8 +10,8 @@ import { COPY, LANG_LABEL, LOCALE, type Copy } from "./copy";
 import { ResidentNav } from "./ResidentNav";
 
 const RULE = "border-[color:var(--hairline)]";
-const CARD = `flex min-h-0 flex-col overflow-hidden rounded-panel border ${RULE} bg-white shadow-[0_1px_2px_rgba(12,22,38,0.06)]`;
-const HEAD = `flex items-center justify-between gap-3 border-b ${RULE} bg-accent/[0.10] px-4 py-2 text-sm font-medium`;
+const CARD = `flex min-h-0 flex-col overflow-hidden rounded-[14px] border ${RULE} border-t-4 border-t-accent bg-white shadow-[0_8px_24px_rgba(29,78,216,0.10)]`;
+const HEAD = `flex items-center justify-between gap-3 border-b ${RULE} bg-accent/[0.10] px-4 py-3 text-base font-medium text-accent`;
 const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-panel bg-accent px-5 text-sm font-medium text-paper";
 const QUIET = `inline-flex min-h-11 items-center justify-center rounded-panel border ${RULE} px-4 text-sm`;
 const pounds = (pence: number) =>
@@ -144,7 +144,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
           </div>
         </section>
 
-        <section className={`on-ink flex flex-col justify-center rounded-panel`}>
+        <section className="on-ink flex flex-col justify-center rounded-[14px] shadow-[0_8px_24px_rgba(12,22,38,0.25)]">
           <dl className="grid grid-cols-2 gap-x-4 p-4">
             <div>
               <dt className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.missed}</dt>
@@ -166,7 +166,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
           <ul className="min-h-0 flex-1 overflow-y-auto">
             {messages.length === 0 && <li className="px-4 py-3 text-sm text-muted">{t.noMessages}</li>}
             {messages.map((m) => (
-              <li key={m.seq} className={`border-b ${RULE} px-4 py-2`}>
+              <li key={m.seq} className={`border-b ${RULE} px-4 py-3 hover:bg-accent/[0.04]`}>
                 <p className="flex items-baseline justify-between gap-3 text-xs">
                   <span
                     className={`rounded-full px-2 py-0.5 font-medium ${
