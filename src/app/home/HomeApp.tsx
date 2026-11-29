@@ -11,7 +11,7 @@ import { ResidentNav } from "./ResidentNav";
 
 const RULE = "border-[color:var(--hairline)]";
 const CARD = `flex min-h-0 flex-col overflow-hidden rounded-panel border ${RULE} bg-white shadow-[0_1px_2px_rgba(12,22,38,0.06)]`;
-const HEAD = `flex items-center justify-between gap-3 border-b ${RULE} bg-ink/[0.04] px-4 py-2 text-sm font-medium`;
+const HEAD = `flex items-center justify-between gap-3 border-b ${RULE} bg-accent/[0.10] px-4 py-2 text-sm font-medium`;
 const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-panel bg-accent px-5 text-sm font-medium text-paper";
 const QUIET = `inline-flex min-h-11 items-center justify-center rounded-panel border ${RULE} px-4 text-sm`;
 const pounds = (pence: number) =>
@@ -100,7 +100,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
   const talk = `/resident/${c.id}`;
 
   return (
-    <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-paper text-ink lg:h-screen">
+    <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-accent/[0.08] text-ink lg:h-screen">
       <header className="on-ink shrink-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
           <div className="flex items-baseline gap-3">
