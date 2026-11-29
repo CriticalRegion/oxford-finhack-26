@@ -22,27 +22,36 @@ const STAGES: CaseStatus[] = ["New", "Assessing", "Needs review", "Action record
 const stageOf = (s: CaseStatus): CaseStatus =>
   s === "Awaiting response" ? "Assessing" : s === "Closed" ? "Action recorded" : s;
 
-// The first figure is from the official statistics on GOV.UK; the other two are as in pitch/PITCH.md.
-// All three pages were read on 29 Nov 2026.
+// What a council is short of, in three sourced figures. Each page was read on 29 Nov 2026.
 const PROOF = [
   {
+    heading: "Time",
+    figure: "63 days",
+    text: "The least a household will get after a first missed payment before it can lose the right to pay by instalments, under reforms the government has announced. That window is where Frontline works.",
+    source: "MHCLG, council tax administration: government response",
+    href: "https://www.gov.uk/government/consultations/modernising-and-improving-the-administration-of-council-tax/outcome/modernising-and-improving-the-administration-of-council-tax-government-response",
+  },
+  {
+    heading: "Money",
     figure: "£7.4bn",
     text: "Council tax still outstanding in England at 31 March 2026, up £782 million in a year.",
     source: "MHCLG collection rates, 2025 to 2026",
     href: "https://www.gov.uk/government/statistics/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026/collection-rates-for-council-tax-and-non-domestic-rates-in-england-2025-to-2026",
   },
   {
-    figure: "£2.9bn",
-    text: "Spent by councils on temporary accommodation, April 2025 to March 2026.",
-    source: "Crisis, 17 Sep 2026",
-    href: "https://www.crisis.org.uk/about-us/crisis-media-centre/council-spend-on-temporary-accommodation-reaches-a-record-29-billion/",
+    heading: "Resources",
+    figure: "£842m",
+    text: "A year, from April 2026: the Crisis and Resilience Fund that councils in England get for preventative support as well as crisis help.",
+    source: "Local Government Association, 31 Oct 2025",
+    href: "https://www.local.gov.uk/about/news/councils-england-react-plans-new-local-crisis-and-resilience-fund",
   },
-  {
-    figure: "135,580",
-    text: "Households living in temporary accommodation.",
-    source: "Crisis, 17 Sep 2026",
-    href: "https://www.crisis.org.uk/about-us/crisis-media-centre/council-spend-on-temporary-accommodation-reaches-a-record-29-billion/",
-  },
+];
+
+// One rules engine, and every finding leaves it one of three ways.
+const EXITS = [
+  { name: "Do it yourself today", text: "A step with the official provider and its link. Nothing goes to the council." },
+  { name: "One council decision", text: "A finished draft with its rule and source, sent only if the resident agrees." },
+  { name: "A person now", text: "Anything unclear or urgent goes straight to a caseworker." },
 ];
 
 const STEPS = [
@@ -56,7 +65,7 @@ const STEPS = [
   },
   {
     name: "Hand over",
-    text: "The resident sees exactly what would be shared and agrees, or says not now. A caseworker gets one case with every drafted item to review. The council decides.",
+    text: "The resident leaves with a plan. What needs the council goes to a caseworker as one case with every drafted item, and only if the resident agrees. The council decides.",
   },
 ];
 
@@ -71,6 +80,7 @@ const SIMULATED = [
   "The twelve simulation households and everything they say.",
   "The referral: it is written to an internal queue, not sent to a council.",
   "Building heights on the map, which follow footprint size.",
+  "The businesses and invoices in the hub's debt loops.",
 ];
 
 const CTA = "flex min-h-12 items-center justify-center rounded-panel px-6 text-base font-medium";
@@ -171,11 +181,63 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
         </div>
       </section>
 
+      {/* TWO DOORS */}
+      <section data-surface="ink" className="border-t border-[color:var(--hairline)] px-6 py-20 sm:px-12 sm:py-28">
+        <div className="mx-auto max-w-[1200px]">
+          <Reveal>
+            <p className={`${LABEL} text-accent`}>Two doors, one set of rules</p>
+            <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
+              The council&apos;s front door for money help, whichever side you come from.
+            </h2>
+          </Reveal>
+          <div className="mt-14 grid gap-6 md:grid-cols-2">
+            <Reveal className="flex flex-col justify-between gap-8 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8">
+              <div>
+                <p className="font-mono text-sm text-accent">Door one</p>
+                <h3 className="mt-2 text-2xl font-medium leading-[1.2]">The council reaches out</h3>
+                <p className="mt-3 text-base leading-[1.5] text-muted">
+                  A payment is missed. The agent contacts the household in their own language, checks every route of help the
+                  published rules allow, and the resident leaves with a plan.
+                </p>
+              </div>
+              {doors}
+            </Reveal>
+            <Reveal delay={140} className="flex flex-col justify-between gap-8 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8">
+              <div>
+                <p className="font-mono text-sm text-accent">Door two</p>
+                <h3 className="mt-2 text-2xl font-medium leading-[1.2]">Anyone can walk in</h3>
+                <p className="mt-3 text-base leading-[1.5] text-muted">
+                  Before anything is missed: a self-check on the same rules, the steps you can take yourself with the official
+                  provider, and what would need a council decision.
+                </p>
+              </div>
+              <div className="flex">
+                <Link href="/commons" className={`${CTA} bg-accent text-ink`}>
+                  Walk in to the hub
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+          <Reveal className="mt-16">
+            <p className={`${LABEL} text-muted`}>Every finding ends one of three ways</p>
+            <ol className="mt-4 grid gap-8 md:grid-cols-3">
+              {EXITS.map((e, i) => (
+                <li key={e.name} className="border-t border-accent pt-4">
+                  <p className="font-mono text-sm text-accent">0{i + 1}</p>
+                  <h3 className="mt-1 text-lg font-medium">{e.name}</h3>
+                  <p className="mt-2 text-sm leading-[1.5] text-muted">{e.text}</p>
+                </li>
+              ))}
+            </ol>
+          </Reveal>
+        </div>
+      </section>
+
       {/* PROOF */}
       <section className="bg-paper-warm px-6 py-20 text-ink sm:px-12 sm:py-28">
         <div className="mx-auto max-w-[1200px]">
           <Reveal>
-            <p className={`${LABEL} text-accent`}>Why now</p>
+            <p className={`${LABEL} text-accent`}>What a council is short of</p>
             <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
               A missed instalment is the earliest signal a council gets. Today it triggers a letter about one debt.
             </h2>
@@ -183,6 +245,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
           <div className="mt-14 grid gap-10 md:grid-cols-3">
             {PROOF.map((p, i) => (
               <Reveal key={p.figure} delay={i * 120} className="border-t border-[color:var(--hairline)] pt-5">
+                <p className={`${LABEL} mb-3 text-accent`}>{p.heading}</p>
                 <p className="font-mono text-[clamp(2.5rem,4.6vw,4.25rem)] leading-[1.05] tracking-[-0.02em]">{p.figure}</p>
                 <p className="mt-3 text-base leading-[1.45]">{p.text}</p>
                 <a href={p.href} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-muted underline hover:no-underline">
