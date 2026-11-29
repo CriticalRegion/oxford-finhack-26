@@ -30,6 +30,7 @@ function skillLabel(status: string, fact?: string): string {
 export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: string[]; devinRuns: DevinRun[] }) {
   const searchParams = useSearchParams();
   const isCaseworker = searchParams.get("role") === "caseworker";
+  const showDevin = searchParams.get("devin") === "1";
 
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [skills, setSkills] = useState<SkillInfo[]>([]);
@@ -194,8 +195,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
 
       <div className="flex min-h-0 flex-1">
         {/* CASES */}
-        <aside className="flex w-[280px] shrink-0 flex-col border-r border-[color:var(--hairline)] overflow-y-auto">
-          <ul>
+        <aside className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-[color:var(--hairline)]">
+          <ul className="min-h-0 flex-1 overflow-y-auto">
             {cases.length === 0 && (
               <li className="p-4 text-xs text-muted">No flagged cases. POST /api/reset to load the demo council.</li>
             )}
@@ -215,7 +216,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             ))}
           </ul>
           {selectedId && (
-            <div className="mt-auto border-t border-[color:var(--hairline)] p-4">
+            <div className="shrink-0 border-t border-[color:var(--hairline)] p-4">
               <p className="mb-2 text-xs text-muted">Resident link</p>
               {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL, nothing for next/image to optimise */}
               {qrSrc && <img src={qrSrc} alt="QR link to resident page" width={190} height={190} />}
@@ -385,7 +386,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           </ul>
 
           {caseSkills
-            .filter((s) => s.origin === "devin")
+            .filter((s) => showDevin && s.origin === "devin")
             .map((s) => {
               const run = devinRuns.find((r) => r.skillId === s.id);
               return run ? <DevinPanel key={s.id} run={run} skill={s} canEnable={isCaseworker} /> : null;
