@@ -50,18 +50,18 @@ const PROOF = [
 // One rules engine, and every finding leaves it one of three ways.
 const EXITS = [
   { name: "Do it yourself today", text: "A step with the official provider and its link. Nothing goes to the council." },
-  { name: "One council decision", text: "A finished draft with its rule and source, sent only if the resident agrees." },
+  { name: "One council decision", text: "A finished draft, with the published rule it rests on where there is one, sent only if the resident agrees." },
   { name: "A person now", text: "Anything unclear or urgent goes straight to a caseworker." },
 ];
 
 const STEPS = [
   {
     name: "Understand",
-    text: "The resident says what happened, typed or spoken, in English, Spanish or Arabic. Every fact the agent records stays tied to their own words.",
+    text: "The resident says what happened in English, Spanish or Arabic. Every fact the agent records stays tied to their own words.",
   },
   {
     name: "Find",
-    text: "The agent checks every route of help the council's published rules allow: Council Tax Reduction, the single-person discount, a payment arrangement. Each result carries its rule version and public source.",
+    text: "The agent checks each route it has a rule for: Council Tax Reduction, the single-person discount, a payment arrangement, a Pension Credit check, free debt advice and cheaper broadband. Each result shows its rule version and public source; the payment arrangement is officer discretion and says so.",
   },
   {
     name: "Hand over",
@@ -70,18 +70,19 @@ const STEPS = [
 ];
 
 const REAL = [
-  "The council rules: Oxford's published Council Tax Reduction page and GOV.UK's single-person discount, each linked beside the result.",
+  "The rules: Oxford's published Council Tax Reduction page, GOV.UK for the single-person discount, Pension Credit and free debt advice, and Ofcom for cheaper broadband, each linked beside the result.",
   "The agent's tool loop, with refusals enforced on the server and tested.",
   "Consent: nothing reaches the caseworker's queue until the resident agrees.",
   "The street: building outlines, roads and street names from OpenStreetMap.",
 ];
 const SIMULATED = [
-  "Every household, signal and amount. Demo Council is not a real council.",
+  "Every household, signal, amount and due date. Demo Council is not a real council.",
   "The twelve simulation households and everything they say.",
   "The referral: it is written to an internal queue, not sent to a council.",
   "Building heights on the map, which follow footprint size.",
   "Messages from the council: they appear in the app only. No text or email is sent, and the reminder schedule is simulated.",
-  "The businesses and invoices in the Commons debt loops.",
+  "The businesses, invoices and owners' agreement in the Commons debt loops.",
+  "The conversation, whenever the live model is unavailable: it falls back to scripted pattern matching, and the console labels it Scripted mode.",
 ];
 
 const CTA = "flex min-h-12 items-center justify-center rounded-panel px-6 text-base font-medium";
@@ -157,8 +158,8 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
               <span className="rise block text-accent" style={{ animationDelay: "300ms" }}>Frontline handles what happens next.</span>
             </h1>
             <p className="rise mt-6 max-w-[34rem] text-lg leading-[1.45] text-muted" style={{ animationDelay: "440ms" }}>
-              One missed payment, one conversation in the resident&apos;s own language, every route of help the published
-              rules allow, and one package for a caseworker to review.
+              One missed payment, one conversation in the resident&apos;s own language, every route of help it has a rule
+              for, and one package for a caseworker to review.
             </p>
             <div className="rise mt-8" style={{ animationDelay: "560ms" }}>{doors}</div>
           </div>
@@ -198,7 +199,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
                 <h3 className="mt-2 text-2xl font-medium leading-[1.2]">The council reaches out</h3>
                 <p className="mt-3 text-base leading-[1.5] text-muted">
                   A reminder before an instalment falls due, and when one is missed, a conversation in the resident&apos;s own
-                  language: every route of help the published rules allow, and a plan to leave with.
+                  language: every route of help it has a rule for, and a plan to leave with.
                 </p>
               </div>
               {doors}
@@ -225,7 +226,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
               <h3 className="mt-2 text-2xl font-medium leading-[1.2]">Residents and businesses acting together</h3>
               <p className="mt-3 text-base leading-[1.5] text-muted">
                 One resident reports a suspicious message, a caseworker confirms it with one click, and every resident is
-                warned. Street businesses clear debts that cancel each other out, with nothing moved.
+                warned in the app. Street businesses clear debts that cancel each other out, with nothing moved.
               </p>
             </div>
             <Link href="/commons" className={`${CTA} shrink-0 border border-[color:var(--hairline)]`}>
@@ -253,7 +254,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
           <Reveal>
             <p className={`${LABEL} text-accent`}>What a council is short of</p>
             <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
-              A missed instalment is the earliest signal a council gets. Today it triggers a letter about one debt.
+              The council already knows when a payment is missed. What goes out today is a reminder notice about that one debt.
             </h2>
           </Reveal>
           <div className="mt-14 grid gap-10 md:grid-cols-3">
@@ -277,7 +278,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
           <Reveal>
             <p className={`${LABEL} text-accent`}>How it works</p>
             <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
-              A form asks about one benefit. Frontline listens for all of them.
+              A form asks about one benefit. Frontline listens for every route it has a rule for.
             </h2>
           </Reveal>
           <ol className="mt-14 grid gap-10 md:grid-cols-3">
@@ -300,7 +301,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
           <Reveal>
             <p className={`${LABEL} text-accent`}>What you are looking at</p>
             <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
-              Real rules and a real agent, on invented households.
+              Real published rules, on invented households.
             </h2>
           </Reveal>
           <div className="mt-14 grid gap-12 md:grid-cols-2">
@@ -318,6 +319,17 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
               </Reveal>
             ))}
           </div>
+
+          <Reveal className="mt-16 max-w-[52rem]">
+            <h3 className={`${LABEL} text-muted`}>How it was built</h3>
+            <p className="mt-4 text-base leading-[1.5]">
+              In one day, by four people each working with an AI coding agent from one shared task board; about half
+              of the commits carry a Devin co-author line. One council rule, Cambridge&apos;s Council Tax Reduction route, was
+              written with its tests by a fresh Devin session from the council&apos;s public page. It ships switched off,
+              because no person has reviewed it; the diff, test output and run record are in the repository under{" "}
+              <span className="font-mono text-sm">devin/ctr-cambridge</span>.
+            </p>
+          </Reveal>
 
           <Reveal className="mt-20 flex flex-col items-start gap-6 border-t border-[color:var(--hairline)] pt-10 md:flex-row md:items-center md:justify-between">
             <p className="max-w-[34rem] text-xl font-medium leading-[1.25]">See one case go from a missed payment to a caseworker&apos;s desk.</p>
