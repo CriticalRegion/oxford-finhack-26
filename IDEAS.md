@@ -250,7 +250,50 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 
 ## Om (O1, O2, O3…)
 
-_Add idea cards here._
+### O1. Recall: the bank calls you first
+- **One sentence:** When a retailer collapses, Recall finds every customer whose money is caught in it, calls each one in their own language, and files their chargeback or Section 75 claim before the deadline.
+- **Pain point:** Customers of a collapsed retailer lose money they could often have recovered, because nobody tells them, in time, that they can claim and how.
+- **Why now:** voice agents can now hold a real conversation in many languages; the FCA's Consumer Duty expects firms to support customers. The Financial Ombudsman says it is often good practice for a bank to explore a chargeback even when the customer doesn't raise it ([FOS](https://www.financial-ombudsman.org.uk/businesses/resolving-complaint/our-insight/common-myths-about-section-75)).
+- **Finance area(s):** payments, digital banking.
+- **How it works (system parts):**
+  1. Trigger: a real Gazette administration notice for a merchant.
+  2. Exposure engine: which of the bank's (synthetic) customers paid that merchant, how much, when, and on which card.
+  3. Eligibility rules as tested code (written by Devin): credit vs debit, Section 75 £100 to £30k range, chargeback windows, what was undelivered.
+  4. Voice and SMS outreach agents: contact each customer in their language, confirm what they ordered, and file the claim during the call.
+  5. Claims-team dashboard: recovery tracked live.
+- **The twist:** flips Antibody to the bank side. The bank already holds every customer and knows exactly which merchant each payment went to, so there is no app to install, no descriptor matching and no need to predict the collapse. It acts the moment claims open.
+- **Force for good / scale:** every big retail or travel collapse leaves thousands of customers out of pocket. Made.com (2022): over 30,000 shoppers paid £13.7m in deposits, £11.9m won't be repaid, and under £1.9m came back via chargeback ([Retail Gazette](https://www.retailgazette.co.uk/blog/2022/12/made-com-customers-lose/)).
+- **Striking visual:** a swarm of customer dots around the failed merchant; a red "£ at risk" counter drains into a green "£ recovered"; countdown rings on customers whose deadline is close.
+- **Demo path:**
+  1. Hook: the Made.com story.
+  2. A real Gazette notice lands; the merchant turns red and the exposed customers light up.
+  3. The judge picks a language and gets "called" as a customer (phone, or a browser voice link); the agent confirms the order and files the claim.
+  4. The judge's dot turns green; the counter moves.
+  5. Batch outreach across thousands of synthetic customers; the claims-team view.
+- **Live demo moment:** the judge's own phone or browser rings and the claim is filed in their chosen language.
+- **Opening hook:** Made.com figures above (sourced). Any individual customer story is illustrative.
+- **REAL:** Gazette notice, eligibility rules and tests, voice agent conversation, claim drafting.
+- **SIMULATED:** the bank, its customers and their transactions, filing into the card scheme (labelled).
+- **Core path (by ~12:30):** one notice → exposed customers → one voice call → one filed claim → dashboard updates.
+- **Power / wow layers:** multilingual voice, batch outreach, Devin writing a new rule set when a judge names a new kind of failure (e.g. a travel firm), countdown rings.
+- **Cut list:** SMS channel, real telephony (use browser voice), batch outreach, Devin live rule writing (use cached).
+- **4-way split:** exposure engine + eligibility rules · voice/SMS agent · swarm UI + dashboard · Gazette trigger, claim drafting, demo and pitch.
+- **Access / keys needed:** a voice/LLM API; optional telephony account (Twilio or similar); Gazette is public.
+- **Devin level (0-3) and role:** 2. Devin writes and tests the eligibility rules for each new kind of failure. Useful, not the whole product.
+- **Both sides? Judge takes part?** Yes (customer + bank claims team) / yes (gets the call).
+- **Originality search:** 2 quick searches only (not the full section-9 check). Closest: [Cambio](https://techcrunch.com/2024/02/13/yc-backed-cambio-puts-ai-bots-on-the-phone-to-negotiate-debt-talk-to-a-banks-customers) (AI agents calling bank customers, but for debt collection); [Vapi payment dispute agent](https://vapi.ai/custom-agents/payment-dispute-agent) (inbound dispute template); banks publish passive help pages after collapses, e.g. [First Direct on Thomas Cook](https://firstdirect.com/help/thomas-cook). No proactive collapse-response product found in these searches. Verdict: **Adjacent**.
+- **Sources for any facts or numbers:** Retail Gazette and FOS links above.
+- **Toughest 3 judge questions + answers:**
+  1. Section 75 makes the bank pay, so why volunteer? It is liable for valid claims anyway; chargebacks move the loss to the merchant's bank; Consumer Duty; fewer complaints after a collapse.
+  2. Isn't this just a call centre bot? The core is the exposure engine and tested eligibility rules; the call is only the delivery.
+  3. What if the agent files a wrong claim? Every claim is drafted against the rules and reviewed by the claims team before it goes to the scheme.
+- **Who uses it, who pays, how it grows:** card issuers and neobanks pay (per incident or subscription); grows to travel failures, airlines, and later to BNPL providers and merchant acquirers.
+- **If the brief is different, it bends to:** any mass-harm event a bank can see in its data (a scam wave, an outage).
+- **Biggest risk + fix:** the bank's incentive is mixed. Rehearse Q1, and lead with Consumer Duty and complaint cost.
+- **Must-haves:** M1 ✅ M2 🔧 (do full search) M3 ✅ M4 ✅ M5 ✅ M6 ✅ M7 ✅
+- **Strengths:** S1 4 S2 4 | S3 5 S4 4 S5 4 S6 4 S7 3 S8 4 | S9 4 S10 4 S11 2 S12 4 S13 4
+- **Score:** 3.9 /5 (+0.2 bonus) · Originality 3 · Ambition 4 · Feasibility 4 · Go (pending full originality search)
+- **Would we bet on it beating every team in the room?** maybe: the live call is a strong moment, but Devin's role is weak if judges score Devin in the product.
 
 <!-- end of Om's section -->
 
