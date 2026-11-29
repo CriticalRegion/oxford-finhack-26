@@ -324,6 +324,8 @@ Why: the humans want the console to be the most striking screen in the room. Wha
 
 **Simulation (owner @tudor, `src/app/console/sim/`).** Twelve extra synthetic households (`case-sim-001` to `-012`) start as `Missed payment` on footprints picked by coordinates and size only. "Start simulation" posts their invented lines through the real resident routes, so every fact, skill result, draft and status still comes from the real agent and skills. The control always reads "Simulation: 12 synthetic households" with live counts. The simulator never approves anything: review stays with a person.
 
+**Front door (`/`, owner @tudor).** The submitted URL opens here, not on a placeholder. On the ink ground: `Demo Council`, `Frontline` at 56, the one-line pitch at 22, four live counts under the exact status labels (each number lands again when the stored count changes), then two doors: **Open the duty desk** (paper on ink) and **Open as a resident** (hairline). From 1100px wide the live 3D street fills the rest of the screen beside a 600px text column; narrower screens get the text and doors only, no map.
+
 **Bans, amended.** Still banned: decorative gradients, glass, emoji, sparkles, pulsing on anything not live, a second shadow, all-caps labels, and every banned word. Lifted for the map only: the status-coloured light described above.
 
 Status: LOCKED
