@@ -116,6 +116,7 @@ export interface Case {
   status: CaseStatus;
   outcomeLabel: string | null;   // e.g. "Referral received"
   persona: string;               // FAKE: fictional first name, shown as "Demo resident"
+  nextInstalmentDue?: string;    // FAKE: ISO date "YYYY-MM-DD" the household's next instalment falls due; businesses have none
   lang: Lang;
   awaiting: Awaiting;
   agentMode: "live" | "scripted" | null;  // how the last turn ran

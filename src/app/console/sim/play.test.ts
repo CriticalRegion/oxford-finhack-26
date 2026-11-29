@@ -42,6 +42,13 @@ describe("simulation households", () => {
     expect(c.agentMode).toBe("scripted");
   });
 
+  it("gives every household a next instalment date, some within three days of the demo day", () => {
+    const households = seedCases().filter((c) => c.subject === "household");
+    expect(households.every((c) => /^2026-12-\d\d$/.test(c.nextInstalmentDue ?? ""))).toBe(true);
+    expect(households.filter((c) => c.nextInstalmentDue === "2026-12-02").length).toBeGreaterThanOrEqual(4);
+    expect(seedCases().find((c) => c.subject === "business")?.nextInstalmentDue).toBeUndefined();
+  });
+
   it("gives every household its own reason for being flagged", () => {
     const sims = seedCases().slice(-SIMULATION_CASE_IDS.length);
     expect(new Set(sims.map((c) => c.signal.note)).size).toBe(sims.length);

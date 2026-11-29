@@ -45,26 +45,28 @@ export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
 // FAKE: synthetic households that make the street busy for the simulation. Each footprint was picked
 // by coordinates and size only, never by who or what is there. Each has its own invented reason for
 // being flagged, so the list shows the range of situations a council sees.
-// [lng, lat, missed amount in pence, first name, date flagged, why it was flagged]
-const SIMULATION_HOUSEHOLDS: [number, number, number, string, string, string][] = [
-  [-1.23018, 51.74821, 13600, "Priya", "2026-11-15", "Second instalment missed; a change of circumstances was reported in October"],
-  [-1.23022, 51.74571, 15100, "Tomasz", "2026-11-15", "November instalment missed; the direct debit was returned unpaid"],
-  [-1.23292, 51.74823, 11900, "Grace", "2026-11-01", "Instalment missed; the account holder is over State Pension age"],
-  [-1.23055, 51.74698, 29600, "Mehmet", "2026-11-15", "Two instalments missed since a redundancy was reported"],
-  [-1.23548, 51.746, 12300, "Chloe", "2026-11-15", "First missed instalment on a new tenancy"],
-  [-1.23525, 51.74773, 16400, "Samuel", "2026-11-08", "Reminder letter returned: the occupier says the bill is not theirs"],
-  [-1.2317, 51.74615, 13900, "Fatima", "2026-11-15", "November instalment missed; a Universal Credit claim is on record"],
-  [-1.23157, 51.74775, 6350, "Liam", "2026-11-15", "Instalment part-paid; the account holder is aged 66"],
-  [-1.23344, 51.74752, 14500, "Rosa", "2026-11-15", "Missed instalment at an address with a new occupier"],
-  [-1.23558, 51.74706, 39600, "Kwame", "2026-10-15", "Third missed instalment; a reminder and a final notice have been sent"],
-  [-1.23022, 51.74638, 15800, "Elena", "2026-11-15", "November instalment missed; four adults on the household record"],
-  [-1.23033, 51.74757, 11600, "Hassan", "2026-11-01", "Missed instalment; the account holder is aged 83, with no earlier arrears"],
+// [lng, lat, missed amount in pence, first name, date flagged, why it was flagged, next instalment due]
+// The due dates are FAKE and sit around the demo day (29 Nov 2026): some fall within three days, so a
+// reminder is due, and the rest later in December.
+const SIMULATION_HOUSEHOLDS: [number, number, number, string, string, string, string][] = [
+  [-1.23018, 51.74821, 13600, "Priya", "2026-11-15", "Second instalment missed; a change of circumstances was reported in October", "2026-12-02"],
+  [-1.23022, 51.74571, 15100, "Tomasz", "2026-11-15", "November instalment missed; the direct debit was returned unpaid", "2026-12-15"],
+  [-1.23292, 51.74823, 11900, "Grace", "2026-11-01", "Instalment missed; the account holder is over State Pension age", "2026-12-01"],
+  [-1.23055, 51.74698, 29600, "Mehmet", "2026-11-15", "Two instalments missed since a redundancy was reported", "2026-12-02"],
+  [-1.23548, 51.746, 12300, "Chloe", "2026-11-15", "First missed instalment on a new tenancy", "2026-12-15"],
+  [-1.23525, 51.74773, 16400, "Samuel", "2026-11-08", "Reminder letter returned: the occupier says the bill is not theirs", "2026-12-08"],
+  [-1.2317, 51.74615, 13900, "Fatima", "2026-11-15", "November instalment missed; a Universal Credit claim is on record", "2026-12-02"],
+  [-1.23157, 51.74775, 6350, "Liam", "2026-11-15", "Instalment part-paid; the account holder is aged 66", "2026-12-15"],
+  [-1.23344, 51.74752, 14500, "Rosa", "2026-11-15", "Missed instalment at an address with a new occupier", "2026-12-01"],
+  [-1.23558, 51.74706, 39600, "Kwame", "2026-10-15", "Third missed instalment; a reminder and a final notice have been sent", "2026-12-02"],
+  [-1.23022, 51.74638, 15800, "Elena", "2026-11-15", "November instalment missed; four adults on the household record", "2026-12-15"],
+  [-1.23033, 51.74757, 11600, "Hassan", "2026-11-01", "Missed instalment; the account holder is aged 83, with no earlier arrears", "2026-12-08"],
 ];
 export const SIMULATION_CASE_IDS = SIMULATION_HOUSEHOLDS.map((_, i) => `case-sim-${String(i + 1).padStart(3, "0")}`);
 
 const SEEDED_AT = "2026-11-29T09:00:00.000Z";
 
-function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "signal" | "site"> & { ledger?: LedgerEvent[] }): Case {
+function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "signal" | "site" | "nextInstalmentDue"> & { ledger?: LedgerEvent[] }): Case {
   return {
     ...c,
     status: "New",
@@ -118,6 +120,7 @@ export function seedCases(): Case[] {
         id: "sig-ox-001", type: "missed_council_tax_instalment", occurredAt: "2026-11-15T00:00:00.000Z",
         amountPence: 14200, note: "November council-tax instalment missed",
       },
+      nextInstalmentDue: "2026-12-02", // FAKE: three days after the demo day, so a reminder is due
       // A residential footprint just off Cowley Road, East Oxford. The map lane snaps this to the nearest building.
       site: { lng: -1.2335, lat: 51.7461, tag: "Household case" },
     }),
@@ -134,7 +137,7 @@ export function seedCases(): Case[] {
       ledger: CAFE_LEDGER.map((e) => ({ ...e })),
     }),
     // Appended after the three demo cases, which keep their ids and positions.
-    ...SIMULATION_HOUSEHOLDS.map(([lng, lat, amountPence, persona, flagged, note], i) => baseCase({
+    ...SIMULATION_HOUSEHOLDS.map(([lng, lat, amountPence, persona, flagged, note, nextInstalmentDue], i) => baseCase({
       id: SIMULATION_CASE_IDS[i],
       councilId: "demo-oxford",
       subject: "household",
@@ -144,6 +147,7 @@ export function seedCases(): Case[] {
         occurredAt: `${flagged}T00:00:00.000Z`, amountPence, note,
       },
       site: { lng, lat, tag: "Household case" },
+      nextInstalmentDue,
     })),
   ];
 }
