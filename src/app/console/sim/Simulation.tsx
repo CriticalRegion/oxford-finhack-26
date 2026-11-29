@@ -63,8 +63,10 @@ function browserApi(signal: AbortSignal): SimApi {
 export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary[]; left?: number; bottom?: number }) {
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [resetStep, setResetStep] = useState<"idle" | "confirm" | "working">("idle");
   const abortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => abortRef.current?.abort(), []);
+  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { abortRef.current?.abort(); if (confirmTimer.current) clearTimeout(confirmTimer.current); }, []);
 
   const sims = cases.filter((c) => c.id in SIMULATION_PERSONAS);
   if (sims.length === 0) return null;
@@ -96,6 +98,26 @@ export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary
     setRunning(false);
   }
 
+  // Puts every demo case back to its seeded state (the server's reset covers all cases, not only the
+  // simulation), so it asks for a second click first.
+  async function reset() {
+    if (confirmTimer.current) clearTimeout(confirmTimer.current);
+    if (resetStep === "idle") {
+      setResetStep("confirm");
+      confirmTimer.current = setTimeout(() => setResetStep("idle"), 4000);
+      return;
+    }
+    stop();
+    setResetStep("working");
+    try {
+      const res = await fetch("/api/reset", { method: "POST" });
+      setFailed(!res.ok);
+    } catch {
+      setFailed(true);
+    }
+    setResetStep("idle");
+  }
+
   const counts = `${talking} with the agent, ${sent} sent for review${declined ? `, ${declined} said not now` : ""}, ${waiting.length} waiting.`;
   return (
     <div className="absolute flex items-center gap-3 text-xs text-muted" style={{ left: left + 16, bottom: bottom + 36 }}>
@@ -111,6 +133,14 @@ export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary
         {running ? "Simulation running" : "Simulation"}: {sims.length} synthetic households. {counts}
         {failed && " A step failed; start it again."}
       </span>
+      <button
+        onClick={reset}
+        disabled={resetStep === "working"}
+        title="Puts every demo case back to how it started"
+        className={`font-mono text-[11px] uppercase tracking-wider underline underline-offset-4 hover:text-paper disabled:opacity-50 ${resetStep === "confirm" ? "text-paper" : ""}`}
+      >
+        {resetStep === "working" ? "Resetting" : resetStep === "confirm" ? "Reset every case? Click again" : "Reset"}
+      </button>
     </div>
   );
 }

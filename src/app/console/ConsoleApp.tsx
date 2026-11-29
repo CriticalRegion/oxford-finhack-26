@@ -14,7 +14,7 @@ import { DevinPanel } from "./DevinPanel";
 import { TrayDetail } from "./TrayDetail";
 import type { DevinRun } from "./devinRuns";
 import { MapLayer } from "./MapLayer";
-import { Workload } from "./Workload";
+import { ImpactDialog } from "./ImpactDialog";
 import { applyEvent, currentStep } from "./reducer";
 import { EMPTY_REVEALED, STEPS, type RevealedState } from "./types";
 
@@ -104,7 +104,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const [liveQueue, setLiveQueue] = useState<Case["queue"]>([]);
   const [now, setNow] = useState(() => new Date());
   const [qrSrc, setQrSrc] = useState<string | null>(null);
-  const [tabChoice, setTab] = useState<"transcript" | "audit" | "workload" | null>(null);
+  const [tab, setTab] = useState<"transcript" | "audit">("transcript");
+  const [impactOpen, setImpactOpen] = useState(false);   // Council impact is a pop-out, opened from the header or with W
   const [openDrafts, setOpenDrafts] = useState<string[]>([]);
   const [detailDraftId, setDetailDraftId] = useState<string | null>(null);   // the tray item open in the pop-out
 
@@ -199,7 +200,6 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     return () => clearInterval(t);
   }, []);
 
-  const tab = tabChoice ?? (revealed.messages.length > 0 ? "transcript" : "workload");
   const selectedPath = `${cases.find((c) => c.id === selectedId)?.subject === "business" ? "/cafe/" : "/resident/"}${selectedId}`;
   useEffect(() => {
     if (!selectedId || typeof window === "undefined") return;
@@ -210,7 +210,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   }, [selectedId, selectedPath]);
 
   useEffect(() => {
-    transcriptRef.current?.scrollTo({ top: tab === "workload" ? 0 : transcriptRef.current.scrollHeight });
+    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
   }, [revealed.messages.length, revealed.events.length, tab]);
 
   const approve = useCallback(
@@ -350,7 +350,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
       } else if (e.key.toLowerCase() === "a" && nextApproval) approve(nextApproval.id);
       else if (e.key.toLowerCase() === "c") router.push("/commons");
       else if (e.key.toLowerCase() === "t") setTab(tab === "transcript" ? "audit" : "transcript");
-      else if (e.key.toLowerCase() === "w") setTab("workload");
+      else if (e.key.toLowerCase() === "w") setImpactOpen((o) => !o);
       else if (e.key.toLowerCase() === "d")
         setOpenDrafts((o) => (o.length ? [] : [...revealed.drafts, ...ownSteps].map((x) => x.id)));
     }
@@ -379,6 +379,14 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
               note={times.length ? `${times.length} sent` : undefined}
             />
           </dl>
+          <button
+            onClick={() => setImpactOpen(true)}
+            aria-haspopup="dialog"
+            title="Time, money and resources, counted from stored cases"
+            className={`shrink-0 border-r ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-accent hover:bg-ink-raise`}
+          >
+            Council impact <kbd className="ms-1 text-muted">W</kbd>
+          </button>
           <div className="flex w-[112px] shrink-0 items-center justify-center font-mono text-sm" suppressHydrationWarning>
             {now.toTimeString().slice(0, 8)}
           </div>
@@ -461,7 +469,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           <section className={`pointer-events-auto me-[560px] flex h-[300px] shrink-0 flex-col border-t ${RULE} bg-ink/90`}>
             <div className={`flex h-7 shrink-0 items-stretch justify-between border-b ${RULE} bg-ink-raise font-mono text-[11px] uppercase tracking-wider text-muted`}>
               <div className="flex items-stretch" role="tablist">
-                {(["transcript", "audit", "workload"] as const).map((t) => (
+                {(["transcript", "audit"] as const).map((t) => (
                   <button
                     key={t}
                     role="tab"
@@ -469,7 +477,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     onClick={() => setTab(t)}
                     className={`border-b-2 px-4 uppercase tracking-wider ${tab === t ? "border-paper text-paper" : "border-transparent"}`}
                   >
-                    {t === "transcript" ? "Transcript" : t === "audit" ? `Audit trail ${revealed.events.length}` : "Council impact"}
+                    {t === "transcript" ? "Transcript" : `Audit trail ${revealed.events.length}`}
                   </button>
                 ))}
               </div>
@@ -480,19 +488,13 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                   </button>
                 )}
                 <span>
-                  {tab !== "workload" && selectedId ? `${sessionRef(selectedId)}, ` : ""}
-                  {tab === "transcript"
-                    ? "English, as the agent reads it"
-                    : tab === "audit"
-                      ? "every stored event, oldest first"
-                      : "counted from stored cases and events; the two boxes are your assumptions"}
+                  {selectedId ? `${sessionRef(selectedId)}, ` : ""}
+                  {tab === "transcript" ? "English, as the agent reads it" : "every stored event, oldest first"}
                 </span>
               </span>
             </div>
             <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
-              {tab === "workload" ? (
-                <Workload counts={{ ...workload, medianReferralMs }} />
-              ) : tab === "audit" ? (
+              {tab === "audit" ? (
                 <AuditTrail events={revealed.events} />
               ) : revealed.messages.length === 0 ? (
                 <p className="p-4 text-sm text-muted">
@@ -744,6 +746,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           </aside>
         </div>
       </div>
+
+      {impactOpen && <ImpactDialog counts={{ ...workload, medianReferralMs }} onClose={() => setImpactOpen(false)} />}
 
       {detailDraftId && selectedId && (
         <TrayDetail
