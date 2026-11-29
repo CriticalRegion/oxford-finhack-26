@@ -2,7 +2,7 @@
 import type { Case, TurnRequest, TurnResponse } from "@contracts/types";
 import { addEvent, addMessage, AgentError, defaultDeps, pendingFact, type AgentDeps } from "./state";
 import { liveAvailable, liveTurn } from "./live";
-import { noteCouncilGap, scriptedTurn, settle, type TurnOutput } from "./scripted";
+import { noteCouncilGap, scriptedTurn, settle, speak, type TurnOutput } from "./scripted";
 import { createToolbox } from "./toolbox";
 
 export { AgentError, defaultDeps, type AgentDeps } from "./state";
@@ -64,19 +64,7 @@ export async function runTurn(req: TurnRequest, deps: AgentDeps = defaultDeps())
       const ev = c.events.findLast((e) => e.type === "resident_said");
       if (ev) ev.data.textEn = out.residentEn;
     }
-    addMessage(c, "agent", req.lang, out.reply, out.replyEn, done);
-    const waitingOnPerson = c.awaiting === "resident_consent" || c.awaiting === "caseworker";
-    const asks = !waitingOnPerson && out.askFact
-      && Object.values(c.skillResults).some((r) => r.status === "needs_fact" && r.fact === out.askFact)
-      ? out.askFact : null;
-    if (asks) {
-      addEvent(c, "question_asked", "agent", { fact: asks, text: out.reply, textEn: out.replyEn }, done);
-      c.awaiting = "resident_answer";
-      c.status = "Awaiting response";
-    } else {
-      addEvent(c, "agent_said", "agent", { text: out.reply, textEn: out.replyEn, lang: req.lang }, done);
-      if (!waitingOnPerson) c.awaiting = "nothing";
-    }
+    speak(c, out, req.lang, done);
     c.agentMode = mode;
     await deps.store.saveCase(c);
 

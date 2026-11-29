@@ -4,7 +4,7 @@ import type { Lang } from "@contracts/types";
 import { CASE_IDS, SCRIPTED_LINES } from "@contracts/fixtures";
 import { getStore } from "@/lib/store";
 import { skills } from "@/lib/skills";
-import { AgentError, defaultDeps, recordConsent, runTurn, submitToQueue, approveQueueItem } from "./index";
+import { AgentError, defaultDeps, reassessOpenCases, recordConsent, runTurn, submitToQueue, approveQueueItem } from "./index";
 import { createToolbox } from "./toolbox";
 
 const OX = CASE_IDS.oxfordHousehold;
@@ -162,5 +162,52 @@ describe("a case no skill covers at all", () => {
     const c = (await getStore().getCase(CASE_IDS.cafe))!;
     expect(c.status).toBe("Needs review");
     expect(c.events.map((e) => e.type)).toEqual(expect.arrayContaining(["skill_gap_logged", "handed_to_human"]));
+  });
+});
+
+describe("enabling a council's skill part-way through a case", () => {
+  const enable = () => getStore().setSkillState("ctr-cambridge", { enabled: true, reviewedBy: "test reviewer" });
+
+  it("adds the new item to what the resident is asked to agree to", async () => {
+    const before = await play(CAM, "en");
+    expect(before.drafts.map((d) => d.skillId)).toEqual(["payment-arrangement"]);
+    await recordConsent(CAM, before.drafts.map((d) => d.id));
+    const asked = (await getStore().getCase(CAM))!.events.filter((e) => e.type === "consent_requested").length;
+
+    await enable();
+    expect(await reassessOpenCases()).toEqual([CAM]);
+    const c = (await getStore().getCase(CAM))!;
+    expect(c.awaiting).toBe("resident_consent");
+    expect(c.drafts.map((d) => d.skillId).sort()).toEqual(["ctr-cambridge", "payment-arrangement"]);
+    // The earlier consent covered a shorter list, so it no longer stands.
+    expect(c.consent).toBeNull();
+    expect(c.events.filter((e) => e.type === "consent_requested")).toHaveLength(asked + 1);
+    expect(c.messages.at(-1)).toMatchObject({ from: "agent" });
+    await expect(submitToQueue(CAM)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("asks for the fact the new skill needs, without repeating a question already on screen", async () => {
+    await runTurn({ caseId: CAM, message: SCRIPTED_LINES[CAM].en[0], lang: "en" });   // asks about the bill
+    await enable();
+    await reassessOpenCases();
+    let c = (await getStore().getCase(CAM))!;
+    expect(c.skillResults["ctr-cambridge"]).toMatchObject({ status: "needs_fact", fact: "age_band" });
+    expect(c.events.filter((e) => e.type === "question_asked")).toHaveLength(1);
+
+    for (const message of SCRIPTED_LINES[CAM].en.slice(1)) await runTurn({ caseId: CAM, message, lang: "en" });
+    c = (await getStore().getCase(CAM))!;
+    expect(c.awaiting).toBe("resident_consent");
+    expect(c.drafts.map((d) => d.skillId).sort()).toEqual(["ctr-cambridge", "payment-arrangement"]);
+  });
+
+  it("leaves a case that was already sent alone, with a note for the caseworker", async () => {
+    const turn = await play(CAM, "en");
+    await recordConsent(CAM, turn.drafts.map((d) => d.id));
+    await submitToQueue(CAM);
+    await enable();
+    await reassessOpenCases();
+    const c = (await getStore().getCase(CAM))!;
+    expect(c.queue.map((q) => q.draft.skillId)).toEqual(["payment-arrangement"]);
+    expect(c.events.at(-1)).toMatchObject({ type: "note_added" });
   });
 });

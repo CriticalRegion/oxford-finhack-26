@@ -176,14 +176,16 @@ export function createToolbox(c: Case, deps: AgentDeps, skillState: Record<strin
       if (c.queue.length > 0) return fail("This case has already been sent for review.");
       const results = checkAll();
       const actions = Object.values(results).flatMap((r) => (r.status === "applies" ? [r.action] : []));
+      const before = c.drafts.map((d) => d.id).sort().join("|");
       c.drafts = c.drafts.filter((d) => actions.some((a) => a.id === d.id));
       addDrafts(actions);
       if (c.drafts.length === 0) return fail("No skill applies, so there is nothing to ask consent for.");
       const draftIds = c.drafts.map((d) => d.id);
-      const already = c.awaiting === "resident_consent";
+      const unchanged = c.awaiting === "resident_consent" && before === [...draftIds].sort().join("|");
+      if (!unchanged) c.consent = null;   // consent only ever covers the list the resident was shown
       c.awaiting = "resident_consent";
       c.status = "Awaiting response";
-      if (!already) addEvent(c, "consent_requested", "agent", { draftIds }, now());
+      if (!unchanged) addEvent(c, "consent_requested", "agent", { draftIds }, now());
       return { ok: true, awaiting: "resident_consent", drafts: c.drafts.map((d) => d.title) };
     },
 

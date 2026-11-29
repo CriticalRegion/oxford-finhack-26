@@ -3,7 +3,7 @@
 // carries agentMode "scripted" and the screens say so.
 import type { Case, FactKey, Lang } from "@contracts/types";
 import { SCRIPTED_LINES } from "@contracts/fixtures";
-import { applying, nextFactToAsk, norm, plain } from "./state";
+import { addEvent, addMessage, applying, nextFactToAsk, norm, plain } from "./state";
 import type { ProposedFact, Toolbox } from "./toolbox";
 
 export interface TurnOutput {
@@ -52,6 +52,10 @@ function read(s: string): Found[] {
   if (/(husband|wife|partner|boyfriend|girlfriend).{0,30}(moved out|left|has gone)|live (alone|on my own|by myself)|only adult/.test(s)
     || /(marido|esposo|esposa|mujer|pareja).{0,30}(se fue|se marcho|se ha ido)|vivo sol[ao]/.test(s)
     || /(زوجي|زوجتي).{0,30}(غادر|ترك|رحل)|اعيش (وحدي|بمفردي)/.test(s)) out.push({ key: "adults_in_home", value: 1 });
+  const household = /(\d+|two|three|four|five|six) (of us|adults)/.exec(s) ?? /somos (\d+|dos|tres|cuatro|cinco|seis)/.exec(s)
+    ?? /نحن (\d+|اثنان|ثلاثة|اربعة|خمسة|ستة)/.exec(s);
+  const people = toNumber(household?.[1]);
+  if (people !== null && people >= 1 && !out.some((o) => o.key === "adults_in_home")) out.push({ key: "adults_in_home", value: people });
   if (/not in my name|in (his|her|their) name/.test(s) || /no esta a mi nombre/.test(s) || /ليست باسمي/.test(s)) {
     out.push({ key: "liable_for_bill", value: false });
   } else if (/in my name|my name is on/.test(s) || /a mi nombre/.test(s) || /باسمي/.test(s)) {
@@ -198,11 +202,35 @@ export function settle(c: Case, tb: Toolbox): boolean {
     tb.handoffToHuman("No skill covers this council yet.");
     return true;
   }
-  if (c.awaiting === "caseworker" || c.awaiting === "resident_consent") return false;
-  if (nextFactToAsk(c.skillResults) === null && applying(c.skillResults).length > 0) {
+  if (c.awaiting === "caseworker") return false;
+  const ask = nextFactToAsk(c.skillResults);
+  if (ask === null && applying(c.skillResults).length > 0) {
+    // Also refreshes an open consent request when the list of things to send has changed.
     return tb.requestConsent().ok;
   }
+  if (ask !== null && c.awaiting === "resident_consent") {
+    // A skill now needs a fact (for example one that was just enabled): back to the conversation.
+    c.awaiting = "nothing";
+    return true;
+  }
   return false;
+}
+
+// Adds the agent's message to the case and records what the case is now waiting on.
+export function speak(c: Case, out: Omit<TurnOutput, "residentEn">, lang: Lang, at: string): void {
+  addMessage(c, "agent", lang, out.reply, out.replyEn, at);
+  const waitingOnPerson = c.awaiting === "resident_consent" || c.awaiting === "caseworker";
+  const asks = !waitingOnPerson && out.askFact
+    && Object.values(c.skillResults).some((r) => r.status === "needs_fact" && r.fact === out.askFact)
+    ? out.askFact : null;
+  if (asks) {
+    addEvent(c, "question_asked", "agent", { fact: asks, text: out.reply, textEn: out.replyEn }, at);
+    c.awaiting = "resident_answer";
+    c.status = "Awaiting response";
+  } else {
+    addEvent(c, "agent_said", "agent", { text: out.reply, textEn: out.replyEn, lang }, at);
+    if (!waitingOnPerson) c.awaiting = "nothing";
+  }
 }
 
 // What to say next, from the state of the case alone.
