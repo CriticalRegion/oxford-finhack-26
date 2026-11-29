@@ -67,6 +67,18 @@ Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A11. Domino: see which small businesses go down when a big company collapses (02:29; "good as part of a larger project")
+- **One sentence:** A map of who depends on whom, built from real public records, that warns small businesses before a big customer's collapse takes them down.
+- **Real data:** Companies House, government contracts, payment-practice reports, official insolvency notices (The Gazette).
+- **Problem (sourced):** Carillion's collapse left ~30,000 businesses owed ~£1bn ([MoneyWeek](https://moneyweek.com/481333/carillion-crash-hits-suppliers)); 26% of UK companies were hit by a customer/supplier/debtor insolvency in six months ([R3](https://www.r3.org.uk/press-policy-and-research/news/more/29093/store/519643/page/1/)).
+- **Demo:** a 3D map of UK companies; a judge clicks a real big company and the domino chain of real small suppliers that would fall lights up.
+- **Originality:** adjacent. [Constructionline](https://www.constructionline.co.uk/?p=42323) has a contagion risk report for construction members only; Bloomberg/FactSet do this for investors. Nothing found open to every small business.
+
+### A12. Precedent: win your money back using real ombudsman decisions (02:29; "good as part of a larger project")
+- **One sentence:** Describe your problem with a bank or lender; Precedent finds thousands of similar real Financial Ombudsman decisions, shows how often people like you won, drafts your complaint citing them, and ranks banks by how often they lose.
+- **Demo:** a judge describes a problem; a "galaxy" of real decisions lights up around it with the win rate; a ready-to-send complaint appears.
+- **Unchecked:** how many decisions are published and how easily they can be downloaded; whether a complaint tool already uses the full database (Resolver exists).
+
 ### A10. Twin: a living copy of the UK's financial system (02:18; banked "just in case")
 - **One sentence:** Millions of simulated households, businesses and banks; shocks (rate rise, outage, scam wave, bank run) spread through them, and Devin writes proposed policies or products as code and tests them on the whole country first.
 - **Who it's for:** regulators, banks, charities.
