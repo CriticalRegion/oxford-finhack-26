@@ -35,6 +35,13 @@ const TONE = {
   green: "bg-signal-green",
 } as const;
 
+const SIGNAL_TITLE = {
+  missed_council_tax_instalment: "Missed council-tax instalment",
+  payroll_shortfall_forecast: "Payroll shortfall forecast",
+} as const;
+const pounds = (pence: number) =>
+  `£${(pence / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 function clock(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -322,7 +329,16 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                       {c.subject === "household" ? "Household case" : "Café case"}
                     </span>
                   </div>
-                  <StatusTag status={c.status} />
+                  <div className="flex items-baseline justify-between gap-2">
+                    <StatusTag status={c.status} />
+                    <span className="shrink-0 font-mono text-xs text-muted">
+                      {c.drafts.length > 0
+                        ? `${c.drafts.length} ${c.drafts.length === 1 ? "route" : "routes"} found`
+                        : c.signal.amountPence != null
+                          ? pounds(c.signal.amountPence)
+                          : ""}
+                    </span>
+                  </div>
                 </button>
               </li>
             ))}
@@ -386,6 +402,30 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             </Bar>
             {approveError && (
               <div className={`border-b ${RULE} px-4 py-2 text-xs`}>Approve failed. Nothing was sent. Try again.</div>
+            )}
+
+            {selectedSummary && (
+              <div className={`border-b ${RULE} px-4 py-2`}>
+                <p className="flex items-baseline justify-between gap-4 text-sm">
+                  <span className="font-medium">{SIGNAL_TITLE[selectedSummary.signal.type]}</span>
+                  {selectedSummary.signal.amountPence != null && (
+                    <span className="font-mono">{pounds(selectedSummary.signal.amountPence)}</span>
+                  )}
+                </p>
+                <p className="text-xs text-muted">
+                  {selectedSummary.signal.note}. Flagged{" "}
+                  {selectedSummary.signal.type === "missed_council_tax_instalment"
+                    ? "from Demo Council\u2019s payment records"
+                    : "by the cash-flow forecast"}{" "}
+                  on{" "}
+                  {new Date(selectedSummary.signal.occurredAt).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    timeZone: "UTC",
+                  })}
+                  .
+                </p>
+              </div>
             )}
 
             {/* STEP RAIL */}
