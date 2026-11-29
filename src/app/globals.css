@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0c1626;
+  --ink-raise: #16263c;
+  --paper: #f3f6fa;
+  --paper-warm: #fbfaf7;
+  --muted: #4a5a70;
+  --hairline: rgba(12, 22, 38, 0.12);
+  --signal-red: #b3261e;
+  --signal-amber: #8a5a00;
+  --signal-green: #0f6b46;
+  --radius-chip: 3px;
+  --radius-panel: 8px;
+  --shadow-float: 0 12px 32px rgba(4, 10, 20, 0.55);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* the console and anything else on the ink ground */
+.on-ink,
+[data-surface="ink"] {
+  --muted: #9fb0c6;
+  --hairline: rgba(243, 246, 250, 0.1);
+  --signal-red: #f4604f;
+  --signal-amber: #f0b429;
+  --signal-green: #3dd68c;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-ink-raise: var(--ink-raise);
+  --color-paper: var(--paper);
+  --color-paper-warm: var(--paper-warm);
+  --color-muted: var(--muted);
+  --color-signal-red: var(--signal-red);
+  --color-signal-amber: var(--signal-amber);
+  --color-signal-green: var(--signal-green);
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-plex-arabic), var(--font-archivo), sans-serif;
+
+  --text-xs: 0.8125rem;   /* 13 */
+  --text-sm: 0.9375rem;   /* 15 */
+  --text-base: 1.125rem;  /* 18 */
+  --text-lg: 1.375rem;    /* 22 */
+  --text-xl: 1.75rem;     /* 28 */
+  --text-2xl: 2.5rem;     /* 40 */
+  --text-3xl: 3.5rem;     /* 56 */
+
+  --spacing: 0.25rem;     /* 4px grid: use 1,2,3,4,6,8,12,16 */
+  --radius-chip: 3px;
+  --radius-panel: 8px;
+  --shadow-float: 0 12px 32px rgba(4, 10, 20, 0.55);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  background: var(--paper-warm);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+body { line-height: 1.5; }
+
+[lang="ar"] {
+  font-family: var(--font-arabic);
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes fact-land {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
 }
+.fact-land { animation: fact-land 240ms var(--ease) both; }
