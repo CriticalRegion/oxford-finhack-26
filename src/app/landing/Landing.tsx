@@ -112,18 +112,41 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
   }, []);
 
   const first = cases.find((c) => c.subject === "household") ?? cases[0];
+  // The three screens, in the order they are shown: the resident's dashboard, the assistant, the council's console.
   const doors = (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <Link href="/console?role=caseworker" className={`${CTA} bg-accent text-ink`}>
-        Open the console
-      </Link>
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       {first && (
-        <Link href={`/home/${first.id}`} className={`${CTA} border border-[color:var(--hairline)]`}>
-          Try it as a resident
+        <Link href={`/home/${first.id}`} className={`${CTA} bg-accent text-ink`}>
+          Resident dashboard
         </Link>
       )}
+      {first && (
+        <Link href={`/resident/${first.id}`} className={`${CTA} border border-[color:var(--hairline)]`}>
+          Assistant
+        </Link>
+      )}
+      <Link href="/console?role=caseworker" className={`${CTA} border border-[color:var(--hairline)]`}>
+        Council console
+      </Link>
     </div>
   );
+  const screens = [
+    {
+      name: "Resident dashboard",
+      href: first ? `/home/${first.id}` : "/",
+      text: "One screen for the resident: where things stand, the next instalment, messages from the council, their plan, and one tap to the assistant.",
+    },
+    {
+      name: "Assistant",
+      href: first ? `/resident/${first.id}` : "/",
+      text: "The conversation, in the resident's own language: what happened, the help the rules allow, and their agreement before anything is sent.",
+    },
+    {
+      name: "Council console",
+      href: "/console?role=caseworker",
+      text: "The street and every case with its evidence, messages to residents, and one finished case to approve.",
+    },
+  ];
 
   return (
     <div className="w-full">
@@ -153,14 +176,15 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
 
           <div>
             <p className={`rise ${LABEL} text-accent`} style={{ animationDelay: "80ms" }}>An AI caseworker for money emergencies</p>
-            <h1 className="mt-5 text-[clamp(2.5rem,4.4vw,4.75rem)] font-medium leading-[1.04] tracking-[-0.02em]">
-              <span className="rise block" style={{ animationDelay: "160ms" }}>Councils flag who is struggling.</span>
-              <span className="rise block text-accent" style={{ animationDelay: "300ms" }}>Frontline handles what happens next.</span>
+            <h1 className="mt-5 text-[clamp(1.75rem,2.9vw,3rem)] font-medium leading-[1.12] tracking-[-0.015em]">
+              <span className="rise block" style={{ animationDelay: "160ms" }}>
+                When a council tax payment is missed, Frontline talks to the resident, finds every kind of help the rules
+                allow, and hands the council a finished case to approve.
+              </span>
+              <span className="rise mt-4 block text-accent" style={{ animationDelay: "320ms" }}>
+                Residents get one dashboard; the council gets one console.
+              </span>
             </h1>
-            <p className="rise mt-6 max-w-[34rem] text-lg leading-[1.45] text-muted" style={{ animationDelay: "440ms" }}>
-              One missed payment, one conversation in the resident&apos;s own language, every route of help it has a rule
-              for, and one package for a caseworker to review.
-            </p>
             <div className="rise mt-8" style={{ animationDelay: "560ms" }}>{doors}</div>
           </div>
 
@@ -183,54 +207,46 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
         </div>
       </section>
 
-      {/* TWO DOORS */}
+      {/* THREE SCREENS */}
       <section data-surface="ink" className="border-t border-[color:var(--hairline)] px-6 py-20 sm:px-12 sm:py-28">
         <div className="mx-auto max-w-[1200px]">
           <Reveal>
-            <p className={`${LABEL} text-accent`}>Two doors, one set of rules</p>
+            <p className={`${LABEL} text-accent`}>One product, three screens</p>
             <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
-              The council&apos;s front door for money help, whichever side you come from.
+              In the order we show them.
             </h2>
           </Reveal>
-          <div className="mt-14 grid gap-6 md:grid-cols-2">
-            <Reveal className="flex flex-col justify-between gap-8 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8">
-              <div>
-                <p className="font-mono text-sm text-accent">Door one</p>
-                <h3 className="mt-2 text-2xl font-medium leading-[1.2]">The council reaches out</h3>
-                <p className="mt-3 text-base leading-[1.5] text-muted">
-                  A reminder before an instalment falls due, and when one is missed, a conversation in the resident&apos;s own
-                  language: every route of help it has a rule for, and a plan to leave with.
-                </p>
-              </div>
-              {doors}
-            </Reveal>
-            <Reveal delay={140} className="flex flex-col justify-between gap-8 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8">
-              <div>
-                <p className="font-mono text-sm text-accent">Door two</p>
-                <h3 className="mt-2 text-2xl font-medium leading-[1.2]">Anyone can walk in</h3>
-                <p className="mt-3 text-base leading-[1.5] text-muted">
-                  Before anything is missed: six questions, checked against the same rules. You see the steps you can take
-                  yourself with the official provider, and what would need a council decision. Nothing is stored or sent.
-                </p>
-              </div>
-              <div className="flex">
-                <Link href="/check" className={`${CTA} bg-accent text-ink`}>
-                  Check what help applies
-                </Link>
-              </div>
-            </Reveal>
-          </div>
-          <Reveal className="mt-6 flex flex-col justify-between gap-6 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8 md:flex-row md:items-center">
-            <div className="max-w-[44rem]">
-              <p className="font-mono text-sm text-accent">Commons</p>
-              <h3 className="mt-2 text-2xl font-medium leading-[1.2]">Residents and businesses acting together</h3>
-              <p className="mt-3 text-base leading-[1.5] text-muted">
+          <ol className="mt-14 grid gap-6 md:grid-cols-3">
+            {screens.map((screen, i) => (
+              <li key={screen.name}>
+                <Reveal delay={i * 140} className="flex h-full flex-col justify-between gap-8 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8">
+                  <div>
+                    <p className="font-mono text-sm text-accent">0{i + 1}</p>
+                    <h3 className="mt-2 text-2xl font-medium leading-[1.2]">{screen.name}</h3>
+                    <p className="mt-3 text-base leading-[1.5] text-muted">{screen.text}</p>
+                  </div>
+                  <div className="flex">
+                    <Link href={screen.href} className={`${CTA} ${i === 0 ? "bg-accent text-ink" : "border border-[color:var(--hairline)]"}`}>
+                      Open
+                    </Link>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          <Reveal className="mt-6 grid gap-6 md:grid-cols-2">
+            <Link href="/check" className="block rounded-panel border border-[color:var(--hairline)] p-6 hover:border-accent">
+              <span className="text-lg font-medium">Check what help applies</span>
+              <span className="mt-1 block text-sm leading-[1.5] text-muted">
+                Six questions against the same rules, before anything is missed. Nothing is stored or sent.
+              </span>
+            </Link>
+            <Link href="/commons" className="block rounded-panel border border-[color:var(--hairline)] p-6 hover:border-accent">
+              <span className="text-lg font-medium">Community</span>
+              <span className="mt-1 block text-sm leading-[1.5] text-muted">
                 One resident reports a suspicious message, a caseworker confirms it with one click, and every resident is
-                warned in the app. Street businesses clear debts that cancel each other out, with nothing moved.
-              </p>
-            </div>
-            <Link href="/commons" className={`${CTA} shrink-0 border border-[color:var(--hairline)]`}>
-              Open Commons
+                warned in the app.
+              </span>
             </Link>
           </Reveal>
           <Reveal className="mt-16">
