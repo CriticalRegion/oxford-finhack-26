@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import type { Case, CaseEvent, CaseStatus, CaseSummary, Fact, SkillInfo } from "@contracts/types";
 import { StatusTag } from "@/components/StatusTag";
@@ -74,6 +75,7 @@ function Tick({ label, value, tone, note }: { label: string; value: ReactNode; t
 
 export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: string[]; devinRuns: DevinRun[] }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const isCaseworker = searchParams.get("role") === "caseworker";
   const showDevin = searchParams.get("devin") === "1";
 
@@ -262,6 +264,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         if (next) selectCase(next.id);
         e.preventDefault();
       } else if (e.key.toLowerCase() === "a" && nextApproval) approve(nextApproval.id);
+      else if (e.key.toLowerCase() === "c") router.push("/commons");
       else if (e.key.toLowerCase() === "t") setTab((t) => (t === "transcript" ? "audit" : "transcript"));
       else if (e.key.toLowerCase() === "d")
         setOpenDrafts((o) => (o.length ? [] : revealed.drafts.map((x) => x.id)));
@@ -628,6 +631,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           <span>
             <kbd className="text-paper">D</kbd> read the drafts
           </span>
+          <Link href="/commons" className="underline">
+            <kbd className="text-paper">C</kbd> commons: debts that cancel
+          </Link>
           {isCaseworker && (
             <span>
               <kbd className="text-paper">A</kbd> approve next item
