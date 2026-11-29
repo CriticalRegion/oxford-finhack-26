@@ -76,6 +76,15 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 - **Gate (original combination):** pieces exist (AI collections calls, eligibility tools); this combination for money crises not found.
 - **Risks:** deliberately echoes Roll Call (proven formula); households are synthetic (calls, rules, actions real); calls must be verifiable via the council/bank app so they don't look like scams.
 
+### A39. Last Orders: rescuing small businesses before they die (04:22)
+- **One sentence:** Spots a small business's cash cliff weeks ahead, builds the rescue plan, and AI negotiators call every creditor in parallel (HMRC Time to Pay, landlord rent deferral, supplier terms, a bank bridge loan) while chasing the money the business is owed.
+- **Problem (sourced):** ~14,000 UK businesses close each year because of late payments, 38 a day ([OSBC](https://www.smallbusinesscommissioner.gov.uk/?p=2328)); HMRC prefers recovering tax over a sensible period to forcing insolvency ([PKF](https://www.pkf-l.com/?p=24623)); owners feel intimidated and delay until it's urgent ([Caithness Business](https://caithness-business.co.uk/article/31288)).
+- **Creditor side:** HMRC, landlords and suppliers get a clear, verified case they can accept quickly because it recovers more than a collapse would.
+- **Devin:** builds each accounting system and lender integration.
+- **UI:** a high street at night; shopfronts flicker as cash runs out; negotiation calls go out as beams; each agreement relights a shop; counters for jobs saved and debts rescheduled.
+- **Live moment:** a café's payroll fails in 9 days; phones in the room ring as HMRC, landlord and supplier; judges hear the AI negotiate with all three at once; the café relights.
+- **Gate (original combination):** done by hand today by insolvency firms and accountants; no AI system negotiating with all creditors in parallel found.
+
 ### A36. Recourse: money that can't be stolen from you (04:04)
 - **One sentence:** A new kind of bank transfer: instant for honest people, but recoverable for fraud within a short window, even after the money has hopped across several accounts.
 - **How:** risky payments (new payee, unusual amount) travel as a guaranteed but locked credit the receiver can't move on until the window closes; a fraud report snaps it back along its exact path; a shared guarantee fund protects honest receivers; AI decides disputes in minutes; Devin connects each bank.
