@@ -43,3 +43,13 @@ dist/
 # reference code (blueprints, example repos): clone it here, never commit it into the project
 .hackathon/ref/
 .hackathon/fleet/
+
+# next.js / tooling
+/coverage
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+*.pem
+npm-debug.log*
