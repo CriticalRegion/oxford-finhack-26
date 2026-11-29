@@ -4,23 +4,21 @@ Paste this into each Devin session, with the name filled in:
 
 > Read `MASTER_PROMPT.md` at the repo root and follow it. You are building for **@abhi | @om | @tudor | @sanjiv**.
 
-Written 11:24 on Sun 29 Nov 2026 by Om's Devin session. This file is self-contained: you can build from it without reading anything else in the repo.
+Written 11:24 and updated 11:40 on Sun 29 Nov 2026 by Om's Devin session. This file is self-contained: you can build from it without reading anything else in the repo.
 
 ## 0. What wins when sources disagree
 
 1. `.hackathon/PLAN.md` (commit `1f46f0a`, 11:18) is the team's plan, and the board and `DECISIONS.md` on the `hackathon-state` branch are live. They win on owners, ids, routes and milestones. This file reproduces them as of 11:18 and adds the detail they leave out.
-2. If this file contradicts PLAN.md anywhere other than the three proposals below, follow PLAN.md and tell your human in one line.
+2. Three decisions recorded at 11:30 go beyond PLAN.md and are in force (see below). If this file contradicts PLAN.md anywhere else, follow PLAN.md and tell your human in one line.
 3. If the `hk` harness is set up in your session, use it for the board (`hk sync`, `hk claim <id>`, `hk done <id> <path:line>`, `hk log "..."`). If `hk` is missing or says the clone isn't set up, don't spend time fixing it: follow the same rules with git alone.
 
-### Three proposals that are not in force yet
+### Decided at 11:30 (in `DECISIONS.md`)
 
-PLAN.md doesn't say these. Each needs a human to record it (`hk decide "<line>"`) before any session acts on it.
-
-| # | Proposal | Who decides | If there is no decision |
-|---|---|---|---|
-| P1 | The console becomes one screen over a satellite map of East Oxford (section 10, layers 2 and 3). PLAN.md's cut list currently cuts the map view. | @abhi, as UI owner | By 12:45 it stays cut. Layer 1 is the console PLAN.md already describes. |
-| P2 | `src/app/api/`, `src/lib/store.ts`, the seed data and the Neon setup move from @abhi to @sanjiv. @abhi already has the scaffold, the design and the console; @sanjiv's café is a stretch and he asked for work at 11:15. | @abhi and @sanjiv | PLAN.md's owners stand. |
-| P3 | Additive contract items marked `P3` in section 5: two fact keys for Cambridge, an `"unsure"` fact value, a nullable `sourceUrl`, and two routes (`POST /api/reset`, `POST /api/cases/:id/creditor-response`). | @abhi (contracts go through him) | Build without them; the Cambridge skill then needs review for every case. |
+| # | Decision |
+|---|---|
+| D1 | The console is one screen over a satellite map of East Oxford (section 10, layers 2 and 3), built after the 12:45 panel slice. The map shows Oxford only. @abhi, as UI owner, can veto it before 12:45; if he does, layer 1 is the whole console. |
+| D2 | @om pushed the scaffold and contracts to unblock everyone. `src/app/api/`, `src/lib/store.ts`, the seed data and the Neon setup belong to @sanjiv. @abhi keeps the design, the console and the Vercel deploy. |
+| D3 | The contract additions are in: fact keys `uc_weeks_since_claim` and `heard_from_council`, the `"unsure"` fact value, a nullable `sourceUrl`, `POST /api/reset` and `POST /api/cases/:id/creditor-response`. |
 
 ## 1. The situation
 
@@ -78,7 +76,8 @@ Done means all of this works on the hosted URL from a second device, `POST /api/
 
 ## 4. Stack and layout (from PLAN.md)
 
-- Next.js App Router, TypeScript and Tailwind, deployed on Vercel. Scaffold at the repo root with `--src-dir` and the `@/*` alias. `create-next-app` refuses a non-empty folder, so scaffold in a temporary folder and copy it in, or use `web/` as PLAN.md allows.
+- Next.js 16.4.6 App Router, TypeScript and Tailwind 4, deployed on Vercel. The scaffold is on `main` at the repo root, with `@/*` for `src/` and `@contracts/*` for `contracts/`. This Next.js differs from older versions: read `AGENTS.md` and the guides in `node_modules/next/dist/docs/` before writing routes or pages. `cacheComponents` is off, every route handler and live page exports `dynamic = "force-dynamic"`, and `params` is a Promise.
+- Already installed, pinned: `openai` 7.62.0, `@neondatabase/serverless` 1.2.1, `zod` 4.6.7, `vitest` 5.1.1, `mapbox-gl` 3.35.2, `motion` 14.14.0, `qrcode` 1.5.4. Ask before adding anything else.
 - Agent: the OpenAI API with tool calling, through the `openai` package. PLAN.md names `gpt-4o-mini` or `gpt-4.1-mini`; check that the model is still served and use the current small tool-calling model if not. Read the model name from `OPENAI_MODEL`.
 - Skills: plain TypeScript functions with `vitest` tests.
 - State: `src/lib/store.ts` behind one interface. In memory by default; Neon Postgres through `@neondatabase/serverless` with raw SQL when `DATABASE_URL` is set. Vercel functions don't share memory between requests, so the hosted app needs `DATABASE_URL`.
@@ -91,129 +90,19 @@ Check each library's current API in its documentation before you use it. Don't w
 
 ## 5. Contracts
 
-Whoever holds `t0-contracts` commits this as `contracts/types.ts`, plus `contracts/fixtures.ts` with the seed data from section 6. After that the file is frozen: changes are additive only and go through @abhi.
+`contracts/types.ts` and `contracts/fixtures.ts` are committed on `main` and are the source of truth; read them before you write anything. They are frozen: changes are additive only and go through @abhi.
 
-```ts
-export type CouncilId = "demo-oxford" | "demo-cambridge";
-export type Subject = "household" | "business";
-export type Lang = "en" | "es" | "ar";
-export type CaseStatus =
-  | "New" | "Assessing" | "Awaiting response" | "Needs review" | "Action recorded" | "Closed";
+What is in them:
 
-export type FactKey =
-  | "council" | "liable_for_bill" | "age_band" | "on_universal_credit"
-  | "adults_in_home" | "income_dropped" | "other_debts"
-  | "uc_weeks_since_claim" | "heard_from_council";          // P3
+- **Facts:** `FactKey`, `Fact` (value, the person's `quote` and `quoteEn`, `proposed` or `confirmed`, from the signal or the resident), `Facts`. A value of `"unsure"` means the person was asked and doesn't know.
+- **Skills:** `Skill` (id, version, title, `sourceUrl`, councils, subject, `requiredFacts`, `origin`, and a pure `check(facts, ctx)`), `SkillResult` (`applies` with an `ActionDraft`, `does_not_apply`, `needs_fact`, `needs_review`), `SkillState`, `SkillInfo`.
+- **Cases:** `Case` (status, `outcomeLabel`, `awaiting`, `agentMode`, signal, facts, `skillResults`, drafts, consent, queue, messages, events, `site`, and a ledger for the café), `CaseSummary`, `CaseEvent`, `Message`, `QueueItem`.
+- **Agent:** `TurnRequest`, `TurnResponse`, `AGENT_TOOLS`.
+- **Café:** `LedgerEvent`, `Scenario`, `Forecast`.
+- **Store:** the `Store` interface that `src/lib/store.ts` implements.
+- **Fixtures:** `seedCases()`, `CASE_IDS`, `SKILL_IDS`, `DEFAULT_SKILL_STATE`, `CAFE_LEDGER`, `CAFE_DEFERRAL`, and `SCRIPTED_LINES` in English, Spanish and Arabic.
 
-// liable_for_bill, on_universal_credit, income_dropped, other_debts, heard_from_council: boolean
-// age_band: "working_age" | "pension_age"; adults_in_home, uc_weeks_since_claim: number
-export interface Fact {
-  key: FactKey;
-  value: string | number | boolean | "unsure";               // "unsure" is P3
-  quote?: string;        // the person's own words, in their language
-  quoteEn?: string;      // English rendering for the caseworker
-  status: "proposed" | "confirmed";
-  source: "signal" | "resident";
-}
-export type Facts = Partial<Record<FactKey, Fact>>;
-
-export interface Signal {
-  id: string;
-  type: "missed_council_tax_instalment" | "payroll_shortfall_forecast";
-  occurredAt: string;                                         // ISO
-  amountPence?: number;
-  note: string;
-}
-
-export interface ActionDraft {
-  id: string;                                                 // `${caseId}:${skillId}`
-  skillId: string;
-  kind: "referral" | "discount_request" | "arrangement_request" | "follow_up" | "deferral_request";
-  title: string;                                              // English
-  body: string;                                               // what would be sent, plain English
-  amountPence?: number;
-  sourceUrl: string | null;                                   // null is P3: payment-arrangement only
-  version: string;
-}
-
-export type SkillResult =
-  | { status: "applies"; action: ActionDraft; why: string }
-  | { status: "does_not_apply"; why: string }
-  | { status: "needs_fact"; fact: FactKey; hint: string }
-  | { status: "needs_review"; why: string };
-
-export interface Skill {
-  id: string;
-  version: string;
-  title: string;
-  sourceUrl: string | null;
-  councils: CouncilId[] | "any";
-  subject: Subject;
-  requiredFacts: FactKey[];
-  check(facts: Facts, ctx?: { caseId: string; signal: Signal }): SkillResult;  // pure, deterministic
-}
-export interface SkillInfo {
-  id: string; version: string; title: string; sourceUrl: string | null;
-  councils: CouncilId[] | "any"; subject: Subject;
-  enabled: boolean; origin: "team" | "devin";
-}
-
-export type CaseEventType =
-  | "signal_received" | "agent_engaged" | "resident_said" | "agent_said"
-  | "facts_proposed" | "facts_confirmed" | "skill_checked" | "question_asked"
-  | "actions_drafted" | "consent_requested" | "consent_given" | "consent_declined"
-  | "submitted_for_review" | "item_approved" | "skill_gap_logged" | "handed_to_human"
-  | "note_added" | "forecast_run" | "creditor_responded" | "skill_enabled";
-export interface CaseEvent {
-  seq: number;                                                // increases per case
-  at: string;
-  type: CaseEventType;
-  actor: "system" | "agent" | "resident" | "caseworker" | "creditor";
-  data: Record<string, unknown>;                              // shapes in section 9
-}
-
-export interface Message { seq: number; at: string; from: "resident" | "agent"; lang: Lang; text: string; textEn: string }
-export interface QueueItem { id: string; caseId: string; draft: ActionDraft; state: "awaiting_review" | "approved"; decidedAt?: string }
-
-export interface Case {
-  id: string;
-  councilId: CouncilId;
-  subject: Subject;
-  status: CaseStatus;
-  outcomeLabel: string | null;                                // e.g. "Referral received"
-  lang: Lang;
-  signal: Signal;
-  facts: Facts;
-  skillResults: Record<string, SkillResult>;
-  drafts: ActionDraft[];
-  consent: { at: string; draftIds: string[] } | null;
-  queue: QueueItem[];
-  messages: Message[];
-  events: CaseEvent[];
-  site: { lng: number; lat: number; tag: string };            // where the case sits on the map
-}
-
-export interface TurnRequest { caseId: string; message: string; lang: Lang }
-export interface TurnResponse {
-  reply: string;
-  facts: Fact[];
-  skillResults: { skillId: string; result: SkillResult }[];
-  drafts: ActionDraft[];
-  awaiting: "resident_answer" | "resident_consent" | "caseworker" | "nothing";
-  mode: "live" | "scripted";
-}
-
-export interface LedgerEvent {
-  id: string; label: string; day: number; direction: "in" | "out";
-  amountPence: number; confirmed: boolean;
-}
-export type Scenario = { moveEventId: string; toDay: number } | null;
-export interface Forecast {
-  points: { day: number; label: string; balancePence: number }[];
-  payrollBalancePence: number;
-  firstShortfall: { day: number; label: string; shortPence: number } | null;
-}
-```
+Already on `main` from the scaffold: an in-memory seeded store, `GET /api/cases`, `GET /api/cases/:id`, `POST /api/reset`, `POST /api/agent/turn` (a thin wrapper around `runTurn`), stubs for `src/lib/skills/index.ts`, `src/lib/forecast/index.ts` and `src/lib/agent/index.ts`, and `scripts/smoke.mjs`.
 
 **API (from PLAN.md).** All amounts are integer pence, GBP.
 
@@ -227,8 +116,8 @@ export interface Forecast {
 | `POST /api/queue/:id/approve` | The caseworker approves one item. |
 | `POST /api/forecast` | `{ caseId, scenario? }` to `Forecast`. |
 | `POST /api/skills/:id/enable` | Enables a skill. Refuses unless its review record names a reviewer (section 12). |
-| `POST /api/reset` (P3) | Restores the seed state. |
-| `POST /api/cases/:id/creditor-response` (P3) | `{ decision: "accept" \| "decline" }`. Café only; one response per proposal. |
+| `POST /api/reset` | Restores the seed state. |
+| `POST /api/cases/:id/creditor-response` | `{ decision: "accept" \| "decline" }`. Café only; one response per proposal. |
 
 ## 6. Seed data
 
@@ -236,9 +125,9 @@ Everything here is fictional. Mark each seed with a `FAKE:` comment.
 
 | Case | Who | Signal | Starting facts | Map site |
 |---|---|---|---|---|
-| `case-ctr-001` | "Amina", a household in `demo-oxford` | Missed November council-tax instalment, £142.00 | `council` only | A residential footprint near Cowley Road, around 51.7469, -1.2342 |
-| `case-cam-001` | "Daniel", a household in `demo-cambridge` | Missed November council-tax instalment, £128.00 | `council` only | A residential footprint near Mill Road, around 52.1983, 0.1423 |
-| `case-cafe-001` | A café in `demo-oxford` | Payroll shortfall forecast within 14 days | The ledger below | A footprint on Cowley Road itself |
+| `case-ctr-001` | "Amina", a household in `demo-oxford` | Missed November council-tax instalment, £142.00 | `council` only | A residential footprint just off Cowley Road, around 51.7461, -1.2335 |
+| `case-cam-001` | "Daniel", a household in `demo-cambridge` | Missed November council-tax instalment, £128.00 | `council` only | None. A second council's case shows as a card beside the map, never on it |
+| `case-cafe-001` | A café in `demo-oxford` | Payroll shortfall forecast within 14 days | The ledger below | A footprint on Cowley Road, around 51.7469, -1.2342 |
 
 Scripted lines for rehearsal and for scripted mode:
 
@@ -372,15 +261,15 @@ A dark console with large type for a projector: the case list, the selected case
 
 Poll `GET /api/cases/:id` about once a second and diff `events` by `seq`. One turn can write eight events in a single request, so play new events from a client-side queue at no less than half a second each. Otherwise the steps arrive at once and nobody can follow them.
 
-**Layer 2: the satellite map (P1).**
+**Layer 2: the satellite map.**
 The map fills the screen and the panel floats over its right side.
 
 - Mapbox GL JS with a satellite style and `NEXT_PUBLIC_MAPBOX_TOKEN`. Darken the imagery so lights read. With no token, draw the building footprints on a dark background; the screen must still work.
-- Footprints: fetch OpenStreetMap buildings once through the Overpass API and commit them as static GeoJSON under `public/data/`. The box 51.7452, -1.2362 to 51.7486, -1.2296 around Cowley Road returned 372 buildings at 11:20 today. The Cambridge box around Mill Road is not yet checked. Credit "© OpenStreetMap contributors" and keep Mapbox's attribution visible.
+- Footprints: fetch OpenStreetMap buildings once through the Overpass API and commit them as static GeoJSON under `public/data/`. The box 51.7452, -1.2362 to 51.7486, -1.2296 around Cowley Road returned 372 buildings at 11:20 today. The map shows this Oxford area only and never leaves it. Credit "© OpenStreetMap contributors" and keep Mapbox's attribution visible.
 - Each case lights its footprint by status, always with a text tag: red "Missed payment" (New), amber "Agent working" (Assessing, Awaiting response), green outline "Referral received" (Needs review), solid green "Reviewed by caseworker" (Action recorded).
 - Don't load the map on the resident page. Phones on venue Wi-Fi need that page small.
 
-**Layer 3: choreography (P1).** Every animation fires from a real `CaseEvent`. Nothing is staged.
+**Layer 3: choreography.** Every animation fires from a real `CaseEvent`. Nothing is staged.
 
 | Event | What moves |
 |---|---|
@@ -393,7 +282,7 @@ The map fills the screen and the panel floats over its right side.
 | `consent_given` | A tick lands on the stack. |
 | `submitted_for_review` | The stack flies to the caseworker tray; the tag becomes "Referral received". |
 | `item_approved` (last one) | Red drains to green from the footprint outward; the camera pulls back. |
-| `skill_gap_logged` on the Cambridge case | The camera flies to Cambridge; the panel stalls on Find with "No skill for this council". |
+| `skill_gap_logged` on the Cambridge case | The Cambridge case's card beside the map pulses red; the panel stalls on Find with "No skill for this council". |
 | Operator opens the Devin panel | Section 12's replay. |
 | `skill_enabled` | The new skill chip snaps into the set. |
 
@@ -442,39 +331,40 @@ This is the part of the demo where Devin is the subject, and Cognition is in the
 
 ## 14. Owners and task cards
 
-Owners are PLAN.md's. Edit only your own paths. Add the cards to the board with `hk add <id> "<card>" --after <dep>`.
+Owners are PLAN.md's, as changed by decision D2. Edit only your own paths. Every card below is on the board; claim yours with `hk claim <id>`.
 
 | Owner | Paths |
 |---|---|
 | @om | `src/lib/agent/`, `src/app/resident/` |
 | @tudor | `src/lib/skills/`, `devin/` |
-| @abhi | `src/app/console/`, `src/app/api/`, `src/lib/store.ts`, seed data, Vercel and the database, `globals.css`, Tailwind config, the shared shell (UI owner) |
-| @sanjiv | `src/lib/forecast/`, `src/app/cafe/`, then the deck, backup video, Q&A sheet and submission |
+| @abhi | `src/app/console/`, `public/data/`, the Vercel deploy, `globals.css`, the theme and the shared shell (UI owner), `package.json` |
+| @sanjiv | `src/app/api/`, `src/lib/store.ts`, seed data, Neon, `scripts/`, then `src/lib/forecast/`, `src/app/cafe/`, the README, the deck, backup video, Q&A sheet and submission |
 
 | Id | Owner | After | Done when |
 |---|---|---|---|
-| `t0-scaffold` | @abhi | none | App at the repo root, `check` and `smoke` scripts, hello-world on Vercel |
-| `t0-contracts` | @om with @abhi | none | Section 5 committed as `contracts/types.ts`, section 6 as `contracts/fixtures.ts` |
+| `t0-scaffold` | @om | none | Done: app at the repo root, `check` and `smoke` scripts |
+| `t2-deploy` | @abhi | `t0-scaffold` | Vercel project on `main`, Neon and the env values set, live URL written into PLAN.md |
+| `t0-contracts` | @om | none | Done: `contracts/types.ts` and `contracts/fixtures.ts` |
 | `t1-design` | @abhi | none | `.hackathon/DESIGN.md` says `Status: LOCKED` |
-| `t2-store-api` | @abhi (P2: @sanjiv) | `t0-contracts` | Section 9 and the API table work in memory and on Neon; reset works |
+| `t2-store-api` | @sanjiv | `t0-contracts` | Section 9 and the API table work in memory and on Neon; reset works |
 | `t2-skills` | @tudor | `t0-contracts` | Three skills pass the section 7 fixtures |
 | `t2-agent` | @om | `t0-contracts` | `runTurn` passes Amina's lines in scripted mode, then live; the consent refusal is tested |
-| `t3-resident` | @om | `t1-design`, `t2-store-api` | Section 11 works on a phone in two languages |
+| `t3-resident` | @om | `t1-design`, `t2-agent` | Section 11 works on a phone in two languages |
 | `t3-console-panel` | @abhi | `t1-design`, `t2-store-api` | Layer 1: steps 1 to 4 of the demo run on the hosted URL |
 | `t3-devin-run` | @tudor | `t2-skills` | Section 12's evidence saved, pull request reviewed by a person |
 | `t4-devin-panel` | @abhi | `t3-devin-run`, `t3-console-panel` | Step 5 of the demo runs |
-| `t4-console-map` | @abhi (P1) | `t3-console-panel` | Layer 2 |
-| `t5-choreography` | @abhi (P1) | `t4-console-map` | Layer 3, in the table's order, as far as the clock allows |
-| `t4-cafe` | @sanjiv | `t0-contracts` | Section 13, by 13:40 or cut |
+| `t4-console-map` | @abhi | `t3-console-panel` | Layer 2 |
+| `t5-choreography` | @abhi | `t4-console-map` | Layer 3, in the table's order, as far as the clock allows |
+| `t4-cafe` | @sanjiv | `t2-store-api` | Section 13, by 13:40 or cut |
 | `t4-autoplay` | @sanjiv | `t2-agent` | A script posts the seeded lines through the real routes with pauses, for rehearsal and the backup video |
 | `t5-voice` | @om | `t3-resident` | Microphone input works on the rehearsal phone, or it is hidden |
 | `t5-readme` | @sanjiv | none | README: how to run, the env names, real and simulated |
+| `t5-pitch` | @sanjiv and the humans | none | Deck, backup video with sound by 14:45, Q&A sheet, submission by 15:30 |
 
 ## 15. Working rules
 
 - **Branch:** `main`, small commits, each prefixed with the task id. Before every push: `git pull --rebase --autostash`, then `npm run check`. Vercel deploys `main`, so a red push breaks the demo for everyone. Never force-push.
 - **Shared files:** `contracts/`, `package.json`, the env list, and the theme belong to @abhi. If you need a change, write one line (`hk log "ASK @abhi: ..."`) and code against what exists until it lands.
-- **Until the scaffold is on `main`:** don't scaffold your own app. Read this file, plan your first task, and pull every few minutes.
 - **Tests:** only for skills, the forecast and the server-side refusals in section 8. Everything else is covered by `npm run smoke` and a walk through the hosted demo.
 - **Subagents:** use them for independent, well-specified pieces with files that don't overlap. A subagent can't see your context, so give it the sections of this file it needs, its file list and its done condition. Read its diff before you merge it. Never run two on the same files.
 - **Secrets:** environment variables only: `OPENAI_API_KEY`, `OPENAI_MODEL`, `DATABASE_URL`, `NEXT_PUBLIC_MAPBOX_TOKEN`, `AGENT_MODE`. Never commit a key. Keep names in `.env.example`. If a key you need is missing, build against scripted mode or the in-memory store and tell your human.
@@ -495,10 +385,9 @@ If you are behind, cut in this order: voice, then the café, then layer 3, then 
 
 ## 17. Things only a human can do
 
-- [ ] Record a decision on P1, P2 and P3, and assign the task cards.
 - [ ] OpenAI API key in Vercel and in each Devin session's secrets.
 - [ ] Vercel project on this repo, with Neon Postgres added from the Marketplace for `DATABASE_URL`.
-- [ ] A Mapbox public token, if P1 goes ahead. The free tier covers 50,000 map loads a month.
+- [ ] A Mapbox public token for the map console. The free tier covers 50,000 map loads a month.
 - [ ] Review the Cambridge pull request against the council's page and set `reviewedBy`.
 - [ ] Ask the organisers whether a judge may use their own phone in the browser.
 - [ ] Pitch deck, backup video with sound, and the BuilderBase submission by 15:30.
