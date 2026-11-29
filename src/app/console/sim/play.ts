@@ -13,7 +13,7 @@ export interface SimApi {
 
 const MAX_TURNS = 8;
 
-export type SimOutcome = "skipped" | "sent" | "declined" | "with_caseworker" | "open";
+export type SimOutcome = "skipped" | "sent" | "declined" | "with_caseworker" | "own_plan" | "open";
 
 export async function playCase(id: string, persona: Persona, api: SimApi): Promise<SimOutcome> {
   let c = await api.getCase(id);
@@ -31,10 +31,11 @@ export async function playCase(id: string, persona: Persona, api: SimApi): Promi
       return "sent";
     }
     if (c.awaiting === "caseworker") return "with_caseworker";
+    // The agent has nothing more to ask and nothing for the council: the conversation ended on the
+    // resident's own plan (steps they take themselves).
+    if (c.awaiting !== "resident_answer") return "own_plan";
     const asked = c.events.findLast((e) => e.type === "question_asked")?.data.fact as FactKey | undefined;
-    message = c.awaiting === "resident_answer" && asked
-      ? persona.answers[asked] ?? FALLBACK_ANSWERS[asked] ?? UNSURE
-      : UNSURE;
+    message = (asked && (persona.answers[asked] ?? FALLBACK_ANSWERS[asked])) || UNSURE;
   }
   return "open";
 }

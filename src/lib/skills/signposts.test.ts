@@ -45,10 +45,10 @@ describe("signposts", () => {
       if (r.status === "applies") expect(r.action.body).toContain("Nothing about this is sent to the council.");
     }
   });
-  it("are registered and stay off until the agent keeps self_help out of the queue", () => {
+  it("are registered and switched on, now that the agent keeps self_help out of consent and the queue", () => {
     for (const s of [debtAdvice, broadbandSocialTariff]) {
       expect(skills).toContain(s);
-      expect(skillInfo(DEFAULT_SKILL_STATE).find((i) => i.id === s.id)).toMatchObject({ enabled: false });
+      expect(skillInfo(DEFAULT_SKILL_STATE).find((i) => i.id === s.id)).toMatchObject({ enabled: true });
     }
   });
 });

@@ -145,7 +145,7 @@ describe("a council whose own rules are not a skill yet", () => {
     // The facts are captured, ready for when the council's skill is enabled.
     expect(c.facts.uc_weeks_since_claim?.value).toBe(8);
     expect(c.facts.heard_from_council?.value).toBe(false);
-    expect(Object.keys(c.skillResults).sort()).toEqual(["payment-arrangement", "pension-credit-check", "single-person-discount"]);
+    expect(Object.keys(c.skillResults).sort()).toEqual(["broadband-social-tariff", "debt-advice", "payment-arrangement", "pension-credit-check", "single-person-discount"]);
 
     const last = await play(CAM, lang);
     c = (await getStore().getCase(CAM))!;

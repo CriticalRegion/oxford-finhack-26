@@ -33,7 +33,7 @@ describe("simulation households", () => {
   it.each(SIMULATION_CASE_IDS)("%s reaches an ending", async (id) => {
     const outcome = await playCase(id, SIMULATION_PERSONAS[id], api);
     const c = (await getStore().getCase(id))!;
-    expect(["sent", "declined", "with_caseworker"]).toContain(outcome);
+    expect(["sent", "declined", "with_caseworker", "own_plan"]).toContain(outcome);
     if (outcome === "sent") {
       expect(c.status).toBe("Needs review");
       expect(c.queue.length).toBeGreaterThan(0);

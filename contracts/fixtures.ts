@@ -15,6 +15,8 @@ export const SKILL_IDS = {
   ctrCambridge: "ctr-cambridge",
   cafeDeferral: "cafe-deferral",
   pensionCreditCheck: "pension-credit-check",
+  debtAdvice: "debt-advice",
+  broadbandSocialTariff: "broadband-social-tariff",
 } as const;
 
 // FAKE: the café's ledger. Days are relative to today; there are no further receipts.
@@ -34,6 +36,9 @@ export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
   [SKILL_IDS.paymentArrangement]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.cafeDeferral]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.pensionCreditCheck]: { enabled: true, reviewedBy: "team" },
+  // Steps the resident takes themselves (kind self_help): never drafted, consented or queued.
+  [SKILL_IDS.debtAdvice]: { enabled: true, reviewedBy: "team" },
+  [SKILL_IDS.broadbandSocialTariff]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.ctrCambridge]: { enabled: false, reviewedBy: null },
 };
 

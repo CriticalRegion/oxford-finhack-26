@@ -73,8 +73,11 @@ export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary
   const waiting = sims.filter((c) => c.status === "New");
   // A resident who said "Not now" on the consent screen: drafts exist, nothing is agreed, nothing is being asked.
   const declined = sims.filter((c) => c.status === "Awaiting response" && c.awaiting === "nothing" && c.drafts.length > 0 && !c.consent).length;
-  const talking = sims.filter((c) => c.status === "Assessing" || c.status === "Awaiting response").length - declined;
-  const sent = sims.length - waiting.length - talking - declined;
+  // The conversation ended with nothing for the council, only steps the resident takes themselves.
+  const ownPlan = sims.filter((c) => c.status === "Assessing" && c.awaiting === "nothing" && c.drafts.length === 0
+    && Object.values(c.skillResults).some((r) => r.status === "applies" && r.action.kind === "self_help")).length;
+  const talking = sims.filter((c) => c.status === "Assessing" || c.status === "Awaiting response").length - declined - ownPlan;
+  const sent = sims.length - waiting.length - talking - declined - ownPlan;
 
   async function start() {
     const ac = new AbortController();
@@ -118,7 +121,7 @@ export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary
     setResetStep("idle");
   }
 
-  const counts = `${talking} with the agent, ${sent} sent for review${declined ? `, ${declined} said not now` : ""}, ${waiting.length} waiting.`;
+  const counts = `${talking} with the agent, ${sent} sent for review${declined ? `, ${declined} said not now` : ""}${ownPlan ? `, ${ownPlan} left with their own plan` : ""}, ${waiting.length} waiting.`;
   return (
     <div className="absolute flex items-center gap-3 text-xs text-muted" style={{ left: left + 16, bottom: bottom + 36 }}>
       {(running || waiting.length > 0) && (
