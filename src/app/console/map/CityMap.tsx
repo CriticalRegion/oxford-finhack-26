@@ -416,7 +416,7 @@ export function CityMap({
         raf = requestAnimationFrame(frame);
       });
     })().catch((e) => {
-      console.error("[map] falling back to the flat drawing:", e);
+      console.warn("[map] falling back to the flat drawing:", e);
       if (!dead) handlers.current.onFail();
     });
 

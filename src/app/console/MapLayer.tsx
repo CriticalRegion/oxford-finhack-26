@@ -17,7 +17,7 @@ export function MapLayer({ inset, ...props }: {
   const [flat, setFlat] = useState(false);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {flat ? <FlatMap {...props} /> : <CityMap {...props} inset={inset} onFail={() => setFlat(true)} />}
+      {flat ? <FlatMap {...props} inset={inset} /> : <CityMap {...props} inset={inset} onFail={() => setFlat(true)} />}
       <Feed cases={props.cases} left={inset?.left} />
       <Simulation cases={props.cases} left={inset?.left} bottom={inset?.bottom} />
     </div>

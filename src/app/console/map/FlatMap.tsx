@@ -52,10 +52,12 @@ export function FlatMap({
   cases,
   selectedId,
   onSelect,
+  inset = {},
 }: {
   cases: CaseSummary[];
   selectedId: string;
   onSelect: (id: string) => void;
+  inset?: { left?: number; right?: number; top?: number; bottom?: number }; // px other panels cover
 }) {
   const [buildings, setBuildings] = useState<Building[]>([]);
 
@@ -84,7 +86,13 @@ export function FlatMap({
 
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden">
-      <svg viewBox="0 132 455 195" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
+      {/* The whole Cowley Road box, fitted into the part of the screen nothing floats over. */}
+      <svg
+        viewBox="0 0 455 376"
+        preserveAspectRatio="xMidYMid meet"
+        className="absolute"
+        style={{ left: inset.left ?? 0, top: inset.top ?? 0, width: `calc(100% - ${(inset.left ?? 0) + (inset.right ?? 0)}px)`, height: `calc(100% - ${(inset.top ?? 0) + (inset.bottom ?? 0)}px)` }}
+      >
         <path d={all} fill="var(--ink-raise)" stroke="var(--hairline)" strokeWidth={0.3} />
         {lit.map(({ c, b, at }) => {
           const look = paint(c.status);
@@ -92,7 +100,7 @@ export function FlatMap({
           return (
             <g key={c.id} onClick={() => onSelect(c.id)} className="cursor-pointer">
               <path d={d(b.ring)} {...look} strokeWidth={c.id === selectedId ? 1.2 : 0.8} />
-              <g transform={`translate(${(at[0] + 7).toFixed(1)} ${(at[1] - 6).toFixed(1)})`}>
+              <g transform={`translate(${(at[0] + 7).toFixed(1)} ${(at[1] - 10).toFixed(1)}) scale(1.8)`}>
                 <rect width={Math.max(c.site!.tag.length, label.length + 2) * 2.1 + 5} height={12} fill="var(--ink)" stroke="var(--hairline)" strokeWidth={0.3} />
                 <text x={2.5} y={5} fontSize={3.8} fill="var(--paper)">{c.site!.tag}</text>
                 <circle cx={3.6} cy={8.4} r={1.1} {...look} strokeWidth={0.4} />
@@ -102,7 +110,7 @@ export function FlatMap({
           );
         })}
       </svg>
-      <p className="absolute bottom-2 left-4 text-xs text-muted">© OpenStreetMap contributors</p>
+      <p className="absolute text-xs text-muted" style={{ left: (inset.left ?? 0) + 16, bottom: (inset.bottom ?? 0) + 8 }}>© OpenStreetMap contributors</p>
     </div>
   );
 }

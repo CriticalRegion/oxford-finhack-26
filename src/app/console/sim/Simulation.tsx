@@ -8,6 +8,7 @@ import { SIMULATION_PERSONAS } from "./personas";
 import { playCase, type SimApi } from "./play";
 
 const STAGGER_MS = 5000;
+const LIVE_GAP_MS = 7000;
 
 class Stopped extends Error {}
 
@@ -31,9 +32,28 @@ function browserApi(signal: AbortSignal): SimApi {
       return (await res.json()) as T;
     }
   }
+  // If a turn comes back from the live model, the rest take turns at least LIVE_GAP_MS apart, so the
+  // background households can't use up the model's per-minute quota while a real resident is talking.
+  let live = false;
+  let lastTurn = 0;
+  let line: Promise<void> = Promise.resolve();
+  async function turn(caseId: string, message: string): Promise<TurnResponse> {
+    if (live) {
+      const mine = line.then(async () => {
+        await wait(Math.max(0, lastTurn + LIVE_GAP_MS - Date.now()), signal);
+        lastTurn = Date.now();
+      });
+      line = mine.catch(() => undefined);
+      await mine;
+    }
+    // scripted: true asks the server to keep these FAKE lines away from the live model.
+    const res = await call<TurnResponse>("/api/agent/turn", { caseId, message, lang: "en", scripted: true });
+    if (res.mode === "live") live = true;
+    return res;
+  }
   return {
     getCase: (id) => call<Case>(`/api/cases/${id}`),
-    turn: (caseId, message) => call<TurnResponse>("/api/agent/turn", { caseId, message, lang: "en" }),
+    turn,
     consent: (id, body) => call(`/api/cases/${id}/consent`, body),
     queue: (caseId) => call("/api/queue", { caseId }),
     pause: () => wait(2800 + Math.random() * 2200, signal),
