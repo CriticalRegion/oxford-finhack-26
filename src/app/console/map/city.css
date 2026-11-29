@@ -119,3 +119,30 @@
 
 /* Latest stored status changes across the street. */
 .city-feed li { animation: fact-land 240ms var(--ease) both; }
+
+/* Drafted items as small sheets beside the status. */
+.city-tag__docs { display: flex; gap: 3px; }
+.city-tag__docs:empty { display: none; }
+.city-tag__docs b {
+  position: relative;
+  width: 9px;
+  height: 12px;
+  border: 1px solid var(--muted);
+  animation: fact-land 240ms var(--ease) both;
+  transition: background-color 900ms var(--ease), border-color 900ms var(--ease);
+}
+.city-tag__docs b[data-state="agreed"] { border-color: var(--paper); }
+.city-tag__docs b[data-state="agreed"]::after {
+  /* the resident's tick */
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 1px;
+  width: 3px;
+  height: 6px;
+  border: solid var(--paper);
+  border-width: 0 1px 1px 0;
+  transform: rotate(40deg);
+}
+.city-tag__docs b[data-state="sent"] { border-color: var(--signal-green); }
+.city-tag__docs b[data-state="reviewed"] { border-color: var(--signal-green); background: var(--signal-green); }

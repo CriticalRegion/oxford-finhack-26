@@ -311,6 +311,9 @@ Why: the humans want the console to be the most striking screen in the room. Wha
 | `submitted_for_review` | Block returns to dark, edge and light turn green; one ring. |
 | Last `item_approved` | Red or amber drains to solid green over 1.8s, three green rings travel outward, then the camera pulls back to the overview. |
 | Operator selects a case | The camera flies to that building; a case off the map returns to the overview. |
+| `actions_drafted`, `consent_given`, `submitted_for_review`, `item_approved` | One small sheet per drafted item lands beside the tag's status: outline when drafted, a tick when the resident agreed, green outline when sent, solid green when reviewed. |
+| Selection, or a status change on the selected case | A 1px tether draws from the tag to the agent panel (0.9s) and ends in a 6px square in the status colour. |
+| Any status change on the street | A row lands in "Latest status changes" (top left of the map, newest first, six rows). A reset back to `Missed payment` is not listed. |
 | Panel events | As before: fact chips land, skill chips flip. The layer-3 extras in MASTER_PROMPT s10 (stack, tick, fly to tray) are now allowed, in the panel owner's hands. |
 
 - Loops are allowed only on something live: an unanswered signal (red rings) or an agent at work (amber). Nothing loops once a case is with a caseworker or reviewed.

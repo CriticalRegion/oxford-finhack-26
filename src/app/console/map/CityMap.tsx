@@ -232,6 +232,23 @@ export function CityMap({
           thread.querySelector("path")!.setAttribute("d", `M${from.toFixed(1)} ${y.toFixed(1)}H${end}`);
           thread.querySelector("rect")!.setAttribute("transform", `translate(${end - 3} ${(y - 3).toFixed(1)})`);
         };
+        // One small sheet per drafted item, stacked beside the status: drafted, agreed by the resident,
+        // sent for review, reviewed. Each state comes straight from the stored case.
+        const sheets = (L: Lit, c: CaseSummary) => {
+          const holder = L.tag.querySelector(".city-tag__docs")!;
+          const sent = new Map(c.queue.map((q) => [q.draft.id, q.state]));
+          c.drafts.forEach((d, i) => {
+            let sheet = holder.children[i] as HTMLElement | undefined;
+            if (!sheet) {
+              sheet = document.createElement("b");
+              sheet.style.animationDelay = `${i * 160}ms`;
+              holder.appendChild(sheet);
+            }
+            sheet.dataset.state = sent.get(d.id) === "approved" ? "reviewed" : sent.has(d.id) ? "sent" : c.consent?.draftIds.includes(d.id) ? "agreed" : "drafted";
+          });
+          while (holder.children.length > c.drafts.length) holder.lastElementChild!.remove();
+          holder.setAttribute("title", c.drafts.length ? `${c.drafts.length} drafted ${c.drafts.length === 1 ? "item" : "items"}` : "");
+        };
         const burst = (L: Lit) => {
           L.ring.classList.remove("is-burst");
           void L.ring.offsetWidth; // restart the one-shot ring
@@ -308,7 +325,7 @@ export function CityMap({
               tag.type = "button";
               tag.className = "city-tag";
               tag.innerHTML =
-                '<span class="city-tag__box"><span class="city-tag__title"></span><span class="city-tag__state"><i></i><span class="city-tag__status"></span></span></span><span class="city-tag__stalk"></span>';
+                '<span class="city-tag__box"><span class="city-tag__title"></span><span class="city-tag__state"><i></i><span class="city-tag__status"></span><span class="city-tag__docs"></span></span></span><span class="city-tag__stalk"></span>';
               tag.querySelector(".city-tag__title")!.textContent = c.site.tag;
               tag.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -340,6 +357,7 @@ export function CityMap({
               }
             }
             dress(L, c);
+            sheets(L, c);
           }
           if (added) (m.getSource("columns") as GeoJSONSource).setData(columns());
         };
