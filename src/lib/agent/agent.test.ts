@@ -1,0 +1,166 @@
+// Tests for the refusals the server must hold whatever the model asks for, and for scripted mode.
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Lang } from "@contracts/types";
+import { CASE_IDS, SCRIPTED_LINES } from "@contracts/fixtures";
+import { getStore } from "@/lib/store";
+import { skills } from "@/lib/skills";
+import { AgentError, defaultDeps, recordConsent, runTurn, submitToQueue, approveQueueItem } from "./index";
+import { createToolbox } from "./toolbox";
+
+const OX = CASE_IDS.oxfordHousehold;
+const CAM = CASE_IDS.cambridgeHousehold;
+
+async function play(caseId: string, lang: Lang) {
+  let last;
+  for (const message of SCRIPTED_LINES[caseId][lang]) last = await runTurn({ caseId, message, lang });
+  return last!;
+}
+async function toolbox(caseId: string) {
+  const deps = defaultDeps();
+  const c = (await deps.store.getCase(caseId))!;
+  return { c, tb: createToolbox(c, deps, await deps.store.getSkillState()) };
+}
+
+beforeEach(async () => {
+  process.env.AGENT_MODE = "scripted";
+  await getStore().reset();
+});
+
+describe("scripted turn, Oxford household", () => {
+  it.each(["en", "es", "ar"] as Lang[])("finds three routes of help from Amina's lines in %s", async (lang) => {
+    const first = await runTurn({ caseId: OX, message: SCRIPTED_LINES[OX][lang][0], lang });
+    expect(first.mode).toBe("scripted");
+    expect(first.awaiting).toBe("resident_answer");
+    const facts = Object.fromEntries(first.facts.map((f) => [f.key, f.value]));
+    expect(facts).toMatchObject({ on_universal_credit: true, income_dropped: true, adults_in_home: 1 });
+
+    const last = await play(OX, lang);
+    expect(last.awaiting).toBe("resident_consent");
+    expect(last.drafts.map((d) => d.skillId).sort()).toEqual(["ctr-oxford", "payment-arrangement", "single-person-discount"]);
+
+    const c = (await getStore().getCase(OX))!;
+    expect(c.status).toBe("Awaiting response");
+    expect(c.agentMode).toBe("scripted");
+    expect(c.messages.filter((m) => m.from === "resident").every((m) => m.textEn.length > 0)).toBe(true);
+    expect(c.events.map((e) => e.type)).toContain("consent_requested");
+    // Every resident fact carries the person's own words.
+    for (const f of Object.values(c.facts)) if (f!.source === "resident") expect(f!.quote).toBeTruthy();
+  });
+
+  it("asks only for facts a skill is waiting on, one at a time", async () => {
+    await runTurn({ caseId: OX, message: SCRIPTED_LINES[OX].en[0], lang: "en" });
+    const c = (await getStore().getCase(OX))!;
+    const asked = c.events.filter((e) => e.type === "question_asked");
+    expect(asked).toHaveLength(1);
+    expect(asked[0].data.fact).toBe("liable_for_bill");
+  });
+});
+
+describe("consent and the queue", () => {
+  it("refuses to send anything without consent", async () => {
+    await play(OX, "en");
+    await expect(submitToQueue(OX)).rejects.toMatchObject({ status: 409 });
+    const { c, tb } = await toolbox(OX);
+    expect(tb.submitForReview().ok).toBe(false);
+    expect(c.queue).toHaveLength(0);
+  });
+
+  it("writes the consented drafts once, and repeating it is safe", async () => {
+    const turn = await play(OX, "en");
+    const ids = turn.drafts.map((d) => d.id);
+    await expect(recordConsent(OX, ["not-a-draft"])).rejects.toBeInstanceOf(AgentError);
+    await recordConsent(OX, ids);
+    const first = await submitToQueue(OX);
+    const again = await submitToQueue(OX);
+    expect(first.queue).toHaveLength(3);
+    expect(again.queue).toHaveLength(3);
+    expect(again.status).toBe("Needs review");
+    expect(again.outcomeLabel).toBe("Referral received");
+    expect(again.events.filter((e) => e.type === "submitted_for_review")).toHaveLength(1);
+    expect(Object.values(again.facts).every((f) => f!.status === "confirmed")).toBe(true);
+  });
+
+  it("records the caseworker's review only when every item is approved", async () => {
+    const turn = await play(OX, "en");
+    await recordConsent(OX, turn.drafts.map((d) => d.id));
+    const queued = await submitToQueue(OX);
+    const [a, b, c3] = queued.queue.map((q) => q.id);
+    expect((await approveQueueItem(a)).status).toBe("Needs review");
+    await approveQueueItem(b);
+    const done = await approveQueueItem(c3);
+    expect(done.status).toBe("Action recorded");
+    expect(done.outcomeLabel).toBe("Referral received · reviewed by caseworker");
+  });
+
+  it("drops drafts and consent when the resident corrects a fact", async () => {
+    const turn = await play(OX, "en");
+    await recordConsent(OX, turn.drafts.map((d) => d.id));
+    const after = await runTurn({ caseId: OX, message: "Actually the bill is not in my name.", lang: "en" });
+    const c = (await getStore().getCase(OX))!;
+    expect(c.consent).toBeNull();
+    expect(after.drafts.some((d) => d.skillId === "ctr-oxford")).toBe(false);
+    await expect(submitToQueue(OX)).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe("tool refusals", () => {
+  it("rejects facts with an unknown key, a wrong type, or words the resident never said", async () => {
+    await runTurn({ caseId: OX, message: "I started Universal Credit last month.", lang: "en" });
+    const { c, tb } = await toolbox(OX);
+    const out = tb.proposeFacts([
+      { key: "council", value: "demo-cambridge", quote: "I started Universal Credit last month." },
+      { key: "favourite_colour", value: "red", quote: "I started Universal Credit last month." },
+      { key: "adults_in_home", value: "lots", quote: "I started Universal Credit last month." },
+      { key: "liable_for_bill", value: true, quote: "The bill is definitely in my name." },
+    ]);
+    expect(out.ok).toBe(true);
+    expect((out as unknown as { accepted: string[] }).accepted).toEqual([]);
+    expect((out as unknown as { rejected: unknown[] }).rejected).toHaveLength(4);
+    expect(c.facts.council?.value).toBe("demo-oxford");
+    expect(c.facts.liable_for_bill).toBeUndefined();
+  });
+
+  it("only drafts a skill that applies, and only the skill's own wording", async () => {
+    await runTurn({ caseId: OX, message: "I started Universal Credit last month.", lang: "en" });
+    const { c, tb } = await toolbox(OX);
+    expect(tb.draftAction("ctr-oxford").ok).toBe(false);          // still waiting on facts
+    expect(tb.draftAction("ctr-cambridge").ok).toBe(false);       // not enabled, wrong council
+    expect(tb.draftAction("payment-arrangement").ok).toBe(true);
+    const skill = skills.find((s) => s.id === "payment-arrangement")!;
+    const expected = skill.check(c.facts, { caseId: c.id, signal: c.signal });
+    expect(expected.status).toBe("applies");
+    expect(c.drafts).toEqual([expected.status === "applies" ? expected.action : null]);
+  });
+});
+
+describe("a council whose own rules are not a skill yet", () => {
+  it.each(["en", "es", "ar"] as Lang[])("logs the gap once, keeps helping with general skills (%s)", async (lang) => {
+    const first = await runTurn({ caseId: CAM, message: SCRIPTED_LINES[CAM][lang][0], lang });
+    expect(first.awaiting).toBe("resident_answer");
+    let c = (await getStore().getCase(CAM))!;
+    expect(c.events.filter((e) => e.type === "skill_gap_logged")).toHaveLength(1);
+    // The facts are captured, ready for when the council's skill is enabled.
+    expect(c.facts.uc_weeks_since_claim?.value).toBe(8);
+    expect(c.facts.heard_from_council?.value).toBe(false);
+    expect(Object.keys(c.skillResults).sort()).toEqual(["payment-arrangement", "single-person-discount"]);
+
+    const last = await play(CAM, lang);
+    c = (await getStore().getCase(CAM))!;
+    expect(c.events.filter((e) => e.type === "skill_gap_logged")).toHaveLength(1);
+    expect(c.facts.adults_in_home?.value).toBe(2);
+    expect(c.facts.age_band?.value).toBe("working_age");
+    expect(last.awaiting).toBe("resident_consent");
+    expect(last.drafts.map((d) => d.skillId)).toEqual(["payment-arrangement"]);
+  });
+});
+
+describe("a case no skill covers at all", () => {
+  it("logs a skill gap and hands the case to a person", async () => {
+    const turn = await runTurn({ caseId: CASE_IDS.cafe, message: "We can't make payroll next week.", lang: "en" });
+    expect(turn.awaiting).toBe("caseworker");
+    expect(turn.drafts).toHaveLength(0);
+    const c = (await getStore().getCase(CASE_IDS.cafe))!;
+    expect(c.status).toBe("Needs review");
+    expect(c.events.map((e) => e.type)).toEqual(expect.arrayContaining(["skill_gap_logged", "handed_to_human"]));
+  });
+});
