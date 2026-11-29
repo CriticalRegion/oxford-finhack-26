@@ -1,7 +1,7 @@
 // Tests for the refusals the server must hold whatever the model asks for, and for scripted mode.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Lang } from "@contracts/types";
-import { CASE_IDS, SCRIPTED_LINES } from "@contracts/fixtures";
+import { cambridgeCase, CASE_IDS, SCRIPTED_LINES } from "@contracts/fixtures";
 import { getStore } from "@/lib/store";
 import { skills } from "@/lib/skills";
 import { AgentError, defaultDeps, reassessOpenCases, recordConsent, runTurn, submitToQueue, approveQueueItem } from "./index";
@@ -24,6 +24,7 @@ async function toolbox(caseId: string) {
 beforeEach(async () => {
   process.env.AGENT_MODE = "scripted";
   await getStore().reset();
+  await getStore().saveCase(cambridgeCase());   // not seeded: Cambridge is out of the demo
 });
 
 describe("scripted turn, Oxford household", () => {

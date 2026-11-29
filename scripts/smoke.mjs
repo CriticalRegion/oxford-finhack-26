@@ -45,13 +45,13 @@ await step("POST /api/reset", async () => {
   resetOk = true;
 });
 
-await step("GET /api/cases lists the three seeded cases", async () => {
+await step("GET /api/cases lists the seeded demo cases", async () => {
   const r = await get("/api/cases");
   expect(r.ok, `status ${r.status}`);
   const { cases } = await r.json();
-  // The three demo cases come first; the simulation households (case-sim-*) follow.
+  // The demo cases come first; the simulation households (case-sim-*) follow.
   const ids = cases.map((c) => c.id).filter((id) => !id.startsWith("case-sim-")).sort().join(",");
-  expect(ids === "case-cafe-001,case-cam-001,case-ctr-001", `got ${ids}`);
+  expect(ids === "case-cafe-001,case-ctr-001", `got ${ids}`);
   expect(cases.every((c) => c.status === "New"), "every case should start New");
 });
 

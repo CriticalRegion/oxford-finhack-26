@@ -1,13 +1,15 @@
 // Known answers from MASTER_PROMPT.md s7.
 import { describe, expect, it } from "vitest";
-import { seedCases } from "@contracts/fixtures";
+import { CASE_IDS, seedCases } from "@contracts/fixtures";
 import type { Fact, FactKey, Facts, SkillContext } from "@contracts/types";
 import { ctrOxford } from "./ctr-oxford";
 import { paymentArrangement } from "./payment-arrangement";
 import { singlePersonDiscount } from "./single-person-discount";
 import { skills } from "./index";
 
-const [oxford, , cafe] = seedCases();
+const seeded = seedCases();
+const oxford = seeded.find((c) => c.id === CASE_IDS.oxfordHousehold)!;
+const cafe = seeded.find((c) => c.id === CASE_IDS.cafe)!;
 const ctx: SkillContext = { caseId: oxford.id, signal: oxford.signal };
 const facts = (f: Partial<Record<FactKey, Fact["value"]>>, quotes: Partial<Record<FactKey, string>> = {}): Facts =>
   Object.fromEntries(Object.entries(f).map(([key, value]) =>

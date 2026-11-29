@@ -1,15 +1,15 @@
-// Live mode: the OpenAI tool-calling loop. The model chooses what to record, what to ask and how to
-// say it; toolbox.ts decides what is allowed.
+// Live mode: the tool-calling loop. The model chooses what to record, what to ask and how to say it;
+// toolbox.ts decides what is allowed. Gemini is the live agent (GEMINI_API_KEY); OpenAI is a fallback
+// provider (OPENAI_API_KEY). With neither key, index.ts runs the turn in scripted mode.
+import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
 import type { Case, FactKey, Lang, Scenario } from "@contracts/types";
 import { ASKABLE_FACTS, pendingFact } from "./state";
 import { decide, type TurnOutput } from "./scripted";
 import { summarise, type ProposedFact, type ToolOutcome, type Toolbox } from "./toolbox";
 
-type Msg = OpenAI.Chat.Completions.ChatCompletionMessageParam;
-type Tool = OpenAI.Chat.Completions.ChatCompletionTool;
-
-const DEFAULT_MODEL = "gpt-5.4-mini";
+const GEMINI_MODEL = "gemini-3.8-flash";
+const OPENAI_MODEL = "gpt-5.4-mini";
 const MAX_STEPS = 6;
 const CALL_TIMEOUT_MS = 15_000;
 const TURN_BUDGET_MS = 28_000;
@@ -28,26 +28,27 @@ How you work
 - If the case state says council_rules_available is false, the council's own rules (Council Tax Reduction) are not available to you yet and that gap is already logged. Tell the resident once, plainly, that you can't check Council Tax Reduction for their council yet and that a caseworker has been told. Then carry on with the skills you do have.
 - If there is no enabled skill at all, call handoff_to_human and tell the resident a caseworker will be in touch.
 - If the resident says they are at risk of harm, in danger or in crisis, stop asking questions, call handoff_to_human, and tell them a person will contact them.
-- End every turn by calling respond. It is the only way to speak to the resident.
+- End every turn by calling respond. It is the only way to speak to the resident. You can call several tools in one step, for example propose_facts first and respond after you have seen its result.
 
 How you talk
 - Write "text" in the resident's language. Short, warm, plain sentences. No jargon, no lists, no headings.
 - Say "may help" and "the council decides". Never say that someone qualifies, is eligible or is approved.
 - Never ask for a password, a security code, bank or card details, or a payment.`;
 
-const fn = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []): Tool => ({
-  type: "function",
-  function: { name, description, parameters: { type: "object", properties, required, additionalProperties: false } },
-});
+// One tool list for both providers. Types are kept simple (strings, numbers, flat objects) because
+// Gemini accepts only a subset of JSON Schema; toolbox.ts coerces and validates every value anyway.
+interface ToolSpec { name: string; description: string; properties: Record<string, unknown>; required: string[] }
+const tool = (name: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []): ToolSpec =>
+  ({ name, description, properties, required });
 
-const TOOLS: Tool[] = [
-  fn("get_case", "Read the current state of this case: facts, skill results, drafts."),
-  fn("propose_facts",
+const TOOLS: ToolSpec[] = [
+  tool("get_case", "Read the current state of this case: facts, skill results, drafts."),
+  tool("propose_facts",
     "Record facts the resident stated. Returns which were accepted and the fresh result of every skill check. " +
-    "Values: liable_for_bill, on_universal_credit, income_dropped, other_debts, heard_from_council are true or false; " +
-    "age_band is \"working_age\" (under 66) or \"pension_age\" (68 or over), and \"unsure\" for 66 or 67; " +
-    "adults_in_home (adults aged 18 or over living there, including the resident) and uc_weeks_since_claim are whole numbers. " +
-    "Use \"unsure\" as the value when the resident says they don't know.",
+    "Write every value as a string. liable_for_bill, on_universal_credit, income_dropped, other_debts and heard_from_council are \"true\" or \"false\". " +
+    "age_band is \"working_age\" (under 66) or \"pension_age\" (68 or over), and \"unsure\" for 66 or 67. " +
+    "adults_in_home (adults aged 18 or over living there, including the resident) and uc_weeks_since_claim are whole numbers, such as \"1\" or \"8\". " +
+    "Use \"unsure\" when the resident says they don't know.",
     {
       facts: {
         type: "array",
@@ -55,33 +56,32 @@ const TOOLS: Tool[] = [
           type: "object",
           properties: {
             key: { type: "string", enum: ASKABLE_FACTS },
-            value: { type: ["boolean", "number", "string"] },
+            value: { type: "string" },
             quote: { type: "string", description: "The resident's exact words from their message, in their language." },
             quote_en: { type: "string", description: "Those words in English." },
           },
           required: ["key", "value", "quote", "quote_en"],
-          additionalProperties: false,
         },
       },
     }, ["facts"]),
-  fn("list_skills", "List the skills enabled for this council and case type, and the facts each needs."),
-  fn("check_skill", "Run one skill against the current facts.", { skill_id: { type: "string" } }, ["skill_id"]),
-  fn("run_forecast", "Business cases only: run the cash forecast, optionally with one payment moved to a later day.", {
+  tool("list_skills", "List the skills enabled for this council and case type, and the facts each needs."),
+  tool("check_skill", "Run one skill against the current facts.", { skill_id: { type: "string" } }, ["skill_id"]),
+  tool("run_forecast", "Business cases only: run the cash forecast, optionally with one payment moved to a later day.", {
     move_event_id: { type: "string" }, to_day: { type: "number" },
   }),
-  fn("draft_action", "Prepare the draft for a skill that applies. The skill writes it; you cannot change its wording.",
+  tool("draft_action", "Prepare the draft for a skill that applies. The skill writes it; you cannot change its wording.",
     { skill_id: { type: "string" } }, ["skill_id"]),
-  fn("request_consent", "Show the resident what was found and exactly what would be sent, and ask them to agree. Drafts every skill that applies."),
-  fn("submit_for_review", "Send the consented drafts to the caseworker queue. Refused unless the resident has agreed on their screen."),
-  fn("note_for_caseworker", "Add a short English note for the caseworker with context that is not a fact or an action.",
+  tool("request_consent", "Show the resident what was found and exactly what would be sent, and ask them to agree. Drafts every skill that applies."),
+  tool("submit_for_review", "Send the consented drafts to the caseworker queue. Refused unless the resident has agreed on their screen."),
+  tool("note_for_caseworker", "Add a short English note for the caseworker with context that is not a fact or an action.",
     { text: { type: "string" } }, ["text"]),
-  fn("handoff_to_human", "Stop and pass the case to a caseworker.", { reason: { type: "string" } }, ["reason"]),
-  fn("log_skill_gap", "Record a need that no skill covers, in English.", { need: { type: "string" } }, ["need"]),
-  fn("respond", "Say something to the resident and end this turn.", {
+  tool("handoff_to_human", "Stop and pass the case to a caseworker.", { reason: { type: "string" } }, ["reason"]),
+  tool("log_skill_gap", "Record a need that no skill covers, in English.", { need: { type: "string" } }, ["need"]),
+  tool("respond", "Say something to the resident and end this turn.", {
     text: { type: "string", description: "Your message, in the resident's language." },
     text_en: { type: "string", description: "The same message in English, for the caseworker." },
     resident_message_en: { type: "string", description: "The resident's latest message in English." },
-    asks_fact: { type: ["string", "null"], enum: [...ASKABLE_FACTS, null], description: "The fact your message asks for, or null." },
+    asks_fact: { type: "string", enum: [...ASKABLE_FACTS, "none"], description: "The fact your message asks for, or \"none\"." },
   }, ["text", "text_en", "resident_message_en", "asks_fact"]),
 ];
 
@@ -127,60 +127,134 @@ function dispatch(tb: Toolbox, name: string, args: Record<string, unknown>): Too
   }
 }
 
-export const liveAvailable = () => Boolean(process.env.OPENAI_API_KEY) && process.env.AGENT_MODE !== "scripted";
+// What a provider gives back each step, and what it is told about the tools that ran.
+interface ModelCall { id: string; name: string; args: Record<string, unknown> | null }
+interface CallResult { call: ModelCall; outcome: ToolOutcome }
+interface Driver { next(results: CallResult[]): Promise<{ calls: ModelCall[]; text: string | null }> }
 
-export async function liveTurn(c: Case, tb: Toolbox, lang: Lang, councilGap = false): Promise<TurnOutput> {
+function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Driver {
+  const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY });
+  const model = process.env.GEMINI_MODEL || GEMINI_MODEL;
+  const earlier = c.messages.slice(-13, -1).map((m) => `${m.from === "resident" ? "Resident" : "You"}: ${m.text}`);
+  const system_instruction = [
+    SYSTEM,
+    context(c, tb, lang, councilGap),
+    earlier.length ? `The conversation so far:\n${earlier.join("\n")}` : "This is the resident's first message.",
+  ].join("\n\n");
+  const tools = TOOLS.map((t) => ({
+    type: "function" as const,
+    name: t.name,
+    description: t.description,
+    parameters: { type: "object", properties: t.properties, required: t.required },
+  }));
+  // Stateless: the whole turn travels in `input`, and nothing about the resident is stored by the API.
+  const history: unknown[] = [
+    { type: "user_input", content: [{ type: "text", text: c.messages.at(-1)?.text ?? "" }] },
+  ];
+  return {
+    async next(results) {
+      for (const { call, outcome } of results) {
+        history.push({
+          type: "function_result", name: call.name, call_id: call.id,
+          result: [{ type: "text", text: JSON.stringify(outcome) }],
+        });
+      }
+      const interaction = await client.interactions.create(
+        {
+          model, store: false, system_instruction, tools,
+          input: history as never,
+          generation_config: { tool_choice: "any" },
+        },
+        { timeout: CALL_TIMEOUT_MS },
+      );
+      const steps = (interaction.steps ?? []) as unknown as Array<Record<string, unknown>>;
+      history.push(...steps);
+      const calls = steps.filter((s) => s.type === "function_call").map((s): ModelCall => ({
+        id: String(s.id ?? ""),
+        name: String(s.name ?? ""),
+        args: s.arguments && typeof s.arguments === "object" ? (s.arguments as Record<string, unknown>) : null,
+      }));
+      return { calls, text: interaction.output_text?.trim() || null };
+    },
+  };
+}
+
+function openaiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Driver {
   const client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
     baseURL: process.env.OPENAI_BASE_URL || undefined,
     maxRetries: 0,
     timeout: CALL_TIMEOUT_MS,
   });
-  const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
-  const started = Date.now();
-
+  const model = process.env.OPENAI_MODEL || OPENAI_MODEL;
+  type Msg = OpenAI.Chat.Completions.ChatCompletionMessageParam;
+  const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = TOOLS.map((t) => ({
+    type: "function",
+    function: { name: t.name, description: t.description, parameters: { type: "object", properties: t.properties, required: t.required } },
+  }));
   // The resident's new message is already the last entry in c.messages.
   const messages: Msg[] = [
     { role: "system", content: SYSTEM },
     { role: "system", content: context(c, tb, lang, councilGap) },
     ...c.messages.slice(-12).map((m): Msg => ({ role: m.from === "resident" ? "user" : "assistant", content: m.text })),
   ];
+  return {
+    async next(results) {
+      for (const { call, outcome } of results) {
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(outcome) });
+      }
+      const res = await client.chat.completions.create({ model, messages, tools, tool_choice: "required" });
+      const m = res.choices[0]?.message;
+      if (!m) throw new Error("the model returned no message");
+      messages.push(m);
+      const calls = (m.tool_calls ?? []).map((call): ModelCall => {
+        if (call.type !== "function") return { id: call.id, name: "", args: null };
+        let args: Record<string, unknown> | null = null;
+        try { args = JSON.parse(call.function.arguments || "{}") as Record<string, unknown>; } catch { /* reported below */ }
+        return { id: call.id, name: call.function.name, args };
+      });
+      return { calls, text: m.content?.trim() || null };
+    },
+  };
+}
+
+export type Provider = "gemini" | "openai";
+export function liveProvider(): Provider | null {
+  if (process.env.AGENT_MODE === "scripted") return null;
+  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY) return "gemini";
+  if (process.env.OPENAI_API_KEY) return "openai";
+  return null;
+}
+export const liveAvailable = () => liveProvider() !== null;
+
+export async function liveTurn(c: Case, tb: Toolbox, lang: Lang, councilGap = false): Promise<TurnOutput> {
+  const driver = liveProvider() === "openai" ? openaiDriver(c, tb, lang, councilGap) : geminiDriver(c, tb, lang, councilGap);
+  const started = Date.now();
+  let results: CallResult[] = [];
 
   for (let step = 0; step < MAX_STEPS; step++) {
     if (Date.now() - started > TURN_BUDGET_MS) throw new Error("live turn ran out of time");
-    const res = await client.chat.completions.create({ model, messages, tools: TOOLS, tool_choice: "required" });
-    const m = res.choices[0]?.message;
-    if (!m) throw new Error("the model returned no message");
-    messages.push(m);
-    const calls = m.tool_calls ?? [];
+    const { calls, text } = await driver.next(results);
     if (calls.length === 0) {
-      if (m.content?.trim()) return { reply: m.content.trim(), replyEn: m.content.trim(), askFact: null, residentEn: null };
+      if (text) return { reply: text, replyEn: text, askFact: null, residentEn: null };
       throw new Error("the model returned neither a tool call nor text");
     }
+    results = [];
     let final: Record<string, unknown> | null = null;
     for (const call of calls) {
       let outcome: ToolOutcome;
-      if (call.type !== "function") {
-        outcome = { ok: false, error: "Unsupported tool type." };
-      } else {
-        let args: Record<string, unknown> = {};
-        try {
-          args = JSON.parse(call.function.arguments || "{}") as Record<string, unknown>;
-          if (call.function.name === "respond") { final = args; outcome = { ok: true }; }
-          else outcome = dispatch(tb, call.function.name, args);
-        } catch {
-          outcome = { ok: false, error: "Arguments were not valid JSON." };
-        }
-      }
-      messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(outcome) });
+      if (!call.args) outcome = { ok: false, error: "Arguments were missing or not valid JSON." };
+      else if (call.name === "respond") { final = call.args; outcome = { ok: true }; }
+      else outcome = dispatch(tb, call.name, call.args);
+      results.push({ call, outcome });
     }
     if (final) {
-      const text = typeof final.text === "string" ? final.text.trim() : "";
-      if (!text) continue;
+      const said = typeof final.text === "string" ? final.text.trim() : "";
+      if (!said) continue;
       const asks = ASKABLE_FACTS.includes(final.asks_fact as FactKey) ? (final.asks_fact as FactKey) : null;
       return {
-        reply: text,
-        replyEn: typeof final.text_en === "string" && final.text_en.trim() ? final.text_en.trim() : text,
+        reply: said,
+        replyEn: typeof final.text_en === "string" && final.text_en.trim() ? final.text_en.trim() : said,
         askFact: asks,
         residentEn: typeof final.resident_message_en === "string" && final.resident_message_en.trim()
           ? final.resident_message_en.trim() : null,

@@ -26,7 +26,7 @@ export const CAFE_LEDGER: LedgerEvent[] = [
 // Rent moved to day 12: 400.00 at payroll, -1,200.00 on day 12.
 export const CAFE_DEFERRAL = { moveEventId: "rent", toDay: 12 } as const;
 
-// Skills ship enabled, except the Devin-written Cambridge skill, which a reviewer enables on stage.
+// Skills ship enabled, except the Devin-written Cambridge skill. It is off the demo path and stays disabled.
 export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
   [SKILL_IDS.ctrOxford]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.singlePersonDiscount]: { enabled: true, reviewedBy: "team" },
@@ -72,6 +72,23 @@ function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "si
   };
 }
 
+// FAKE: a household in a second council. Cambridge is out of the demo (decision of 12:25), so this
+// case is NOT seeded. It stays here so the second-council path (a council whose own rules are not a
+// skill yet, and a skill enabled part-way through a case) keeps its tests.
+export function cambridgeCase(): Case {
+  return baseCase({
+    id: CASE_IDS.cambridgeHousehold,
+    councilId: "demo-cambridge",
+    subject: "household",
+    persona: "Daniel",
+    signal: {
+      id: "sig-cam-001", type: "missed_council_tax_instalment", occurredAt: "2026-11-15T00:00:00.000Z",
+      amountPence: 12800, note: "November council-tax instalment missed",
+    },
+    site: null,
+  });
+}
+
 // A fresh copy every call, so a reset can never share state with a running case.
 export function seedCases(): Case[] {
   return [
@@ -86,17 +103,6 @@ export function seedCases(): Case[] {
       },
       // A residential footprint just off Cowley Road, East Oxford. The map lane snaps this to the nearest building.
       site: { lng: -1.2335, lat: 51.7461, tag: "Household case" },
-    }),
-    baseCase({
-      id: CASE_IDS.cambridgeHousehold,
-      councilId: "demo-cambridge",
-      subject: "household",
-      persona: "Daniel",
-      signal: {
-        id: "sig-cam-001", type: "missed_council_tax_instalment", occurredAt: "2026-11-15T00:00:00.000Z",
-        amountPence: 12800, note: "November council-tax instalment missed",
-      },
-      site: null, // a second council: shown as a card beside the Oxford map, never on it
     }),
     baseCase({
       id: CASE_IDS.cafe,

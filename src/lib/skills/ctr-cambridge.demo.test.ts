@@ -1,7 +1,7 @@
 // Demo step 5: the seeded Cambridge resident before and after ctr-cambridge is switched on.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Lang } from "@contracts/types";
-import { CASE_IDS, SCRIPTED_LINES } from "@contracts/fixtures";
+import { cambridgeCase, CASE_IDS, SCRIPTED_LINES } from "@contracts/fixtures";
 import { reassessOpenCases, runTurn } from "@/lib/agent";
 import { getStore } from "@/lib/store";
 
@@ -13,6 +13,7 @@ const enable = () => getStore().setSkillState("ctr-cambridge", { enabled: true, 
 beforeEach(async () => {
   process.env.AGENT_MODE = "scripted";
   await getStore().reset();
+  await getStore().saveCase(cambridgeCase());   // not seeded: Cambridge is out of the demo
 });
 
 describe("ctr-cambridge on the seeded Cambridge case", () => {

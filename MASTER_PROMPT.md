@@ -4,7 +4,7 @@ Paste this into each Devin session, with the name filled in:
 
 > Read `MASTER_PROMPT.md` at the repo root and follow it. You are building for **@abhi | @om | @tudor | @sanjiv**.
 
-Written 11:24 and updated 11:40 on Sun 29 Nov 2026 by Om's Devin session. This file is self-contained: you can build from it without reading anything else in the repo.
+Written 11:24 and updated 12:50 on Sun 29 Nov 2026 by Om's Devin session. This file is self-contained: you can build from it without reading anything else in the repo.
 
 ## 0. What wins when sources disagree
 
@@ -19,6 +19,9 @@ Written 11:24 and updated 11:40 on Sun 29 Nov 2026 by Om's Devin session. This f
 | D1 | The console is one screen over a satellite map of East Oxford (section 10, layers 2 and 3), built after the 12:45 panel slice. The map shows Oxford only. @abhi, as UI owner, can veto it before 12:45; if he does, layer 1 is the whole console. |
 | D2 | @om pushed the scaffold and contracts to unblock everyone. `src/app/api/`, `src/lib/store.ts`, the seed data and the Neon setup belong to @sanjiv. @abhi keeps the design, the console and the Vercel deploy. |
 | D3 | The contract additions are in: fact keys `uc_weeks_since_claim` and `heard_from_council`, the `"unsure"` fact value, a nullable `sourceUrl`, `POST /api/reset` and `POST /api/cases/:id/creditor-response`. |
+| D4 (12:25) | The live agent is Gemini (`gemini-3.8-flash` through `@google/genai`, stateless Interactions API), with `GEMINI_API_KEY`. OpenAI remains a fallback provider. Wherever this file says OpenAI, read Gemini. |
+| D5 (12:25) | Cambridge is out of the demo. The Cambridge case is no longer seeded, demo step 5 and the Devin panel are off the demo path, and nobody needs to review the Cambridge skill. The skill and its evidence stay in the repo, disabled. Sections 3 (step 5), 12 and the Cambridge parts of 6 and 10 no longer apply. |
+| D6 (12:25) | The resident page (`src/app/resident/`) is @om's and has had a design upgrade: layout, components and motion on that page only; palette, type and tokens unchanged. |
 
 ## 1. The situation
 
