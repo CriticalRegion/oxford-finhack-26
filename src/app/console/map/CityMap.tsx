@@ -8,7 +8,8 @@ import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { CaseStatus, CaseSummary } from "@contracts/types";
 import { STATUS_LABEL } from "@/components/StatusTag";
-import { BOUNDS, grid, loadBuildings, snap, square, type Building, type LngLat } from "./buildings";
+import { BOUNDS, loadBuildings, snap, square, type Building, type LngLat } from "./buildings";
+import { farFromAll, loadStreets, partOf } from "./streets";
 import "./city.css";
 
 type RGB = [number, number, number];
@@ -41,6 +42,9 @@ interface Lit {
   glow: RGB;   // the light's colour now (edge and column)
   column: number;
   tween: { body: [RGB, RGB]; glow: [RGB, RGB]; t0: number; ms: number } | null;
+  route: LngLat[] | null; // along the streets from this building to the council end of the map
+  drawn: number;          // 0..1 of the route on screen
+  sentAt: number;         // when the referral left, for the one pulse along the route
   tag: HTMLElement;
   ring: HTMLElement;
   markers: Marker[];
@@ -97,7 +101,7 @@ export function CityMap({
     box.addEventListener("wheel", touched, { passive: true });
 
     (async () => {
-      const [{ default: maplibregl }, buildings] = await Promise.all([import("maplibre-gl"), loadBuildings()]);
+      const [{ default: maplibregl }, buildings, streets] = await Promise.all([import("maplibre-gl"), loadBuildings(), loadStreets()]);
       if (dead) return;
       const style = getComputedStyle(box);
       const tone = (name: string) => hex(style.getPropertyValue(name));
@@ -108,12 +112,18 @@ export function CityMap({
       // Needs review keeps the design's "green outline": the body stays dark, the edge and light are green.
       const bodyOf: Record<Look, RGB> = { red: tone("--signal-red"), amber: tone("--signal-amber"), outline: mix(raise, green, 0.42), green };
       const glowOf: Record<Look, RGB> = { ...bodyOf, outline: green };
+      // The brand accent is the agent's colour: its planned way from a case to the council.
+      const accent = hex(style.getPropertyValue("--accent").trim() || "#7ab8ff");
+      const tint = (c: RGB, a: number) => `rgba(${c.map(Math.round).join(",")},${a})`;
+      // A road's width in metres, as pixels at each zoom.
+      const wide = (m: number) => expr(["interpolate", ["exponential", 2], ["zoom"], 14, m / 2.957, 20, m / 0.0462]);
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       const m = (map = new maplibregl.Map({
         container: box,
         style: {
           version: 8,
+          glyphs: "/fonts/{fontstack}/{range}.pbf",
           sources: {},
           layers: [{ id: "ground", type: "background", paint: { "background-color": css(ink) } }],
           light: { anchor: "viewport", color: "#dbe7ff", intensity: 0.34, position: [1.4, 215, 38] },
@@ -151,14 +161,53 @@ export function CityMap({
             paint: { "raster-brightness-max": 0.42, "raster-saturation": -0.5, "raster-contrast": 0.1 },
           });
         }
-        m.addSource("grid", {
-          type: "geojson",
-          data: {
-            type: "FeatureCollection",
-            features: grid().map((coordinates) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } })),
+        // The street scene: road surfaces, a centre line on the main road, and the agent's routes on top.
+        m.addSource("roads", { type: "geojson", data: streets.roads });
+        const roadWidth = expr(["match", ["get", "kind"], "main", 11, "street", 6.5, 3.2]);
+        m.addLayer({
+          id: "roads",
+          type: "line",
+          source: "roads",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": css(mix(ink, paper, TOKEN ? 0.02 : 0.085)),
+            "line-opacity": TOKEN ? 0.55 : 1,
+            "line-width": expr(["interpolate", ["exponential", 2], ["zoom"], 14, ["/", roadWidth, 2.957], 20, ["/", roadWidth, 0.0462]]),
           },
         });
-        m.addLayer({ id: "grid", type: "line", source: "grid", paint: { "line-color": css(paper), "line-opacity": TOKEN ? 0 : 0.05, "line-width": 1 } });
+        m.addLayer({
+          id: "centre-line",
+          type: "line",
+          source: "roads",
+          filter: ["==", ["get", "kind"], "main"],
+          paint: { "line-color": css(paper), "line-opacity": 0.3, "line-width": wide(0.35), "line-dasharray": [9, 9] },
+        });
+        m.addSource("routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({
+          id: "route-glow",
+          type: "line",
+          source: "routes",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": css(accent), "line-opacity": 0.16, "line-width": wide(7), "line-blur": 6 },
+        });
+        m.addLayer({
+          id: "route",
+          type: "line",
+          source: "routes",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": css(accent),
+            "line-opacity": expr(["case", ["==", ["get", "selected"], 1], 1, ["==", ["get", "live"], 1], 0.8, 0.42]),
+            "line-width": expr(["case", ["==", ["get", "selected"], 1], 5, 2.5]),
+          },
+        });
+        m.addSource("pulses", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({
+          id: "pulses",
+          type: "circle",
+          source: "pulses",
+          paint: { "circle-color": css(accent), "circle-radius": 6, "circle-stroke-color": css(paper), "circle-stroke-width": 1.5, "circle-pitch-alignment": "map" },
+        });
         m.addSource("buildings", {
           type: "geojson",
           data: {
@@ -184,7 +233,7 @@ export function CityMap({
             "fill-extrusion-color": expr([
               "to-color",
               ["feature-state", "body"],
-              ["interpolate", ["linear"], ["get", "h"], 6, rgb(mix(ink, raise, 0.9)), 20, rgb(mix(raise, paper, 0.16))],
+              ["interpolate", ["linear"], ["get", "h"], 6, rgb(mix(ink, paper, 0.15)), 20, rgb(mix(ink, paper, 0.3))],
             ]),
             "fill-extrusion-height": reduced ? expr(["get", "h"]) : 0,
             "fill-extrusion-opacity": TOKEN ? 0.88 : 1,
@@ -205,7 +254,60 @@ export function CityMap({
           },
         });
 
+        // The selected case's route again, faint and dashed over the blocks, so it reads where buildings hide the road.
+        m.addLayer({
+          id: "route-through",
+          type: "line",
+          source: "routes",
+          filter: ["==", ["get", "selected"], 1],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: { "line-color": css(accent), "line-opacity": 0.4, "line-width": 2.5, "line-dasharray": [1.5, 2.5] },
+        });
+        // Street names along the roads, and a few public places. Names come from OpenStreetMap.
+        m.addLayer({
+          id: "street-names",
+          type: "symbol",
+          source: "roads",
+          filter: ["has", "name"],
+          layout: {
+            "symbol-placement": "line",
+            "symbol-spacing": 340,
+            "text-field": ["get", "name"],
+            "text-font": ["frontline"],
+            "text-transform": "uppercase",
+            "text-letter-spacing": 0.14,
+            "text-size": expr(["match", ["get", "kind"], "main", 13, 11]),
+            "text-max-angle": 40,
+          },
+          paint: { "text-color": tint(paper, 0.72), "text-halo-color": css(ink), "text-halo-width": 1.6 },
+        });
+        m.addSource("landmarks", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "landmark-dots", type: "circle", source: "landmarks", paint: { "circle-radius": 3, "circle-color": tint(paper, 0.6) } });
+        m.addLayer({
+          id: "landmark-names",
+          type: "symbol",
+          source: "landmarks",
+          layout: { "text-field": ["get", "name"], "text-font": ["frontline"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.7], "text-max-width": 9 },
+          paint: { "text-color": tint(paper, 0.6), "text-halo-color": css(ink), "text-halo-width": 1.6 },
+        });
+        // FAKE: where the agent's routes lead. Demo Council is not a real place; this stands at the map's edge.
+        const councilTag = document.createElement("div");
+        councilTag.className = "city-council";
+        councilTag.textContent = "To Demo Council";
+        new maplibregl.Marker({ element: councilTag, anchor: "bottom" }).setLngLat(streets.council).addTo(m);
+
         const lit = new Map<string, Lit>();
+        let routesStale = true;
+        // A public place is only named when no case building is within 60 m of it.
+        const nameLandmarks = () => {
+          const cases = [...lit.values()].map((L) => L.building.at);
+          (m.getSource("landmarks") as GeoJSONSource).setData({
+            type: "FeatureCollection",
+            features: streets.landmarks
+              .filter((l) => farFromAll(l.at, cases, 60))
+              .map((l) => ({ type: "Feature" as const, properties: { name: l.name }, geometry: { type: "Point" as const, coordinates: l.at } })),
+          });
+        };
         const paint = (L: Lit) =>
           m.setFeatureState({ source: "buildings", id: L.building.id }, { lit: true, body: css(L.body), glow: css(L.glow) });
         const dress = (L: Lit, c: CaseSummary) => {
@@ -347,6 +449,7 @@ export function CityMap({
               ring.innerHTML = "<i></i><i></i><i></i>";
               L = {
                 building, columnId: lit.size + 1, look: next, body: bodyOf[next], glow: glowOf[next], column: 0, tween: null, tag, ring,
+                route: streets.route(building.at), drawn: next === "red" ? 0 : 1, sentAt: 0,
                 markers: [
                   new maplibregl.Marker({ element: ring, pitchAlignment: "map", rotationAlignment: "map" }).setLngLat(building.at).addTo(m),
                   new maplibregl.Marker({ element: tag, anchor: "bottom" }).setLngLat(building.at).addTo(m),
@@ -359,6 +462,9 @@ export function CityMap({
               const was = L.look;
               L.tween = { body: [L.body, bodyOf[next]], glow: [L.glow, glowOf[next]], t0: now, ms: reduced ? 1 : next === "green" ? 1800 : 900 };
               L.look = next;
+              if (next === "red") L.drawn = 0;           // back to an unanswered signal: no agent, no route
+              if (next === "outline") L.sentAt = now;    // the referral leaves for the council
+              routesStale = true;
               burst(L);
               if (c.id === selectedRef.current) {
                 redraw();
@@ -370,11 +476,16 @@ export function CityMap({
             dress(L, c);
             sheets(L, c);
           }
-          if (added) (m.getSource("columns") as GeoJSONSource).setData(columns());
+          if (added) {
+            (m.getSource("columns") as GeoJSONSource).setData(columns());
+            nameLandmarks();
+            routesStale = true;
+          }
         };
 
         const select = (id: string) => {
           for (const [caseId, L] of lit) L.tag.dataset.selected = String(caseId === id);
+          routesStale = true;
           redraw();
           const L = lit.get(id);
           if (L) visit(id, L, 2400);
@@ -388,6 +499,7 @@ export function CityMap({
 
         const t0 = performance.now();
         let risen = reduced;
+        let hadPulses = false;
         const frame = (now: number) => {
           raf = requestAnimationFrame(frame);
           let rise = 1;
@@ -410,6 +522,39 @@ export function CityMap({
             const target = COLUMN[L.look] * rise * (live ? 1 + 0.14 * Math.sin(now / (L.look === "red" ? 380 : 900) + L.columnId) : 1);
             L.column += (target - L.column) * (reduced ? 1 : 0.12);
             m.setFeatureState({ source: "columns", id: L.columnId }, { glow: css(L.glow), h: L.column });
+          }
+          // The agent's planned way to the council: drawn once an agent picks the case up, kept after the
+          // referral is sent, with one pulse travelling along it at that moment.
+          const pulses: LngLat[] = [];
+          for (const L of lit.values()) {
+            if (!L.route || L.look === "red") continue;
+            if (L.drawn < 1) {
+              L.drawn = reduced ? 1 : Math.min(1, L.drawn + 1 / 90);
+              routesStale = true;
+            }
+            const k = L.sentAt ? (now - L.sentAt) / 1800 : 1;
+            if (k < 1 && !reduced) pulses.push(partOf(L.route, ease(k)).at(-1)!);
+          }
+          if (routesStale) {
+            routesStale = false;
+            (m.getSource("routes") as GeoJSONSource).setData({
+              type: "FeatureCollection",
+              features: [...lit.entries()].flatMap(([caseId, L]) =>
+                L.route && L.drawn > 0 && L.look !== "red"
+                  ? [{
+                      type: "Feature" as const,
+                      properties: { live: L.look === "amber" ? 1 : 0, selected: caseId === selectedRef.current ? 1 : 0 },
+                      geometry: { type: "LineString" as const, coordinates: partOf(L.route, ease(L.drawn)) },
+                    }]
+                  : []),
+            });
+          }
+          if (pulses.length > 0 || hadPulses) {
+            hadPulses = pulses.length > 0;
+            (m.getSource("pulses") as GeoJSONSource).setData({
+              type: "FeatureCollection",
+              features: pulses.map((coordinates) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates } })),
+            });
           }
           const idle = !reduced && !flying && !m.isMoving() && now - lastUser > 8000;
           // While an agent is at work on the selected case the camera circles its building; otherwise it sways.

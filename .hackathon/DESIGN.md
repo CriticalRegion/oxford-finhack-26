@@ -329,15 +329,15 @@ Why: the humans want the console to be the most striking screen in the room. Wha
 
 **Bans, amended.** Still banned: decorative gradients, glass, emoji, sparkles, pulsing on anything not live, a second shadow, all-caps labels, and every banned word. Lifted for the map only: the status-coloured light described above.
 
+## Revision 2, map and front door (13:17, human @om; these two parts by @tudor's agent)
+
+The decision is in `.hackathon/state/DECISIONS.md` ("DESIGN REVISION 2"): keep ink/paper and the three status colours, add one brand accent (`--accent`, #7AB8FF on ink) for the agent and for calls to action. Honesty rules unchanged.
+
+**Map: a driving-visualisation scene (`src/app/console/map/`).** Dark ground, neutral grey extruded blocks, road surfaces from OpenStreetMap centre lines (main road 11 m with a dashed centre line, streets 6.5 m, lanes 3.2 m), street names in small tracked capitals along the roads (`public/data/cowley-streets.geojson`, glyphs served from `public/fonts/frontline/`).
+
+- Five public places are named, and nothing else: a health centre, a school, two places of worship, a park. Never a business. A place is only named when no case building is within 60 m of it, so no real name ever sits beside a case.
+- The accent belongs to the agent: once an agent picks a case up, its planned way along the streets to the council draws on in `--accent` (1.5 s). When the referral is sent, one dot travels the route (1.8 s) and the route stays, dimmer. The selected case's route is brighter and repeats as a faint dashed line over the blocks.
+- "To Demo Council" is a tag at the west edge of the model where Cowley Road leaves it. Demo Council is not a real place and no council building is shown.
+- Case buildings keep their status light, their tags and the wording `Household case` / `Café case`.
+
 Status: LOCKED
-
-## Revision 2 (13:17, on the order of human @om): launch-grade, terminal-dense console
-
-Why: the humans want the product to look like a funded launch, not a council form. Recorded by @abhi (UI owner); tokens are in `src/app/globals.css`.
-
-- Unchanged: ink/paper base, the three status colours (they still mean status only), Archivo and Plex Arabic, every label, source link and honesty rule (Demo Council, synthetic labels, exact outcome wording, no real business name).
-- New token `accent`: `#7AB8FF` on ink, `#1D4ED8` on paper (`--accent`, `text-accent` / `bg-accent`). It marks the agent's activity and calls to action, nothing else.
-- New face `font-mono` (IBM Plex Mono 400/500) for case ids, times, counts and small uppercase panel labels. The bans on monospace figures, dense layouts, all-caps micro-labels and motion are lifted.
-- `/console` = terminal density: a ticker strip in the header (flagged, missed payment, agent working, referral received, reviewed, median time to referral, each computed from stored cases and events), panel header bars with thin rules, table rows instead of cards for facts, skills and the tray, a status bar with keyboard hints (up/down = case, A = approve next). Column widths are unchanged (280 / fluid / 560) so the map camera framing holds.
-- Landing = product launch page (@tudor), map = driving-visualisation style (@tudor), phone = modern and animated (@om).
-- Cut line 14:15: anything not working by then goes back to how it looked before this revision.

@@ -51,13 +51,3 @@ export function square([lng, lat]: LngLat, sideM: number): LngLat[] {
   const dy = sideM / 2 / M_LAT;
   return [[lng - dx, lat - dy], [lng + dx, lat - dy], [lng + dx, lat + dy], [lng - dx, lat + dy], [lng - dx, lat - dy]];
 }
-
-// A 25 m drafting grid under the model, so the ground reads as a plane.
-export function grid(stepM = 25): LngLat[][] {
-  const [[w, s], [e, n]] = BOUNDS;
-  const pad = 0.0012;
-  const lines: LngLat[][] = [];
-  for (let x = w - pad; x <= e + pad; x += stepM / M_LNG) lines.push([[x, s - pad], [x, n + pad]]);
-  for (let y = s - pad; y <= n + pad; y += stepM / M_LAT) lines.push([[w - pad, y], [e + pad, y]]);
-  return lines;
-}

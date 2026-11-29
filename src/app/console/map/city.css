@@ -146,3 +146,15 @@
 }
 .city-tag__docs b[data-state="sent"] { border-color: var(--signal-green); }
 .city-tag__docs b[data-state="reviewed"] { border-color: var(--signal-green); background: var(--signal-green); }
+
+/* FAKE: the edge of the map the agent's routes lead to. Demo Council is not a real place. */
+.city-council {
+  padding: 3px 8px;
+  border: 1px solid var(--accent, #7ab8ff);
+  background: var(--ink);
+  color: var(--accent, #7ab8ff);
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
