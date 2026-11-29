@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import type { Lang, Message } from "@contracts/types";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import type { FactKey, Lang, Message } from "@contracts/types";
 import type { Strings } from "./strings";
-import { LABEL, SMALL } from "./ui";
+import type { Understood } from "./understood";
+import { DURATION, EASE, LABEL, RISE, SMALL, STAGGER } from "./ui";
 
 export function lastAgentMessage(messages: Message[]): Message | null {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -20,97 +22,184 @@ export function Isolated({ text }: { text: string }) {
   return <>{parts.map((part, i) => (i % 2 === 1 ? <bdi key={i}>{part}</bdi> : part))}</>;
 }
 
-interface BubbleProps {
-  mine: boolean;
-  who: string;
-  text: string;
-  lang: Lang;
-  note?: string; // e.g. "Sending" under a message the server has not stored yet
+// The message text, with the quoted words inverted (paper on ink) while their fact chip is selected.
+function Marked({ text, range }: { text: string; range: [number, number] | null }) {
+  if (!range) return <Isolated text={text} />;
+  const [from, to] = range;
+  return (
+    <>
+      <Isolated text={text.slice(0, from)} />
+      <mark className="rounded-chip bg-ink box-decoration-clone text-paper-warm">
+        <Isolated text={text.slice(from, to)} />
+      </mark>
+      <Isolated text={text.slice(to)} />
+    </>
+  );
 }
 
-// The agent speaks as plain text on the page; the resident's words sit in a hairline box at the far side.
-function Bubble({ mine, who, text, lang, note }: BubbleProps) {
-  const box = mine ? "max-w-[85%] rounded-panel border border-(--hairline) bg-paper px-4 py-3" : "max-w-[92%]";
+function Tick() {
   return (
-    <li className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-      <div className={`${box} ${note ? "text-muted" : ""}`}>
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3.5 8.5l3 3 6-6.5" />
+    </svg>
+  );
+}
+
+const CHIP = `inline-flex items-center gap-1 rounded-chip border border-ink px-2 py-2 text-start ${LABEL}`;
+
+interface ChipsProps {
+  items: Understood[];
+  activeKey: FactKey | null;
+  onToggle: (key: FactKey) => void;
+  title: string;
+}
+
+// "What I understood", hanging from the corner of the resident's own bubble by one ink line.
+// The chips land one after another. Tapping one inverts the words it came from in the bubble above.
+function Chips({ items, activeKey, onToggle, title }: ChipsProps) {
+  return (
+    <div className="flex max-w-[92%] flex-col items-end border-e border-ink pe-3 pt-2">
+      <p className={`text-muted ${LABEL}`}>{title}</p>
+      <ul className="mt-1 flex flex-wrap justify-end gap-2">
+        {items.map((item, i) => (
+          <motion.li key={item.key} {...RISE} transition={{ delay: i * STAGGER, duration: DURATION, ease: EASE }}>
+            {item.range ? (
+              <button
+                type="button"
+                aria-pressed={activeKey === item.key}
+                onClick={() => onToggle(item.key)}
+                className={`${CHIP} ${activeKey === item.key ? "bg-ink text-paper-warm" : "bg-paper-warm text-ink"}`}
+              >
+                <Tick />
+                <span>{item.label}</span>
+              </button>
+            ) : (
+              <span className={`${CHIP} bg-paper-warm text-ink`}>
+                <Tick />
+                <span>{item.label}</span>
+              </span>
+            )}
+          </motion.li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface ResidentProps {
+  text: string;
+  lang: Lang;
+  who: string;
+  note?: string; // "Sending", under words the server has not stored yet
+  chips?: ChipsProps;
+}
+
+// The resident's words: an ink-edged box at the far side, in whatever language they wrote.
+function ResidentBubble({ text, lang, who, note, chips }: ResidentProps) {
+  const selected = chips?.items.find((item) => item.key === chips.activeKey);
+  return (
+    <motion.li {...RISE} className="flex flex-col items-end">
+      <div className={`max-w-[88%] rounded-panel rounded-ee-none border border-ink bg-paper px-4 py-3 ${note ? "text-muted" : ""}`}>
         <span className="sr-only">{who}: </span>
-        {/* The original words, in whatever language they were written. */}
+        <p dir="auto" lang={lang} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <Marked text={text} range={selected?.range ?? null} />
+        </p>
+      </div>
+      {note && <p className={`mt-1 text-muted ${LABEL}`}>{note}</p>}
+      {chips && chips.items.length > 0 && <Chips {...chips} />}
+    </motion.li>
+  );
+}
+
+// The assistant speaks as plain text on the page, at the near side.
+function AssistantText({ text, lang, who }: { text: string; lang: Lang; who: string }) {
+  return (
+    <motion.li {...RISE} className="flex flex-col items-start">
+      <div className="max-w-[88%]">
+        <span className="sr-only">{who}: </span>
         <p dir="auto" lang={lang} className="whitespace-pre-wrap [overflow-wrap:anywhere]">
           <Isolated text={text} />
         </p>
       </div>
-      {note && <p className={`mt-1 text-muted ${LABEL}`}>{note}</p>}
-    </li>
+    </motion.li>
   );
 }
 
-// "Working on it" with three dots that fill one at a time. The only looped motion on the page, and only
-// while a turn is really running. Amber is the "agent working" status colour; the words carry the meaning.
+// "Working on it" with three dots that fill one at a time, only while a turn is really running.
+// Amber is the "agent working" status colour; the words carry the meaning. With reduced motion the dots stay filled.
 export function Working({ t }: { t: Strings }) {
+  const still = useReducedMotion();
   const [filled, setFilled] = useState(1);
   useEffect(() => {
+    if (still) return;
     const timer = setInterval(() => setFilled((n) => (n % 3) + 1), 450);
     return () => clearInterval(timer);
-  }, []);
+  }, [still]);
   return (
     <p role="status" className="flex items-center gap-3">
       <span>{t.working}</span>
       <span aria-hidden="true" className="flex gap-2">
         {[1, 2, 3].map((n) => (
-          <span key={n} className={`size-2 rounded-full border border-signal-amber ${n <= filled ? "bg-signal-amber" : ""}`} />
+          <span key={n} className={`size-2 rounded-full border border-signal-amber ${still || n <= filled ? "bg-signal-amber" : ""}`} />
         ))}
       </span>
     </p>
   );
 }
 
-interface ListProps {
+interface Props {
   messages: Message[];
   t: Strings;
   opening: string;
-  children?: ReactNode;
+  understood?: Map<number, Understood[]>;              // facts per message index; leave out for a plain transcript
+  pending?: { text: string; lang: Lang } | null;       // sent, but not yet in the case the server returned
+  working?: boolean;
 }
 
-// The opening agent message always comes first, so an empty case already reads as a conversation.
-export function MessageList({ messages, t, opening, children }: ListProps) {
+// The conversation. The opening assistant message always comes first, so an empty case already reads as one.
+// Messages that were there when the page loaded appear at once; new ones rise and fade in.
+export function Conversation({ messages, t, opening, understood, pending = null, working = false }: Props) {
+  const [active, setActive] = useState<{ index: number; key: FactKey } | null>(null);
+
   return (
     <ol className="flex flex-col gap-4">
       <li className="flex flex-col items-start">
-        <p className="max-w-[92%]">
+        <p className="max-w-[88%]">
           <span className="sr-only">{t.assistant}: </span>
           {opening}
         </p>
-        <p className={`mt-1 max-w-[92%] text-muted ${SMALL}`}>{t.safeLine}</p>
+        <p className={`mt-1 max-w-[88%] text-muted ${SMALL}`}>{t.safeLine}</p>
       </li>
-      {messages.map((m, i) => (
-        <Bubble
-          key={`${m.seq}-${i}`}
-          mine={m.from === "resident"}
-          who={m.from === "resident" ? t.you : t.assistant}
-          text={m.text}
-          lang={m.lang}
-        />
-      ))}
-      {children}
+
+      <AnimatePresence initial={false}>
+        {messages.map((m, i) =>
+          m.from === "resident" ? (
+            <ResidentBubble
+              key={`m-${i}`}
+              text={m.text}
+              lang={m.lang}
+              who={t.you}
+              chips={
+                understood && {
+                  items: understood.get(i) ?? [],
+                  activeKey: active?.index === i ? active.key : null,
+                  onToggle: (key) => setActive(active?.index === i && active.key === key ? null : { index: i, key }),
+                  title: t.understoodTitle,
+                }
+              }
+            />
+          ) : (
+            <AssistantText key={`m-${i}`} text={m.text} lang={m.lang} who={t.assistant} />
+          ),
+        )}
+        {/* Same key as the stored message that replaces it, so the bubble stays put instead of landing twice. */}
+        {pending && <ResidentBubble key={`m-${messages.length}`} text={pending.text} lang={pending.lang} who={t.you} note={t.sending} />}
+        {working && (
+          <motion.li key="working" {...RISE} className="flex justify-start">
+            <Working t={t} />
+          </motion.li>
+        )}
+      </AnimatePresence>
     </ol>
-  );
-}
-
-interface Props extends ListProps {
-  pending: { text: string; lang: Lang } | null; // sent, but not yet in the case the server returned
-  working: boolean;
-}
-
-export function Conversation({ messages, t, opening, pending, working }: Props) {
-  return (
-    <MessageList messages={messages} t={t} opening={opening}>
-      {pending && <Bubble mine who={t.you} text={pending.text} lang={pending.lang} note={t.sending} />}
-      {working && (
-        <li className="flex justify-start">
-          <Working t={t} />
-        </li>
-      )}
-    </MessageList>
   );
 }

@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { Case, Lang, TurnRequest, TurnResponse } from "@contracts/types";
-import { Composer } from "./Composer";
-import { ConsentScreen } from "./ConsentScreen";
+import { Composer, QuickReplies } from "./Composer";
+import { ConsentSheet } from "./ConsentSheet";
 import { Conversation } from "./Conversation";
 import { Header } from "./Header";
+import { ProgressRail } from "./ProgressRail";
 import { HandedOver, Receipt } from "./Receipt";
-import { LANGS, STRINGS, isLang, openingLine } from "./strings";
-import { HEADING, SMALL } from "./ui";
+import { LANGS, STRINGS, isLang, openingLine, quickRepliesFor, wantsNumber } from "./strings";
+import { BUTTON_PAPER, DURATION, EASE, HEADING, RISE, SMALL } from "./ui";
+import { pendingQuestion, understoodByMessage, type Understood } from "./understood";
 import { postJson, useCase } from "./useCase";
 import { useChosenLang } from "./useLang";
 
@@ -32,21 +35,37 @@ function justDeclined(c: Case): boolean {
   return false;
 }
 
-// True when consent is already recorded for every draft on screen, so only the queue write is missing.
-function consentCoversDrafts(c: Case): boolean {
-  const consent = c.consent;
-  return consent !== null && c.drafts.every((d) => consent.draftIds.includes(d.id));
+function sameIds(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
 }
 
-// The page root: the paper ground, one column, and right to left with lang="ar" for Arabic.
+// The page root: the paper ground, one column filling the phone, right to left with lang="ar" for Arabic.
+// MotionConfig drops movement for people who ask their device for reduced motion.
 function Shell({ lang, children }: { lang: Lang; children: ReactNode }) {
   return (
-    <div
-      dir={lang === "ar" ? "rtl" : "ltr"}
-      lang={lang}
-      className="flex h-dvh w-full justify-center overflow-hidden bg-paper-warm text-base text-ink"
-    >
-      <div className="flex h-full w-full max-w-[480px] flex-col">{children}</div>
+    <MotionConfig reducedMotion="user" transition={{ duration: DURATION, ease: EASE }}>
+      <div
+        dir={lang === "ar" ? "rtl" : "ltr"}
+        lang={lang}
+        className="flex h-dvh w-full justify-center overflow-hidden bg-paper-warm text-base text-ink"
+      >
+        <div className="flex h-full w-full max-w-[480px] flex-col">{children}</div>
+      </div>
+    </MotionConfig>
+  );
+}
+
+// First fetch: still, ink-tinted bars in the shape of a conversation. No shimmer.
+function Skeleton({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" className="space-y-4">
+      <p role="status" className="sr-only">
+        {label}
+      </p>
+      <div className="h-4 w-[80%] rounded-chip bg-(--hairline)" />
+      <div className="h-4 w-[64%] rounded-chip bg-(--hairline)" />
+      <div className="ms-auto h-12 w-[72%] rounded-panel bg-(--hairline)" />
+      <div className="h-4 w-[56%] rounded-chip bg-(--hairline)" />
     </div>
   );
 }
@@ -68,6 +87,16 @@ function Failure({ text, detail }: { text: string; detail: string | null }) {
   );
 }
 
+function ArrowDown() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 3v10M3.5 8.5L8 13l4.5-4.5" />
+    </svg>
+  );
+}
+
+const NO_FACTS = new Map<number, Understood[]>();
+
 export default function ResidentApp({ caseId }: { caseId: string }) {
   const { state, refresh } = useCase(caseId);
   const kase = state.status === "ready" ? state.data : null;
@@ -83,52 +112,105 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
   const [sending, setSending] = useState<{ text: string; lang: Lang; baseCount: number } | null>(null);
   const [acting, setActing] = useState(false);
   const [failure, setFailure] = useState<{ kind: "turn" | "action"; detail: string | null } | null>(null);
+  // Tick boxes the person changed on the review sheet. Everything is ticked until they say otherwise.
+  const [choice, setChoice] = useState<Record<string, boolean>>({});
+  // Whether the conversation is following its newest message, and how many messages were there when it stopped.
+  const [pinned, setPinned] = useState(true);
+  const [seenCount, setSeenCount] = useState(0);
   const scroller = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const follow = useRef({ pinned: true, conversation: false, top: 0 });
 
   const polled = kase ? screenFor(kase) : null;
-  // A reply typed on the consent screen is a correction: show it in the conversation straight away.
-  // The server then clears the drafts, so the next poll keeps the page there.
+  // A reply typed on the review sheet is a correction: drop back to the conversation straight away so the
+  // words show there. The polled case then decides whether the sheet comes back with new drafts.
   const screen = polled === "consent" && sending ? "chat" : polled;
   const chatting = screen === "chat" || screen === "handed";
+  const sheetOpen = screen === "consent";
+  const conversationShown = kase !== null && screen !== "receipt";
   const messageCount = kase?.messages.length ?? 0;
   const working = sending !== null;
   const busy = working || acting;
   const consentUrl = `/api/cases/${encodeURIComponent(caseId)}/consent`;
 
-  // Consent and receipt start at the top; the conversation follows its newest message.
-  useEffect(() => {
-    if (!chatting) scroller.current?.scrollTo({ top: 0 });
-  }, [screen, chatting]);
-  useEffect(() => {
-    const el = scroller.current;
-    if (chatting && el) el.scrollTo({ top: el.scrollHeight });
-  }, [chatting, messageCount, working]);
+  const understood = useMemo(() => (kase ? understoodByMessage(kase, t) : NO_FACTS), [kase, t]);
+  const question = kase && screen === "chat" ? pendingQuestion(kase) : null;
+  const replies = working ? [] : quickRepliesFor(t, question);
+  const isTicked = (draftId: string) => choice[draftId] ?? (kase?.consent ? kase.consent.draftIds.includes(draftId) : true);
 
-  async function sendMessage() {
-    const message = draft.trim();
+  // The conversation follows its newest message, unless the person has scrolled up to read. Then it leaves
+  // them where they are and offers a "New message" button instead.
+  const stick = useCallback(() => {
+    const box = scroller.current;
+    if (box && follow.current.conversation && follow.current.pinned) box.scrollTop = box.scrollHeight;
+  }, []);
+  useEffect(() => {
+    follow.current.conversation = conversationShown;
+    if (conversationShown) stick();
+    else scroller.current?.scrollTo({ top: 0 }); // the receipt starts at the top
+  }, [conversationShown, stick]);
+  useEffect(() => {
+    const box = scroller.current;
+    const inner = content.current;
+    if (!box || !inner) return;
+    const observer = new ResizeObserver(stick); // new messages, chips landing, the keyboard opening
+    observer.observe(box);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, [stick]);
+
+  function onScroll() {
+    const box = scroller.current;
+    if (!box || !follow.current.conversation) return;
+    const movedUp = box.scrollTop < follow.current.top - 2;
+    follow.current.top = box.scrollTop;
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 64;
+    // Only the person scrolling up lets go of the newest message. Content growing underneath never does.
+    const next = atBottom ? true : movedUp ? false : follow.current.pinned;
+    if (next === follow.current.pinned) return;
+    follow.current.pinned = next;
+    setPinned(next);
+    if (!next) setSeenCount(messageCount);
+  }
+
+  function followNewest() {
+    follow.current.pinned = true;
+    setPinned(true);
+    stick();
+  }
+
+  // One turn. `fromBox` is false for a tapped quick reply.
+  async function send(message: string, fromBox: boolean) {
     if (!message || !kase || busy) return;
     setFailure(null);
+    followNewest();
     // The words show at once as a pending bubble; the polled case replaces it when the server has them.
     setSending({ text: message, lang, baseCount: kase.messages.length });
     const turn: TurnRequest = { caseId, message, lang };
     const result = await postJson<TurnResponse>("/api/agent/turn", turn);
     await refresh();
-    // The box is cleared only once the turn is stored. If it failed, the text is still there to send again.
-    if (result.ok) setDraft("");
-    else setFailure({ kind: "turn", detail: result.error });
+    if (result.ok) {
+      // The box is cleared only once the turn is stored.
+      if (fromBox) setDraft("");
+    } else {
+      setFailure({ kind: "turn", detail: result.error });
+      // A tapped answer goes into the box, so "your text is still here" holds and it can be sent again.
+      if (!fromBox) setDraft((now) => now || message);
+    }
     setSending(null);
   }
 
-  // Send: record consent for every draft shown, then queue them. If consent was recorded on an earlier try
-  // and only the queue write failed, skip straight to the queue (POST /api/queue is safe to repeat).
+  // Send: record consent for the ticked drafts, then queue them. If that same consent was recorded on an
+  // earlier try and only the queue write failed, go straight to the queue (POST /api/queue is safe to repeat).
   // The receipt appears only once the polled case shows the items in the queue.
   async function agree() {
     if (!kase || busy) return;
+    const ids = kase.drafts.filter((d) => isTicked(d.id)).map((d) => d.id);
+    if (ids.length === 0) return;
     setFailure(null);
     setActing(true);
-    const consent = consentCoversDrafts(kase)
-      ? null
-      : await postJson<Case>(consentUrl, { draftIds: kase.drafts.map((d) => d.id) });
+    const recorded = kase.consent !== null && sameIds(kase.consent.draftIds, ids);
+    const consent = recorded ? null : await postJson<Case>(consentUrl, { draftIds: ids });
     const result = consent && !consent.ok ? consent : await postJson<Case>("/api/queue", { caseId });
     if (!result.ok) setFailure({ kind: "action", detail: result.error });
     await refresh();
@@ -150,10 +232,11 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
     <Composer
       value={draft}
       onChange={setDraft}
-      onSend={sendMessage}
+      onSend={() => send(draft.trim(), true)}
       disabled={busy}
       t={t}
       speechLang={speechLang}
+      numeric={wantsNumber(question)}
       label={label}
       sendText={sendText}
       error={failure?.kind === "turn" ? <Failure text={t.sendFailed} detail={failure.detail} /> : null}
@@ -161,66 +244,102 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
   );
 
   const opening = kase ? openingLine(t, kase.signal.type) : t.openingOther;
+  const step = polled === "receipt" ? 3 : polled === "consent" ? 2 : 1;
 
   return (
     <Shell lang={lang}>
       <Header caseId={caseId} lang={lang} onLang={chooseLang} t={t} scripted={kase?.agentMode === "scripted"} />
+      <ProgressRail step={step} t={t} />
 
-      <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6">
-        {state.status === "loading" && (
-          <p role="status" className="text-muted">
-            {t.loading}
-          </p>
-        )}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <main ref={scroller} onScroll={onScroll} inert={sheetOpen} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6">
+          <div ref={content}>
+            {state.status === "loading" && <Skeleton label={t.loading} />}
 
-        {state.status === "missing" && (
-          <div>
-            <h1 className={HEADING}>{t.notFound}</h1>
-            <p className="mt-2 text-muted">{t.notFoundHint}</p>
-          </div>
-        )}
-
-        {kase && chatting && (
-          <>
-            <Conversation
-              messages={kase.messages}
-              t={t}
-              opening={opening}
-              pending={sending && messageCount <= sending.baseCount ? sending : null}
-              working={working}
-            />
-            {polled === "handed" && <HandedOver messages={kase.messages} t={t} />}
-            {polled === "chat" && !working && justDeclined(kase) && (
-              <p role="status" className="mt-6 border-t border-(--hairline) pt-3 text-muted">
-                {t.declinedNote}
-              </p>
+            {state.status === "missing" && (
+              <div>
+                <h1 className={HEADING}>{t.notFound}</h1>
+                <p className="mt-2 text-muted">{t.notFoundHint}</p>
+              </div>
             )}
-          </>
-        )}
 
-        {kase && screen === "consent" && (
-          <ConsentScreen
-            kase={kase}
-            t={t}
-            opening={opening}
-            busy={busy}
-            notice={failure?.kind === "action" ? <Failure text={t.actionFailed} detail={failure.detail} /> : null}
-            onAgree={agree}
-            onDecline={decline}
+            {kase && conversationShown && (
+              <>
+                <Conversation
+                  messages={kase.messages}
+                  t={t}
+                  opening={opening}
+                  understood={understood}
+                  pending={sending && messageCount <= sending.baseCount ? sending : null}
+                  working={working}
+                />
+                {polled === "handed" && <HandedOver messages={kase.messages} t={t} />}
+                {polled === "chat" && !working && justDeclined(kase) && (
+                  <motion.p {...RISE} role="status" className="mt-6 border-t border-(--hairline) pt-3 text-muted">
+                    {t.declinedNote}
+                  </motion.p>
+                )}
+              </>
+            )}
+
+            {kase && screen === "receipt" && <Receipt kase={kase} t={t} opening={opening} />}
+          </div>
+        </main>
+
+        {kase && conversationShown && (
+          <footer
+            inert={sheetOpen}
+            className="relative shrink-0 border-t border-(--hairline) px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
           >
-            {/* "Reply", not "Send", so this button is never mistaken for the one that sends to the council. */}
-            {composer(t.correctLabel, t.reply)}
-          </ConsentScreen>
+            {chatting && !pinned && messageCount > seenCount && (
+              <motion.button
+                {...RISE}
+                type="button"
+                onClick={followNewest}
+                className={`absolute inset-x-0 bottom-full mx-auto mb-2 flex w-fit items-center gap-2 ${BUTTON_PAPER} ${SMALL}`}
+              >
+                <ArrowDown />
+                <span>{t.newMessage}</span>
+              </motion.button>
+            )}
+            <AnimatePresence initial={false}>
+              {replies.length > 0 && (
+                <QuickReplies key={question} replies={replies} label={t.quickLabel} disabled={busy} onPick={(text) => send(text, false)} />
+              )}
+            </AnimatePresence>
+            {composer()}
+          </footer>
         )}
 
-        {kase && screen === "receipt" && <Receipt kase={kase} t={t} opening={opening} />}
-      </main>
-
-      {kase && chatting && (
-        <footer className="shrink-0 border-t border-(--hairline) px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-          {composer()}
-        </footer>
-      )}
+        {/* The review sheet slides up over the conversation, which stays underneath and in the sheet's disclosure. */}
+        <AnimatePresence>
+          {kase && sheetOpen && (
+            <motion.div
+              key="sheet"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.32, ease: EASE }}
+              className="absolute inset-0 z-10"
+            >
+              <ConsentSheet
+                kase={kase}
+                t={t}
+                opening={opening}
+                busy={busy}
+                isTicked={isTicked}
+                onTick={(draftId, on) => setChoice((now) => ({ ...now, [draftId]: on }))}
+                notice={failure?.kind === "action" ? <Failure text={t.actionFailed} detail={failure.detail} /> : null}
+                onAgree={agree}
+                onDecline={decline}
+              >
+                {/* "Reply", not "Send", so this button is never mistaken for the one that sends to the council. */}
+                {composer(t.correctLabel, t.reply)}
+              </ConsentSheet>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </Shell>
   );
 }

@@ -35,11 +35,19 @@ interface FactWords {
   count?: string;                   // for numbers; {n} is replaced
 }
 
+// A tappable answer: what the chip says, and the words sent as the turn (words the server understands).
+export interface QuickReply { label: string; send: string }
+
 export interface Strings {
   caseRef: string;
   synthetic: string;
   scripted: string;
   language: string;
+  progress: string;
+  stepTell: string;
+  stepCheck: string;
+  stepSent: string;
+  done: string;
   loading: string;
   notFound: string;
   notFoundHint: string;
@@ -53,6 +61,16 @@ export interface Strings {
   reply: string;
   sending: string;
   working: string;
+  newMessage: string;
+  quickLabel: string;
+  quick: {
+    yes: QuickReply;
+    no: QuickReply;
+    unsure: QuickReply;
+    justMe: QuickReply;
+    two: QuickReply;
+    three: QuickReply;
+  };
   speak: string;
   stopSpeak: string;
   listening: string;
@@ -65,6 +83,10 @@ export interface Strings {
   correctHint: string;
   wouldSendTitle: string;
   inEnglishNote: string | null;
+  include: string;
+  more: string;
+  less: string;
+  noneTicked: string;
   rule: string;
   source: string;
   arrow: string;
@@ -74,8 +96,15 @@ export interface Strings {
   correctLabel: string;
   declinedNote: string;
   receiptHas: string;
-  sentPrefix: string;
-  receiptDecides: string;
+  whatWasSent: string;
+  itemWaiting: string;
+  itemReviewed: string;
+  tlSent: string;
+  tlReview: string;
+  tlReviewWaiting: string;
+  tlReviewDone: string;
+  tlDecide: string;
+  tlDecideNote: string;
   handedNote: string;
   showConversation: string;
   notSure: string;                  // {label} is replaced
@@ -90,6 +119,11 @@ const en: Strings = {
   synthetic: "Synthetic case",
   scripted: "Scripted mode",
   language: "Language",
+  progress: "Progress",
+  stepTell: "Tell us",
+  stepCheck: "Check",
+  stepSent: "Sent",
+  done: "done",
   loading: "Loading",
   notFound: "Case not found",
   notFoundHint: "Check the link you were given and try again.",
@@ -103,6 +137,16 @@ const en: Strings = {
   reply: "Reply",
   sending: "Sending",
   working: "Working on it",
+  newMessage: "New message",
+  quickLabel: "Quick answers",
+  quick: {
+    yes: { label: "Yes", send: "Yes" },
+    no: { label: "No", send: "No" },
+    unsure: { label: "I'm not sure", send: "I'm not sure" },
+    justMe: { label: "Just me", send: "Just me" },
+    two: { label: "Two", send: "Two of us" },
+    three: { label: "Three or more", send: "Three of us" },
+  },
   speak: "Speak instead",
   stopSpeak: "Stop listening",
   listening: "Listening. Check the words before you send.",
@@ -115,6 +159,10 @@ const en: Strings = {
   correctHint: "Reply to correct anything.",
   wouldSendTitle: "What would be sent",
   inEnglishNote: null,
+  include: "Include",
+  more: "More",
+  less: "Less",
+  noneTicked: "Tick at least one thing to send.",
   rule: "rule",
   source: "source",
   arrow: "↗",
@@ -124,8 +172,15 @@ const en: Strings = {
   correctLabel: "Something not right? Tell me",
   declinedNote: "Nothing was sent. You can keep talking to me here.",
   receiptHas: "Demo Council has your case.",
-  sentPrefix: "Sent:",
-  receiptDecides: "The council decides. Nobody has decided yet.",
+  whatWasSent: "What was sent",
+  itemWaiting: "Waiting for review",
+  itemReviewed: "Reviewed by a caseworker",
+  tlSent: "Sent to Demo Council",
+  tlReview: "A caseworker reviews it",
+  tlReviewWaiting: "Not reviewed yet.",
+  tlReviewDone: "A caseworker has reviewed it.",
+  tlDecide: "The council decides",
+  tlDecideNote: "Nobody has decided yet.",
   handedNote: "A caseworker will be in touch.",
   showConversation: "Show our conversation",
   notSure: "Not sure: {label}",
@@ -170,6 +225,11 @@ const es: Strings = {
   synthetic: "Caso sintético",
   scripted: "Modo guionizado",
   language: "Idioma",
+  progress: "Progreso",
+  stepTell: "Cuéntanos",
+  stepCheck: "Revisa",
+  stepSent: "Enviado",
+  done: "hecho",
   loading: "Cargando",
   notFound: "No se encontró el caso",
   notFoundHint: "Revisa el enlace que te dieron e inténtalo de nuevo.",
@@ -183,6 +243,16 @@ const es: Strings = {
   reply: "Responder",
   sending: "Enviando",
   working: "Estoy en ello",
+  newMessage: "Mensaje nuevo",
+  quickLabel: "Respuestas rápidas",
+  quick: {
+    yes: { label: "Sí", send: "Sí" },
+    no: { label: "No", send: "No" },
+    unsure: { label: "No lo sé", send: "No lo sé" },
+    justMe: { label: "Solo yo", send: "Vivo solo" },
+    two: { label: "Dos", send: "Somos dos" },
+    three: { label: "Tres o más", send: "Somos tres" },
+  },
   speak: "Hablar en vez de escribir",
   stopSpeak: "Dejar de escuchar",
   listening: "Escuchando. Revisa el texto antes de enviarlo.",
@@ -195,6 +265,10 @@ const es: Strings = {
   correctHint: "Responde para corregir cualquier cosa.",
   wouldSendTitle: "Lo que se enviaría",
   inEnglishNote: "Se muestra en inglés, tal como lo recibiría el ayuntamiento.",
+  include: "Incluir",
+  more: "Más",
+  less: "Menos",
+  noneTicked: "Marca al menos una cosa para enviar.",
   rule: "norma",
   source: "fuente",
   arrow: "↗",
@@ -204,8 +278,15 @@ const es: Strings = {
   correctLabel: "¿Algo no está bien? Dímelo",
   declinedNote: "No se ha enviado nada. Puedes seguir hablando conmigo aquí.",
   receiptHas: "Demo Council tiene tu caso.",
-  sentPrefix: "Enviado:",
-  receiptDecides: "El ayuntamiento decide. Todavía nadie ha decidido.",
+  whatWasSent: "Lo que se ha enviado",
+  itemWaiting: "Pendiente de revisión",
+  itemReviewed: "Revisado por un gestor de casos",
+  tlSent: "Enviado a Demo Council",
+  tlReview: "Un gestor de casos lo revisa",
+  tlReviewWaiting: "Todavía sin revisar.",
+  tlReviewDone: "Un gestor de casos lo ha revisado.",
+  tlDecide: "El ayuntamiento decide",
+  tlDecideNote: "Todavía nadie ha decidido.",
   handedNote: "Un gestor de casos se pondrá en contacto contigo.",
   showConversation: "Ver nuestra conversación",
   notSure: "No está claro: {label}",
@@ -259,6 +340,11 @@ const ar: Strings = {
   synthetic: "حالة غير حقيقية",
   scripted: "وضع مُعدّ مسبقًا",
   language: "اللغة",
+  progress: "التقدّم",
+  stepTell: "أخبرنا",
+  stepCheck: "راجع",
+  stepSent: "أُرسل",
+  done: "تم",
   loading: "جارٍ التحميل",
   notFound: "لم يتم العثور على الحالة",
   notFoundHint: "تحقق من الرابط الذي وصلك وحاول مرة أخرى.",
@@ -272,6 +358,16 @@ const ar: Strings = {
   reply: "رد",
   sending: "جارٍ الإرسال",
   working: "أعمل على ذلك",
+  newMessage: "رسالة جديدة",
+  quickLabel: "إجابات سريعة",
+  quick: {
+    yes: { label: "نعم", send: "نعم" },
+    no: { label: "لا", send: "لا" },
+    unsure: { label: "لا أعرف", send: "لا أعرف" },
+    justMe: { label: "أنا فقط", send: "أعيش وحدي" },
+    two: { label: "اثنان", send: "نحن اثنان" },
+    three: { label: "ثلاثة أو أكثر", send: "نحن ثلاثة" },
+  },
   speak: "التحدث بدل الكتابة",
   stopSpeak: "إيقاف الاستماع",
   listening: "أستمع. راجع النص قبل الإرسال.",
@@ -284,6 +380,10 @@ const ar: Strings = {
   correctHint: "أرسل ردًا لتصحيح أي شيء.",
   wouldSendTitle: "ما سيُرسَل",
   inEnglishNote: "معروض بالإنجليزية كما سيستلمه المجلس.",
+  include: "تضمين",
+  more: "المزيد",
+  less: "أقل",
+  noneTicked: "اختر شيئًا واحدًا على الأقل للإرسال.",
   rule: "القاعدة",
   source: "المصدر",
   arrow: "↖",
@@ -293,8 +393,15 @@ const ar: Strings = {
   correctLabel: "هل هناك شيء غير صحيح؟ أخبرني",
   declinedNote: "لم يُرسَل أي شيء. يمكنك متابعة الحديث معي هنا.",
   receiptHas: "حالتك الآن لدى Demo Council.",
-  sentPrefix: "أُرسل:",
-  receiptDecides: "القرار للمجلس. لم يقرر أحد بعد.",
+  whatWasSent: "ما تم إرساله",
+  itemWaiting: "بانتظار المراجعة",
+  itemReviewed: "راجعه أحد موظفي الحالات",
+  tlSent: "أُرسل إلى Demo Council",
+  tlReview: "يراجعه أحد موظفي الحالات",
+  tlReviewWaiting: "لم يُراجَع بعد.",
+  tlReviewDone: "راجعه أحد موظفي الحالات.",
+  tlDecide: "المجلس يقرّر",
+  tlDecideNote: "لم يقرر أحد بعد.",
   handedNote: "سيتواصل معك أحد موظفي الحالات.",
   showConversation: "عرض محادثتنا",
   notSure: "غير متأكد: {label}",
@@ -342,6 +449,28 @@ export const STRINGS: Record<Lang, Strings> = { en, es, ar };
 // The opening agent message is the empty state. The council-tax line is only true of a missed-instalment signal.
 export function openingLine(t: Strings, signalType: Signal["type"]): string {
   return signalType === "missed_council_tax_instalment" ? t.opening : t.openingOther;
+}
+
+// Tappable answers for the question the agent is waiting on. Yes / No / not sure for the yes-or-no facts,
+// household sizes for adults_in_home, and none where the person types a number.
+export function quickRepliesFor(t: Strings, fact: FactKey | null): QuickReply[] {
+  switch (fact) {
+    case "liable_for_bill":
+    case "on_universal_credit":
+    case "heard_from_council":
+    case "income_dropped":
+    case "other_debts":
+      return [t.quick.yes, t.quick.no, t.quick.unsure];
+    case "adults_in_home":
+      return [t.quick.justMe, t.quick.two, t.quick.three];
+    default:
+      return [];
+  }
+}
+
+// Questions answered with a number: the field asks the phone for its number keys.
+export function wantsNumber(fact: FactKey | null): boolean {
+  return fact === "age_band" || fact === "uc_weeks_since_claim";
 }
 
 // The order facts are listed in under "What I understood".
