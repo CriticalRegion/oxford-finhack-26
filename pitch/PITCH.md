@@ -71,7 +71,7 @@ Do not say: that Frontline predicts or scores risk (it acts on a signal the coun
 
 Team timeline (14:40 plan): build until 15:15, deploy and hosted walk by @abhi at 15:15, rehearse 15:20 to 15:45 on hosted with a reset before each run, submit by 15:50.
 
-0. Hosted URL: https://oxford-finhack-26.vercel.app (front door at `/`, duty desk at `/console?role=caseworker`, resident at `/resident/case-ctr-001`). It is deployed by hand from @abhi's machine, so check it shows the latest `main` before rehearsing.
+0. Hosted URL: https://oxford-finhack-26.vercel.app (front door at `/`, duty desk at `/console?role=caseworker`, resident at `/resident/case-ctr-001`). **[if built: a resident dashboard at `/home/case-ctr-001` (status, next instalment, messages, plan, one tap to the assistant); the console QR will point at it. Check it is deployed before showing it.]** It is deployed by hand from @abhi's machine, so check it shows the latest `main` before rehearsing.
 1. Before going on: `POST /api/reset`, then load the console once more; the database sleeps after five idle minutes and the first request is slow. Console on the projector, the resident page on the phone.
 2. Speak or type Amina's first line in the rehearsed language. Let the console's paced events play; do not talk over the single-person discount appearing.
 3. Answer the one or two questions, agree on the phone, then review the three items on the console. Console keys: up and down choose a case, A reviews the next item, W opens Council impact, M opens Messages (reminders and scam reports), clicking a tray item opens the full request.
