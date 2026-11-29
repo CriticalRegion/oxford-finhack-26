@@ -14,7 +14,9 @@ export const singlePersonDiscount: Skill = {
   check(facts, ctx) {
     const missing = firstMissing(facts, this.requiredFacts);
     if (missing)
-      return { status: "needs_fact", fact: missing, hint: missing === "adults_in_home" ? "How many adults (18 or over) live in the home now?" : "Is the council tax bill in their name?" };
+      return { status: "needs_fact", fact: missing, hint: missing === "adults_in_home"
+        ? "How many adults (18 or over) live in the home now, counting the resident? If the resident already said it, even in passing (a partner who moved out, living alone), propose that number with their words rather than asking again."
+        : "Is the council tax bill in their name?" };
     if (val(facts, "liable_for_bill") !== true)
       return { status: "needs_review", why: "It is not clear the resident is the person who pays the council tax bill, so a caseworker should check this route." };
     const adults = val(facts, "adults_in_home");
