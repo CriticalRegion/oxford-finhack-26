@@ -1,0 +1,140 @@
+// FAKE: every case, persona, amount and ledger line here is invented for the demo.
+// The council rules the skills apply are real and published; nothing else is.
+import type { Case, Lang, LedgerEvent, SkillState } from "./types";
+
+export const CASE_IDS = {
+  oxfordHousehold: "case-ctr-001",
+  cambridgeHousehold: "case-cam-001",
+  cafe: "case-cafe-001",
+} as const;
+
+export const SKILL_IDS = {
+  ctrOxford: "ctr-oxford",
+  singlePersonDiscount: "single-person-discount",
+  paymentArrangement: "payment-arrangement",
+  ctrCambridge: "ctr-cambridge",
+  cafeDeferral: "cafe-deferral",
+} as const;
+
+// FAKE: the café's ledger. Days are relative to today; there are no further receipts.
+export const CAFE_LEDGER: LedgerEvent[] = [
+  { id: "open", label: "Opening cash", day: 0, direction: "in", amountPence: 510000, confirmed: true },
+  { id: "rent", label: "Rent", day: 4, direction: "out", amountPence: 160000, confirmed: true },
+  { id: "payroll", label: "Payroll", day: 9, direction: "out", amountPence: 470000, confirmed: true },
+];
+// Expected: baseline 3,500.00 after rent, -1,200.00 at payroll.
+// Rent moved to day 12: 400.00 at payroll, -1,200.00 on day 12.
+export const CAFE_DEFERRAL = { moveEventId: "rent", toDay: 12 } as const;
+
+// Skills ship enabled, except the Devin-written Cambridge skill, which a reviewer enables on stage.
+export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
+  [SKILL_IDS.ctrOxford]: { enabled: true, reviewedBy: "team" },
+  [SKILL_IDS.singlePersonDiscount]: { enabled: true, reviewedBy: "team" },
+  [SKILL_IDS.paymentArrangement]: { enabled: true, reviewedBy: "team" },
+  [SKILL_IDS.cafeDeferral]: { enabled: true, reviewedBy: "team" },
+  [SKILL_IDS.ctrCambridge]: { enabled: false, reviewedBy: null },
+};
+
+const SEEDED_AT = "2026-11-29T09:00:00.000Z";
+
+function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "signal" | "site"> & { ledger?: LedgerEvent[] }): Case {
+  return {
+    ...c,
+    status: "New",
+    outcomeLabel: null,
+    lang: "en",
+    awaiting: "nothing",
+    agentMode: null,
+    facts: {
+      council: { key: "council", value: c.councilId, status: "confirmed", source: "signal" },
+    },
+    skillResults: {},
+    drafts: [],
+    consent: null,
+    queue: [],
+    messages: [],
+    events: [
+      {
+        seq: 1, at: SEEDED_AT, type: "signal_received", actor: "system",
+        data: { type: c.signal.type, amountPence: c.signal.amountPence ?? null },
+      },
+    ],
+  };
+}
+
+// A fresh copy every call, so a reset can never share state with a running case.
+export function seedCases(): Case[] {
+  return [
+    baseCase({
+      id: CASE_IDS.oxfordHousehold,
+      councilId: "demo-oxford",
+      subject: "household",
+      persona: "Amina",
+      signal: {
+        id: "sig-ox-001", type: "missed_council_tax_instalment", occurredAt: "2026-11-15T00:00:00.000Z",
+        amountPence: 14200, note: "November council-tax instalment missed",
+      },
+      // A residential footprint just off Cowley Road, East Oxford. The map lane snaps this to the nearest building.
+      site: { lng: -1.2335, lat: 51.7461, tag: "Household case" },
+    }),
+    baseCase({
+      id: CASE_IDS.cambridgeHousehold,
+      councilId: "demo-cambridge",
+      subject: "household",
+      persona: "Daniel",
+      signal: {
+        id: "sig-cam-001", type: "missed_council_tax_instalment", occurredAt: "2026-11-15T00:00:00.000Z",
+        amountPence: 12800, note: "November council-tax instalment missed",
+      },
+      site: null, // a second council: shown as a card beside the Oxford map, never on it
+    }),
+    baseCase({
+      id: CASE_IDS.cafe,
+      councilId: "demo-oxford",
+      subject: "business",
+      persona: "Café owner",
+      signal: {
+        id: "sig-cafe-001", type: "payroll_shortfall_forecast", occurredAt: "2026-11-29T00:00:00.000Z",
+        amountPence: 120000, note: "Forecast shows payroll short within 14 days",
+      },
+      site: { lng: -1.23419, lat: 51.74693, tag: "Café case" },
+      ledger: CAFE_LEDGER.map((e) => ({ ...e })),
+    }),
+  ];
+}
+
+// FAKE: lines the demo residents can say. Used by scripted mode, the smoke test and rehearsals.
+// Spanish and Arabic are plain translations; have a native speaker read them before the pitch.
+export const SCRIPTED_LINES: Record<string, Record<Lang, string[]>> = {
+  [CASE_IDS.oxfordHousehold]: {
+    en: [
+      "I missed it because my hours were cut and I started Universal Credit last month. My husband moved out in September.",
+      "Yes, the bill is in my name.",
+      "I'm 34.",
+    ],
+    es: [
+      "No pude pagarlo porque me redujeron las horas y empecé a recibir Universal Credit el mes pasado. Mi marido se fue de casa en septiembre.",
+      "Sí, la factura está a mi nombre.",
+      "Tengo 34 años.",
+    ],
+    ar: [
+      "لم أستطع الدفع لأن ساعات عملي خُفّضت وبدأت أحصل على Universal Credit الشهر الماضي. زوجي غادر المنزل في سبتمبر.",
+      "نعم، الفاتورة باسمي.",
+      "عمري 34 سنة.",
+    ],
+  },
+  [CASE_IDS.cambridgeHousehold]: {
+    en: [
+      "I applied for Universal Credit about eight weeks ago and I haven't heard anything from the council about my council tax.",
+      "I'm 41.",
+    ],
+    es: [
+      "Solicité Universal Credit hace unas ocho semanas y el ayuntamiento no me ha dicho nada sobre mi council tax.",
+      "Tengo 41 años.",
+    ],
+    ar: [
+      "قدّمت طلب Universal Credit قبل حوالي ثمانية أسابيع ولم يتواصل معي المجلس بخصوص ضريبة المجلس.",
+      "عمري 41 سنة.",
+    ],
+  },
+};
