@@ -341,7 +341,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                         </span>
                       )}
                     </span>
-                    <span className={`shrink-0 ${result?.status === "applies" ? "font-medium" : "text-muted"}`}>{label}</span>
+                    <span key={label} className={`fact-land shrink-0 ${result?.status === "applies" ? "font-medium" : "text-muted"}`}>
+                      {label}
+                    </span>
                   </li>
                 );
               })}

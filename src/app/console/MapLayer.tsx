@@ -31,12 +31,19 @@ const centre = (ring: Ring): [number, number] => [
 ];
 const d = (ring: Ring) => "M" + ring.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L") + "Z";
 
-function paint(status: CaseStatus): { fill: string; stroke: string } {
-  if (status === "New") return { fill: "var(--signal-red)", stroke: "var(--signal-red)" };
-  if (status === "Assessing" || status === "Awaiting response")
-    return { fill: "var(--signal-amber)", stroke: "var(--signal-amber)" };
-  if (status === "Needs review") return { fill: "none", stroke: "var(--signal-green)" };
-  return { fill: "var(--signal-green)", stroke: "var(--signal-green)" };
+function paint(status: CaseStatus) {
+  const color =
+    status === "New"
+      ? "var(--signal-red)"
+      : status === "Assessing" || status === "Awaiting response"
+        ? "var(--signal-amber)"
+        : "var(--signal-green)";
+  return {
+    fill: color,
+    stroke: color,
+    fillOpacity: status === "Needs review" ? 0 : 1,
+    style: { transition: "fill 600ms var(--ease), stroke 600ms var(--ease), fill-opacity 600ms var(--ease)" },
+  };
 }
 
 export function MapLayer({
@@ -78,15 +85,15 @@ export function MapLayer({
       <svg viewBox="0 132 455 195" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
         <path d={all} fill="var(--ink-raise)" stroke="var(--hairline)" strokeWidth={0.3} />
         {lit.map(({ c, b, at }) => {
-          const { fill, stroke } = paint(c.status);
+          const look = paint(c.status);
           const label = STATUS_LABEL[c.status];
           return (
             <g key={c.id} onClick={() => onSelect(c.id)} className="cursor-pointer">
-              <path d={d(b.ring)} fill={fill} stroke={stroke} strokeWidth={c.id === selectedId ? 1.2 : 0.8} />
+              <path d={d(b.ring)} {...look} strokeWidth={c.id === selectedId ? 1.2 : 0.8} />
               <g transform={`translate(${(at[0] + 7).toFixed(1)} ${(at[1] - 6).toFixed(1)})`}>
                 <rect width={Math.max(c.site!.tag.length, label.length + 2) * 2.1 + 5} height={12} fill="var(--ink)" stroke="var(--hairline)" strokeWidth={0.3} />
                 <text x={2.5} y={5} fontSize={3.8} fill="var(--paper)">{c.site!.tag}</text>
-                <circle cx={3.6} cy={8.4} r={1.1} fill={fill} stroke={stroke} strokeWidth={0.4} />
+                <circle cx={3.6} cy={8.4} r={1.1} {...look} strokeWidth={0.4} />
                 <text x={6.4} y={9.7} fontSize={3.6} fill="var(--muted)">{label}</text>
               </g>
             </g>

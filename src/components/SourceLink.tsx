@@ -9,7 +9,9 @@ export function SourceLink({ version, url }: { version: string; url: string | nu
             source ↗
           </a>
         </>
-      ) : null}
+      ) : (
+        ". Officer discretion, no published rule"
+      )}
     </span>
   );
 }
