@@ -118,7 +118,7 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
         Open the console
       </Link>
       {first && (
-        <Link href={`/resident/${first.id}`} className={`${CTA} border border-[color:var(--hairline)]`}>
+        <Link href={`/home/${first.id}`} className={`${CTA} border border-[color:var(--hairline)]`}>
           Try it as a resident
         </Link>
       )}
