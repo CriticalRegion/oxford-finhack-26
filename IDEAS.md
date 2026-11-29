@@ -67,6 +67,12 @@ Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A10. Twin: a living copy of the UK's financial system (02:18; banked "just in case")
+- **One sentence:** Millions of simulated households, businesses and banks; shocks (rate rise, outage, scam wave, bank run) spread through them, and Devin writes proposed policies or products as code and tests them on the whole country first.
+- **Who it's for:** regulators, banks, charities.
+- **Key flaw (Abhi):** its output IS the simulation, so its value depends on how realistic the simulated data is; it helps people only indirectly, and nobody in the room gets anything themselves.
+- **Originality:** research versions only (digital economic twins, agent-based models).
+
 ### A9. Genesis: Devin builds a working financial system for any community, live (02:15; Abhi: "pretty good")
 - **One sentence:** A community describes what it needs, and Devin and our agents build its own complete financial system (wallets, payments, lending by vouching, savings groups, group buying, fraud defence), which the community then uses.
 - **Combines:** A8 Lifeboat + A7 Commonwealth + A3 Bank Zero, built to order.
