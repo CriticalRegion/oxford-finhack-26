@@ -52,3 +52,19 @@ describe("signposts", () => {
     }
   });
 });
+
+describe("every self-help step", () => {
+  // other_debts and on_universal_credit together make both signposts apply.
+  const both = facts({ other_debts: true, on_universal_credit: true });
+  it.each([debtAdvice, broadbandSocialTariff])("$id names its provider and gives the official link in the text", (skill) => {
+    const r = skill.check(both, ctx);
+    expect(r.status).toBe("applies");
+    if (r.status !== "applies") return;
+    expect(r.action.kind).toBe("self_help");
+    expect(r.action.sourceUrl).toMatch(/^https:\/\/(www\.gov\.uk|www\.ofcom\.org\.uk)\//);
+    expect(r.action.body).toContain(r.action.sourceUrl!);
+    expect(r.action.body).toMatch(/GOV\.UK|Ofcom/);
+    expect(r.action.body).toContain("Nothing about this is sent to the council.");
+    expect(JSON.stringify(r)).not.toMatch(/eligible|approved|loan|credit card offer/i);
+  });
+});

@@ -22,7 +22,7 @@ export const broadbandSocialTariff: Skill = {
       action: draft(this, ctx, {
         kind: "self_help",
         title: "Cheaper broadband (do this yourself today)",
-        body: "Social tariffs are cheaper broadband and phone packages for people claiming Universal Credit. Check whether your current provider offers one and ask to switch; Ofcom lists every tariff. If your provider offers one, you can switch to it at any time, free of charge. The provider decides whether you qualify. Nothing about this is sent to the council.",
+        body: "Social tariffs are cheaper broadband and phone packages for people claiming Universal Credit. Check whether your current provider offers one and ask to switch. Ofcom, the communications regulator, lists every tariff at https://www.ofcom.org.uk/phones-and-broadband/saving-money/social-tariffs. If your provider offers one, you can switch to it at any time, free of charge. The provider decides whether you qualify. Nothing about this is sent to the council.",
       }),
     };
   },

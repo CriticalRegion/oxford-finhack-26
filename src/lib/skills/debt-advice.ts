@@ -22,7 +22,7 @@ export const debtAdvice: Skill = {
       action: draft(this, ctx, {
         kind: "self_help",
         title: "Free debt advice (do this yourself today)",
-        body: `You said you have other debts${quote ? ` ("${quote}")` : ""}. You can get free, confidential and independent debt advice today. GOV.UK lists National Debtline (0808 808 4000), Citizens Advice (0800 144 8848 in England) and StepChange Debt Charity (0800 138 1111). You never need to pay for debt advice. Nothing about this is sent to the council.`,
+        body: `You said you have other debts${quote ? ` ("${quote}")` : ""}. You can get free, confidential and independent debt advice today. GOV.UK lists National Debtline (0808 808 4000), Citizens Advice (0800 144 8848 in England) and StepChange Debt Charity (0800 138 1111). The full list is at https://www.gov.uk/debt-advice. You never need to pay for debt advice. Nothing about this is sent to the council.`,
       }),
     };
   },
