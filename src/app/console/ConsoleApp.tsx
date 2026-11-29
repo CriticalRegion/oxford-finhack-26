@@ -15,6 +15,7 @@ import { TrayDetail } from "./TrayDetail";
 import type { DevinRun } from "./devinRuns";
 import { MapLayer } from "./MapLayer";
 import { ImpactDialog } from "./ImpactDialog";
+import { hubCounts, MessagesDialog, pendingReports, type HubEvents } from "./MessagesDialog";
 import { applyEvent, currentStep } from "./reducer";
 import { EMPTY_REVEALED, STEPS, type RevealedState } from "./types";
 
@@ -105,6 +106,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const [now, setNow] = useState(() => new Date());
   const [qrSrc, setQrSrc] = useState<string | null>(null);
   const [tab, setTab] = useState<"transcript" | "audit">("transcript");
+  const [messagesOpen, setMessagesOpen] = useState(false);
+  const [hub, setHub] = useState<HubEvents[]>([]);
+  const [hubTick, setHubTick] = useState(0);
   const [impactOpen, setImpactOpen] = useState(false);   // Council impact is a pop-out, opened from the header or with W
   const [openDrafts, setOpenDrafts] = useState<string[]>([]);
   const [detailDraftId, setDetailDraftId] = useState<string | null>(null);   // the tray item open in the pop-out
@@ -281,6 +285,34 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
       cancelled = true;
     };
   }, [workedKey]);
+  const caseIdsKey = cases.map((c) => c.id).join(",");
+  useEffect(() => {
+    let cancelled = false;
+    async function scan() {
+      try {
+        const rows = await Promise.all(
+          (caseIdsKey ? caseIdsKey.split(",") : []).map(async (id) => {
+            const res = await fetch(`/api/cases/${id}`, { cache: "no-store" });
+            if (!res.ok) return null;
+            const full = (await res.json()) as Case;
+            return { caseId: id, events: full.events.filter((e) => e.type === "council_message" || e.type === "scam_reported") };
+          }),
+        );
+        if (!cancelled) setHub(rows.filter((r) => r !== null));
+      } catch {
+        // the next scan retries
+      }
+    }
+    scan();
+    const t = setInterval(scan, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, [caseIdsKey, hubTick]);
+  const hubTotals = hubCounts(hub);
+  const reportsWaiting = pendingReports(hub).length;
+
   const stats = Object.values(worked);
   const sum = (pick: (w: (typeof stats)[number]) => number) => stats.reduce((n, w) => n + pick(w), 0);
   const queue = cases.flatMap((c) => c.queue);
@@ -291,6 +323,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     facts: sum((w) => w.facts),
     routes: cases.reduce((n, c) => n + routesFound(c), 0),
     selfServe: cases.reduce((n, c) => n + selfHelp(c).length, 0),
+    reminders: hubTotals.reminders,
+    warningsDelivered: hubTotals.warningsDelivered,
+    scamReports: hubTotals.reports,
     arrearsWithRoutePence: cases
       .filter((c) => c.subject === "household" && (c.status === "Needs review" || c.status === "Action recorded"))
       .reduce((n, c) => n + (c.signal.amountPence ?? 0), 0),
@@ -351,6 +386,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
       else if (e.key.toLowerCase() === "c") router.push("/commons");
       else if (e.key.toLowerCase() === "t") setTab(tab === "transcript" ? "audit" : "transcript");
       else if (e.key.toLowerCase() === "w") setImpactOpen((o) => !o);
+      else if (e.key.toLowerCase() === "m") setMessagesOpen((o) => !o);
       else if (e.key.toLowerCase() === "d")
         setOpenDrafts((o) => (o.length ? [] : [...revealed.drafts, ...ownSteps].map((x) => x.id)));
     }
@@ -379,6 +415,15 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
               note={times.length ? `${times.length} sent` : undefined}
             />
           </dl>
+          <button
+            onClick={() => setMessagesOpen(true)}
+            aria-haspopup="dialog"
+            title="Payment reminders and scam warnings to residents' inboxes"
+            className={`shrink-0 border-r ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-accent hover:bg-ink-raise`}
+          >
+            Messages <kbd className="ms-1 text-muted">M</kbd>
+            {reportsWaiting > 0 && <span className="ms-2 text-paper">{reportsWaiting} scam report{reportsWaiting === 1 ? "" : "s"}</span>}
+          </button>
           <button
             onClick={() => setImpactOpen(true)}
             aria-haspopup="dialog"
@@ -747,6 +792,15 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         </div>
       </div>
 
+      {messagesOpen && (
+        <MessagesDialog
+          cases={cases}
+          hub={hub}
+          canSend={isCaseworker}
+          onChanged={() => setHubTick((n) => n + 1)}
+          onClose={() => setMessagesOpen(false)}
+        />
+      )}
       {impactOpen && <ImpactDialog counts={{ ...workload, medianReferralMs }} onClose={() => setImpactOpen(false)} />}
 
       {detailDraftId && selectedId && (

@@ -13,6 +13,9 @@ export interface WorkloadCounts {
   facts: number;
   routes: number;
   selfServe: number;
+  reminders: number;
+  warningsDelivered: number;
+  scamReports: number;
   awaiting: number;
   reviewed: number;
   arrearsWithRoutePence: number;
@@ -80,6 +83,8 @@ export function Workload({ counts }: { counts: WorkloadCounts }) {
         <h3 className={head}>Resources</h3>
         <Line value={decisions}>caseworker decisions needed, each one click on a finished draft ({counts.reviewed} made)</Line>
         <Line value={counts.selfServe}>steps residents do themselves with the official provider, no caseworker</Line>
+        <Line value={counts.reminders}>payment reminders sent to residents&rsquo; inboxes before a payment is missed</Line>
+        <Line value={counts.warningsDelivered}>scam warnings delivered, from {counts.scamReports} resident reports and one caseworker click each</Line>
         <Line value={counts.said}>resident messages read and answered without staff</Line>
         <Line value={counts.asked}>questions asked, only for facts a rule needs; {counts.facts} facts gathered with the resident&rsquo;s words</Line>
 
