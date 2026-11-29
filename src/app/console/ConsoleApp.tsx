@@ -553,7 +553,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     This business is in {CAFE_LOOPS.length} debt loops with others on the street (synthetic invoices). Clearing
                     them would cancel <span className="font-mono">{pounds(CAFE_CANCELLED)}</span> of what it owes with{" "}
                     <span className="font-mono">{pounds(0)}</span> moved.{" "}
-                    <Link href="/commons" className="text-accent underline">
+                    <Link href="/commons/loops" className="text-accent underline">
                       Open Commons
                     </Link>
                   </p>
@@ -764,7 +764,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             <kbd className="text-paper">D</kbd> read the drafts
           </span>
           <Link href="/commons" className="underline">
-            <kbd className="text-paper">C</kbd> commons: debts that cancel
+            <kbd className="text-paper">C</kbd> commons: the citizen hub
           </Link>
           {isCaseworker && (
             <span>

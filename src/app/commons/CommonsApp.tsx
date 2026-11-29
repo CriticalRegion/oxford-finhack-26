@@ -18,7 +18,7 @@ const IDS = Object.keys(STREET_BUSINESSES);
 const SPOT = Object.fromEntries(
   IDS.map((id, i) => {
     const a = (i / IDS.length) * Math.PI * 2 - Math.PI / 2;
-    return [id, { x: 360 + Math.cos(a) * 250, y: 310 + Math.sin(a) * 230 }];
+    return [id, { x: Math.round(360 + Math.cos(a) * 250), y: Math.round(310 + Math.sin(a) * 230) }];
   }),
 );
 
@@ -73,6 +73,9 @@ export function CommonsApp() {
             <Tick label="Still owed" value={pounds(total(debts))} />
             <Tick label="Net positions" value={unchanged ? "unchanged" : "CHANGED"} />
           </dl>
+          <Link href="/commons" className={`flex items-center border-l ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-muted underline`}>
+            Hub
+          </Link>
           <Link href="/console?role=caseworker" className={`flex items-center border-l ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-muted underline`}>
             Console
           </Link>
@@ -145,17 +148,17 @@ export function CommonsApp() {
               return (
                 <g key={e.key} className="fact-land">
                   <line
-                    x1={a.x + ux * 56 + ox}
-                    y1={a.y + uy * 56 + oy}
-                    x2={b.x - ux * 56 + ox}
-                    y2={b.y - uy * 56 + oy}
+                    x1={Math.round(a.x + ux * 56 + ox)}
+                    y1={Math.round(a.y + uy * 56 + oy)}
+                    x2={Math.round(b.x - ux * 56 + ox)}
+                    y2={Math.round(b.y - uy * 56 + oy)}
                     stroke={hot ? "var(--accent)" : "var(--muted)"}
                     strokeWidth={hot ? 2.5 : 1.2}
                     markerEnd="url(#tip)"
                   />
                   <text
-                    x={a.x + ux * len * 0.3 + ox * 2.6}
-                    y={a.y + uy * len * 0.3 + oy * 2.6 + 4}
+                    x={Math.round(a.x + ux * len * 0.3 + ox * 2.6)}
+                    y={Math.round(a.y + uy * len * 0.3 + oy * 2.6 + 4)}
                     textAnchor="middle"
                     fontSize={13}
                     className="font-mono"
