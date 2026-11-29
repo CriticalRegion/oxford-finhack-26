@@ -287,7 +287,7 @@ export function CityMap({
           const { left, right, top, bottom } = clear();
           const cam = m.cameraForBounds(BOUNDS, { bearing: BEARING, padding: { top: top + 24, bottom: bottom + 24, left: left + 24, right: right + 24 } });
           const c = cam?.center as { lng: number; lat: number } | undefined;
-          fly({ center: c ? [c.lng, c.lat] : [-1.2329, 51.7469], zoom: (cam?.zoom ?? 16.4) + 0.4, pitch: 58, bearing: BEARING }, ms);
+          fly({ center: c ? [c.lng, c.lat] : [-1.2329, 51.7469], zoom: (cam?.zoom ?? 16.4) + 0.85, pitch: 60, bearing: BEARING }, ms);
         };
         // A case still waiting gets a look from above the roofs; one in conversation gets the close, tilted view.
         const visit = (L: Lit, ms: number) => {
