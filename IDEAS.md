@@ -67,6 +67,15 @@ Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier:
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
 
+### A38. Frontline: the city's financial emergency service that reaches families before they fall (04:18; Abhi: "I quite like this") ⭐
+- **One sentence:** With consent, councils, energy suppliers, housing associations and banks spot households sliding into money crisis weeks early; an AI caseworker calls each family in their own language and fixes it on the call (entitled support, social tariffs, Breathing Space, arrears pauses, a human adviser when needed), while responders watch a live command centre.
+- **Problem (sourced):** 8m+ UK adults need debt advice and 12m+ live on the edge ([MaPS](https://maps.org.uk/en/media-centre/press-releases/2024/eight-million-people-need-debt-advice)); only 24% in problem debt have heard of Breathing Space ([Citizens Advice](https://www.citizensadvice.org.uk/about-us/media-centre/press-releases/citizens-advice-issues-stark-warning-as-2-670-people-seek-debt-help-every/)); 91% of those eligible miss broadband social tariffs, £800m+ unclaimed ([Citizens Advice](https://www.citizensadvice.org.uk/about-us/about-us1/media/press-releases/citizens-advice-responds-to-ofcoms-latest-figures-on-take-up-of-social-tariffs)).
+- **Steps:** early-warning signals (missed rent/council tax/energy, balance collapse); multilingual AI caseworker calls; fixes on the call; responder command centre with human alerts for anyone at risk; Devin builds each council/supplier/bank integration and local benefit rules.
+- **UI:** a 3D city at night; homes sliding into crisis pulse red; beams go out as calls are made; homes turn green; counter of £ unlocked, evictions prevented, families reached.
+- **Live moment:** phones in the room ring; judges hear an AI caseworker in their own language fix their (fictional) missed council tax; their homes turn green.
+- **Gate (original combination):** pieces exist (AI collections calls, eligibility tools); this combination for money crises not found.
+- **Risks:** deliberately echoes Roll Call (proven formula); households are synthetic (calls, rules, actions real); calls must be verifiable via the council/bank app so they don't look like scams.
+
 ### A36. Recourse: money that can't be stolen from you (04:04)
 - **One sentence:** A new kind of bank transfer: instant for honest people, but recoverable for fraud within a short window, even after the money has hopped across several accounts.
 - **How:** risky payments (new payee, unusual amount) travel as a guaranteed but locked credit the receiver can't move on until the window closes; a fraud report snaps it back along its exact path; a shared guarantee fund protects honest receivers; AI decides disputes in minutes; Devin connects each bank.
