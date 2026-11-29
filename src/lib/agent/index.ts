@@ -1,7 +1,7 @@
 // Owner: t2-agent. One agent turn (MASTER_PROMPT.md s8).
 import type { Case, TurnRequest, TurnResponse } from "@contracts/types";
 import { addEvent, addMessage, AgentError, defaultDeps, pendingFact, type AgentDeps } from "./state";
-import { liveAvailable, liveTurn } from "./live";
+import { liveAvailable, liveTurn, LiveTurnError } from "./live";
 import { noteCouncilGap, scriptedTurn, settle, speak, type TurnOutput } from "./scripted";
 import { createToolbox } from "./toolbox";
 
@@ -52,6 +52,7 @@ export async function runTurn(req: TurnRequest, deps: AgentDeps = defaultDeps())
         tb = createToolbox(c, deps, skillState);
         councilGap = noteCouncilGap(c, tb);
         out = scriptedTurn(c, tb, req.message, req.lang, pending, councilGap);
+        out.trace = e instanceof LiveTurnError ? e.trace : [{ step: "live", ms: 0, note: `failed: ${e instanceof Error ? e.message : e}` }];
       }
     } else {
       out = scriptedTurn(c, tb, req.message, req.lang, pending, councilGap);
@@ -75,6 +76,7 @@ export async function runTurn(req: TurnRequest, deps: AgentDeps = defaultDeps())
       drafts: c.drafts,
       awaiting: c.awaiting,
       mode,
+      ...(out.trace ? { trace: out.trace } : {}),
     };
   } catch (e) {
     // The turn failed after the resident's message was stored: put the case back, so a retry

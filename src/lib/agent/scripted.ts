@@ -1,7 +1,7 @@
 // Scripted mode: a deterministic stand-in for the model, and the policy that keeps a turn moving.
 // FAKE: this is pattern matching, not language understanding. Whenever a turn runs through it the case
 // carries agentMode "scripted" and the screens say so.
-import type { Case, FactKey, Lang } from "@contracts/types";
+import type { Case, FactKey, Lang, TraceStep } from "@contracts/types";
 import { SCRIPTED_LINES } from "@contracts/fixtures";
 import { addEvent, addMessage, applying, nextFactToAsk, norm, plain } from "./state";
 import type { ProposedFact, Toolbox } from "./toolbox";
@@ -11,6 +11,7 @@ export interface TurnOutput {
   replyEn: string;
   askFact: FactKey | null;
   residentEn: string | null;   // English rendering of what the resident just said, when known
+  trace?: TraceStep[];
 }
 
 const sentences = (text: string) =>

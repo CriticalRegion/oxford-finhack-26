@@ -129,7 +129,9 @@ export interface TurnResponse {
   drafts: ActionDraft[];
   awaiting: Awaiting;
   mode: "live" | "scripted";
+  trace?: TraceStep[];   // how long each model call took, and why a call was abandoned
 }
+export interface TraceStep { step: string; ms: number; note?: string }
 export interface CasesResponse { cases: CaseSummary[]; skills: SkillInfo[] }
 
 export interface LedgerEvent {

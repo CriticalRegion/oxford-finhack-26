@@ -3,7 +3,7 @@
 // provider (OPENAI_API_KEY). With neither key, index.ts runs the turn in scripted mode.
 import { GoogleGenAI } from "@google/genai";
 import OpenAI from "openai";
-import type { Case, FactKey, Lang, Scenario } from "@contracts/types";
+import type { Case, FactKey, Lang, Scenario, TraceStep } from "@contracts/types";
 import { ASKABLE_FACTS, nextFactToAsk, pendingFact } from "./state";
 import { decide, settle, type TurnOutput } from "./scripted";
 import { summarise, type ProposedFact, type ToolOutcome, type Toolbox } from "./toolbox";
@@ -137,6 +137,12 @@ export interface CallResult { call: ModelCall; outcome: ToolOutcome }
 export interface Driver {
   // `allowed` names the tools the model may call in this step; `timeoutMs` bounds the call.
   next(results: CallResult[], allowed: string[], timeoutMs: number): Promise<ModelCall[]>;
+  notes?: string[];
+}
+
+// Thrown when the model could not be reached in time to understand the message. Carries the trace.
+export class LiveTurnError extends Error {
+  constructor(message: string, public trace: TraceStep[]) { super(message); }
 }
 
 function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
@@ -168,6 +174,7 @@ function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Dr
   const history: unknown[] = [
     { type: "user_input", content: [{ type: "text", text: c.messages.at(-1)?.text ?? "" }] },
   ];
+  const notes: string[] = [];
   const call = (allowed: string[], timeoutMs: number, thinking: string | null) =>
     withTimeout(client.interactions.create(
       {
@@ -181,6 +188,7 @@ function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Dr
       { timeout_ms: timeoutMs, retries: { strategy: "none" } },
     ), timeoutMs + 500, "the Gemini call");
   return {
+    notes,
     async next(results, allowed, timeoutMs) {
       for (const { call: made, outcome } of results) {
         history.push({
@@ -195,6 +203,7 @@ function geminiDriver(c: Case, tb: Toolbox, lang: Lang, councilGap: boolean): Dr
         // Some models reject a thinking level. Try once without it, and remember.
         const message = e instanceof Error ? e.message : String(e);
         if (!geminiThinking || !/thinking/i.test(message)) throw e;
+        notes.push(`thinking level "${geminiThinking}" rejected: ${message.slice(0, 160)}`);
         geminiThinking = null;
         interaction = await call(allowed, timeoutMs, null);
       }
@@ -287,8 +296,22 @@ export async function liveTurn(
     return dispatch(tb, call.name, call.args);
   };
 
+  const trace: TraceStep[] = [];
+  const timed = async (step: string, results: CallResult[], allowed: string[], ms: number) => {
+    const started = Date.now();
+    try {
+      const calls = await driver.next(results, allowed, ms);
+      trace.push({ step, ms: Date.now() - started, note: [calls.map((x) => x.name).join("+"), ...(driver.notes ?? [])].join(" | ") });
+      return calls;
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      trace.push({ step, ms: Date.now() - started, note: [`failed: ${why.slice(0, 200)}`, ...(driver.notes ?? [])].join(" | ") });
+      throw new LiveTurnError(why, trace);
+    }
+  };
+
   // 1. Understand. A failure here throws, and index.ts redoes the turn in scripted mode.
-  const understood = await driver.next([], ["propose_facts"], UNDERSTAND_MS);
+  const understood = await timed("understand", [], ["propose_facts"], UNDERSTAND_MS);
   let results: CallResult[] = understood.map((call) => ({ call, outcome: run(call) }));
   if (!understood.some((call) => call.name === "propose_facts" && call.args)) tb.checkAll();
   settle(c, tb);
@@ -298,7 +321,7 @@ export async function liveTurn(
   // 2. Speak. A failure here keeps what was understood and uses the templated reply.
   try {
     for (const allowed of [SPEAK_TOOLS, ["respond"]]) {
-      const calls = await driver.next(results, allowed, SPEAK_MS);
+      const calls = await timed("speak", results, allowed, SPEAK_MS);
       results = calls.map((call) => ({ call, outcome: run(call) }));
       const final = calls.find((call) => call.name === "respond")?.args;
       const said = typeof final?.text === "string" ? final.text.trim() : "";
@@ -311,11 +334,12 @@ export async function liveTurn(
             : ASKABLE_FACTS.includes(final.asks_fact as FactKey) ? (final.asks_fact as FactKey) : null,
           residentEn: typeof final.resident_message_en === "string" && final.resident_message_en.trim()
             ? final.resident_message_en.trim() : null,
+          trace,
         };
       }
     }
   } catch (e) {
     console.warn("[agent] the model didn't speak in time, using the templated reply:", e instanceof Error ? e.message : e);
   }
-  return { ...decide(c, tb, lang), residentEn: null };
+  return { ...decide(c, tb, lang), residentEn: null, trace };
 }
