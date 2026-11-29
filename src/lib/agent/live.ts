@@ -86,7 +86,10 @@ const TOOLS: ToolSpec[] = [
         },
       },
       resident_message_en: { type: "string", description: "The resident's latest message in English." },
-    }, ["facts", "resident_message_en"]),
+      acknowledgement: { type: "string", description: "One short, warm sentence in the resident's language that responds to what they just said (for example sympathy for what they described, or thanks for an answer). Empty if there is nothing to acknowledge." },
+      acknowledgement_en: { type: "string", description: "That sentence in English." },
+      needs_judgment: { type: "string", enum: ["no", "yes"], description: "\"yes\" if a set follow-up question would handle this message badly: they asked you something, are not the bill payer or may be a child, are upset, raised another problem, corrected you, may be at risk, or said anything unexpected. \"no\" if they simply told you about their situation or answered your question." },
+    }, ["facts", "resident_message_en", "acknowledgement", "acknowledgement_en", "needs_judgment"]),
   tool("list_skills", "List the skills enabled for this council and case type, and the facts each needs."),
   tool("check_skill", "Run one skill against the current facts.", { skill_id: { type: "string" } }, ["skill_id"]),
   tool("run_forecast", "Business cases only: run the cash forecast, optionally with one payment moved to a later day.", {
@@ -348,6 +351,23 @@ export async function liveTurn(
   const firstArgs = understood.find((call) => call.name === "propose_facts")?.args;
   const residentEn = typeof firstArgs?.resident_message_en === "string" && firstArgs.resident_message_en.trim()
     ? firstArgs.resident_message_en.trim() : null;
+
+  // A routine turn (they told us something, the skills need one more fact) is finished here, with the
+  // model's own acknowledgement and the standard wording of the question. It halves the model calls,
+  // which matters on a key limited to a few requests a minute.
+  const knows = Object.values(c.facts).some((f) => f?.source === "resident");
+  if (firstArgs?.needs_judgment === "no" && next.next_step === "ask_resident" && knows) {
+    const ask = decide(c, tb, lang);
+    const ack = typeof firstArgs.acknowledgement === "string" ? firstArgs.acknowledgement.trim() : "";
+    const ackEn = typeof firstArgs.acknowledgement_en === "string" ? firstArgs.acknowledgement_en.trim() : "";
+    if (ask.askFact) {
+      return {
+        reply: ack ? `${ack} ${ask.reply}` : ask.reply,
+        replyEn: ackEn ? `${ackEn} ${ask.replyEn}` : ask.replyEn,
+        askFact: ask.askFact, residentEn, trace,
+      };
+    }
+  }
 
   // 2. Decide and speak. The model may note, log a gap, hand off or correct a fact, then respond.
   // A failure here keeps what was understood and uses the templated reply.

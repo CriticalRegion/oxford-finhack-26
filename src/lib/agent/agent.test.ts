@@ -280,7 +280,7 @@ describe("live turn (the model is replaced by a scripted driver)", () => {
     ]);
     const out = await liveTurn(c, tb, "en", false, driver);
     expect(c.facts.income_dropped?.value).toBe(true);
-    expect(out.reply).toBe("Thank you. Is the council tax bill in your name?");
+    expect(out.reply).toBe("Is the council tax bill in your name, or in the name of a partner you live with?");
     expect(out.askFact).toBe("liable_for_bill");
   });
 
@@ -339,5 +339,27 @@ describe("someone who is not the bill payer", () => {
     expect(out.askFact).toBeNull();
     expect(c.awaiting).toBe("caseworker");
     expect(c.drafts).toHaveLength(0);
+  });
+});
+
+describe("a routine live turn", () => {
+  it("is one model call: the model's acknowledgement, then the standard question", async () => {
+    const { c, tb } = await toolbox(OX);
+    const said = "My hours were cut.";
+    addMessage(c, "resident", "en", said, said, new Date().toISOString());
+    let calls = 0;
+    const driver: Driver = {
+      async next() {
+        calls++;
+        return [{ id: "1", name: "propose_facts", args: {
+          facts: [{ key: "income_dropped", value: "true", quote: "My hours were cut", quote_en: "My hours were cut" }],
+          resident_message_en: said, acknowledgement: "I'm sorry to hear that.", acknowledgement_en: "I'm sorry to hear that.", needs_judgment: "no",
+        } }];
+      },
+    };
+    const out = await liveTurn(c, tb, "en", false, driver);
+    expect(calls).toBe(1);
+    expect(out.reply).toBe("I'm sorry to hear that. Is the council tax bill in your name, or in the name of a partner you live with?");
+    expect(out.askFact).toBe("liable_for_bill");
   });
 });

@@ -119,9 +119,9 @@ export function extractFacts(c: Case, message: string, lang: Lang, pending: Fact
 type Text = Record<Lang, string>;
 const QUESTIONS: Partial<Record<FactKey, Text>> = {
   liable_for_bill: {
-    en: "Thank you. Is the council tax bill in your name?",
-    es: "Gracias. ¿La factura del council tax está a su nombre?",
-    ar: "شكراً لك. هل فاتورة ضريبة المجلس باسمك؟",
+    en: "Is the council tax bill in your name, or in the name of a partner you live with?",
+    es: "¿La factura del council tax está a su nombre, o a nombre de una pareja con la que vive?",
+    ar: "هل فاتورة ضريبة المجلس باسمك، أو باسم شريك تعيش معه؟",
   },
   age_band: {
     en: "How old are you? This tells me which rules apply.",
