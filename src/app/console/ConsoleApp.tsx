@@ -364,18 +364,23 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           </h3>
           <ul className="space-y-2">
             {revealed.drafts.length === 0 && <li className="text-xs text-muted">No drafted items yet.</li>}
-            {revealed.drafts.map((draft) => {
+            {revealed.drafts.map((draft, i) => {
+              const agreed = revealed.consentDraftIds?.includes(draft.id);
               const queueItem = liveQueue.find((q) => q.draft.id === draft.id);
               const approved =
                 revealed.approvedQueueIds.includes(queueItem?.id ?? "") || queueItem?.state === "approved";
               return (
                 <li
                   key={draft.id}
-                  className="flex items-center justify-between gap-4 rounded-panel border border-[color:var(--hairline)] bg-ink-raise p-3"
+                  className="fact-land flex items-center justify-between gap-4 rounded-panel border border-[color:var(--hairline)] bg-ink-raise p-3"
+                  style={{ animationDelay: `${i * 120}ms` }}
                 >
                   <div>
                     <div className="text-sm">{draft.title}</div>
                     <SourceLink version={draft.version} url={draft.sourceUrl} />
+                    <div key={String(agreed)} className={`fact-land text-xs ${agreed ? "" : "text-muted"}`}>
+                      {agreed ? "Resident agreed to share this" : "Waiting for the resident to agree"}
+                    </div>
                   </div>
                   {queueItem && approved && <span className="shrink-0 text-xs text-signal-green">Reviewed by caseworker</span>}
                   {queueItem && !approved && !isCaseworker && <span className="shrink-0 text-xs text-muted">Referral received</span>}
