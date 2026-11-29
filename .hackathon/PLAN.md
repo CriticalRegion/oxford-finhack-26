@@ -1,7 +1,7 @@
 # Plan (event section by /hackathon:setup, plan by /hackathon:kickoff)
 ## Event
-- Name / dates: Devin Hackathon: Oxford FinHack, Sat 29 Nov 2026, 08:30–18:30, Oxford Edge, 37 St Giles
-- Deadline (local): 16:30 (guess, unconfirmed; event ends 18:30)
+- Name / dates: Devin Hackathon: Oxford FinHack, Sun 29 Nov 2026, 08:30–18:30, Oxford Edge, 37 St Giles
+- Deadline (local): 16:00
 - Brief / theme: Build FinTech products using Devin; audience mixes business students, finance enthusiasts and engineers
 - Sponsor or required tech: Cognition (Devin, the AI software engineer); access given on the day
 - Judging criteria (weights): unknown
