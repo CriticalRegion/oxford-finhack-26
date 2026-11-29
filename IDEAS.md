@@ -14,6 +14,8 @@
 
 Status (04:25): **Recommended master project: [`MAIN_IDEA_2.md`](MAIN_IDEA_2.md) — FRONTLINE** (combines A38 Frontline, A39 Last Orders, MAIN_IDEA_1 Antibody, A36 Recourse). `MAIN_IDEA_1.md` (Antibody) is the fallback.
 
+Status (10:17): **Abhi chose [`MAIN_IDEA_3.md`](MAIN_IDEA_3.md)**, Frontline as one collapse across a council area (builds on MAIN_IDEA_2; core stays Om's spec).
+
 ### A1. Blackout: money that keeps working when everything goes dark ⭐ lead
 - **One sentence:** Phones pay each other with no signal at all, safely, and everything settles with the bank when the network returns.
 - **Pain point:** When power or the internet fails, card payments and ATMs stop and people can't buy food or essentials.
