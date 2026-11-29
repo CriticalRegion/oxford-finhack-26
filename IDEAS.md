@@ -12,7 +12,7 @@
 
 ## Abhi (A1, A2, A3…)
 
-Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X already does it). Abhi still wants more ambition. Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
+Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier: A6 Commons was best at 01:05. A1 lost its lead (UPI Lite X already does it). Abhi still wants more ambition. Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
 
 ### A1. Blackout: money that keeps working when everything goes dark ⭐ lead
 - **One sentence:** Phones pay each other with no signal at all, safely, and everything settles with the bank when the network returns.
@@ -66,6 +66,21 @@ Status (01:05): **A6 Commons is the current best.** A1 lost its lead (UPI Lite X
 - **One sentence:** A whole bank, built in a day, for people banks turn away (no fixed address, no ID, recently released from prison). Every department is an AI agent, and Devin is its engineering team.
 - **Demo:** a control room shows every department working live, and a judge's feature request is shipped by Devin before the pitch ends.
 - **Originality risk:** several AI-bank hackathon projects exist (mostly banks *for AI agents*), e.g. [RSoft Agentic Bank](https://lablab.ai/ai-hackathons/openclaw-surge-hackathon/rsoft-latam/rsoft-clawbank), which won a previous hackathon. Could feel like a pile of features.
+
+### A13. Recompute+: your loan contract turned into code that checks every penny (03:06; runner-up to MAIN_IDEA_1)
+- **One sentence:** Devin turns your credit agreement into tested code that must reproduce the contract's own legally required totals to the penny, replays every statement against it, and wins back any overcharge using real ombudsman decisions.
+- **Steps:** upload agreement + statements; Devin writes the model (tests = the agreement's own figures); replay each month with Bank of England base-rate history; each discrepancy linked to a clause; complaint drafted from best-matching real Ombudsman decisions; lender side runs it across a loan book for Consumer Duty.
+- **Demo:** contract left, code middle, test bar goes green, timeline with one red month.
+- **Closest:** Loan Shark AI and similar flag clauses only; [Axiom](https://devpost.com/software/axiom-ai-covenant-logic-complier) compiles business-loan covenants.
+- **Risks:** most loans have no error ("so what?"); reads as one feature. FCA motor-finance scheme [partly suspended](https://www.fca.org.uk/news/statements/motor-finance-scheme-partially-suspended) until a Feb 2027 hearing. Best used as Antibody's flagship detector.
+- **Critic score:** 30/40.
+
+### A14. Fallout: when a company starts failing, see everyone whose money is caught in it (03:06; runner-up)
+- **One sentence:** Name a failing UK company and a shockwave spreads across a map to every exposed supplier and customer, each with a rescue plan (Domino + Foldwatch).
+- **Data:** Gazette, Companies House charges/officers, Contracts Finder, users' own invoices and statements.
+- **Demo:** replay of a real construction collapse.
+- **Originality:** weakest of the three: Creditsafe, Red Flag Alert, and the government's own [corporate distress guidance](https://gov.uk/government/publications/corporate-financial-distress/central-government-guidance-on-corporate-financial-distress-html).
+- **Critic score:** 29/40.
 
 ### A11. Domino: see which small businesses go down when a big company collapses (02:29; "good as part of a larger project")
 - **One sentence:** A map of who depends on whom, built from real public records, that warns small businesses before a big customer's collapse takes them down.
