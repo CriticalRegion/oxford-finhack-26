@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Frontline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap">
+<style>
+@page { size: 1920px 1080px; margin: 0; }
+html, body { margin: 0; padding: 0; }
+:root {
+  --ink: #0C1626;
+  --ink-raise: #16263C;
+  --paper: #F3F6FA;
+  --warm: #FBFAF7;
+  --muted: #4A5A70;
+  --muted-ink: #9FB0C6;
+  --hair: #D5DBE4;
+  --hair-ink: #2A3A52;
+  --accent: #1D4ED8;
+  --accent-ink: #7AB8FF;
+  --green: #0F6B46;
+  --green-ink: #3DD68C;
+  --amber: #8A5A00;
+  --amber-ink: #F0B429;
+  --red: #B3261E;
+  --red-ink: #F4604F;
+}
+body { font-family: 'Archivo', Arial, sans-serif; color: var(--ink); }
+section {
+  padding: 168px 128px 128px;
+  background: var(--paper);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 40px;
+}
+section.dark { background: var(--ink); color: var(--paper); }
+.bar { position: absolute; left: 128px; right: 128px; top: 56px; display: flex; justify-content: space-between; }
+.bar p { font-family: 'IBM Plex Mono', monospace; font-size: 24px; color: var(--muted); margin: 0; }
+section.dark .bar p { color: var(--muted-ink); }
+h1, h2, h3 { font-family: 'Archivo', Arial, sans-serif; font-weight: 700; margin: 0; color: var(--ink); }
+section.dark h1, section.dark h2, section.dark h3 { color: var(--paper); }
+h1 { font-size: 168px; line-height: 1; letter-spacing: -0.02em; }
+h2 { font-size: 68px; line-height: 1.08; letter-spacing: -0.01em; }
+h3 { font-size: 40px; line-height: 1.2; font-weight: 600; }
+p { font-size: 32px; line-height: 1.45; margin: 0; color: var(--muted); }
+section.dark p { color: var(--muted-ink); }
+.label { font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 500; letter-spacing: 0.04em; color: var(--accent); }
+section.dark .label { color: var(--accent-ink); }
+.num { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 220px; line-height: 1; letter-spacing: -0.04em; color: var(--ink); }
+section.dark .num { color: var(--accent-ink); }
+.num.hot { color: var(--red); }
+.stat { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 96px; line-height: 1; color: var(--accent); }
+section.dark .stat { color: var(--accent-ink); }
+.panels { display: flex; gap: 32px; }
+.panel { flex: 1; background: var(--warm); border: 2px solid var(--hair); border-radius: 8px; padding: 40px; display: flex; flex-direction: column; gap: 20px; }
+section.dark .panel { background: var(--ink-raise); border-color: var(--hair-ink); }
+.panel p { font-size: 28px; }
+.panel.hot { border-color: var(--red); }
+section.dark .panel.hot { border-color: var(--red-ink); }
+.tags { display: flex; gap: 16px; }
+.tag { font-family: 'IBM Plex Mono', monospace; font-size: 26px; border: 2px solid var(--green); color: var(--green); border-radius: 3px; padding: 6px 16px; align-self: flex-start; }
+section.dark .tag { border-color: var(--green-ink); color: var(--green-ink); }
+.tag.warn { border-color: var(--amber); color: var(--amber); }
+section.dark .tag.warn { border-color: var(--amber-ink); color: var(--amber-ink); }
+.tag.alert { border-color: var(--red); color: var(--red); }
+section.dark .tag.alert { border-color: var(--red-ink); color: var(--red-ink); }
+.quote { font-size: 44px; line-height: 1.35; color: var(--ink); }
+section.dark .quote { color: var(--paper); }
+.ar { font-family: 'IBM Plex Sans Arabic', 'Archivo', sans-serif; font-size: 44px; line-height: 1.7; text-align: right; color: var(--ink); }
+section.dark .ar { color: var(--paper); }
+.mono { font-family: 'IBM Plex Mono', monospace; }
+.src { font-family: 'IBM Plex Mono', monospace; font-size: 24px; line-height: 1.4; color: var(--muted); }
+section.dark .src { color: var(--muted-ink); }
+.row { display: flex; gap: 32px; border-top: 2px solid var(--hair-ink); padding: 24px 0; }
+.row .idx { font-family: 'IBM Plex Mono', monospace; font-size: 32px; color: var(--accent-ink); width: 80px; }
+.row .txt { font-size: 36px; color: var(--paper); }
+
+section { width: 1920px; height: 1080px; position: relative; overflow: hidden; page-break-after: always; break-after: page; }
+</style></head><body>
+<section id="cover" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · DEMO COUNCIL</p><p>Oxford FinHack 26</p></div>
+<p class="label">AN AI CASEWORKER FOR MONEY EMERGENCIES</p>
+<h1>Frontline</h1>
+<h2>Councils flag who is struggling. Frontline handles what happens next.</h2>
+<div class="tags"><p class="tag">Prototype</p><p class="tag warn">Synthetic households</p><p class="tag">Caseworker decides</p></div>
+
+</section>
+
+<section id="hook" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE PROBLEM</p><p>01</p></div>
+<p class="label">COUNCIL TAX STILL OWED, ENGLAND</p>
+<div class="num hot">£7.4bn</div>
+<h2>Households owe it at 31 March 2026. Up £782m in a year.</h2>
+<p>In-year collection fell 0.3 points to 95.6%. The first missed payment gets a letter, not a conversation.</p>
+<p class="src">Source: MHCLG collection rates for council tax, 2025-26 (GOV.UK).</p>
+
+</section>
+
+<section id="human" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE PEOPLE</p><p>02</p></div>
+<p class="label">MEET AMINA · SYNTHETIC PERSONA</p>
+<h2>One missed payment. One letter about one debt.</h2>
+<div class="panel">
+<p class="quote">Her hours were cut in the summer. She started Universal Credit. Her husband moved out in September.</p>
+<p>The council sees a missed instalment. The letter is in English and covers one bill. Nobody asks about the rest, so nobody tells her the help exists.</p>
+</div>
+<p class="tag alert">Missed payment</p>
+<p class="src">Amina is a synthetic persona used in the demo, not a real household.</p>
+
+</section>
+
+<section id="today" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · WHAT HAPPENS TODAY</p><p>03</p></div>
+<p class="label">WHAT HAPPENS NEXT, TODAY</p>
+<h2>The missed payment becomes a bailiff referral.</h2>
+<div class="panels">
+<div class="panel hot"><div class="stat">1.7m</div><h3>Bailiff referrals</h3><p>By councils in England and Wales in 2024/25, up 30% in two years.</p></div>
+<div class="panel"><div class="stat">£420</div><h3>Added to the debt</h3><p>Up to this much in bailiff fees on a single council tax debt.</p></div>
+<div class="panel"><div class="stat">9 wks</div><h3>To enforcement</h3><p>From a missed payment to the bailiff enforcement stage under current rules.</p></div>
+</div>
+<p class="quote">Only 1 in 20 StepChange clients say their council considered their situation. 85% say the letters left them scared, anxious or depressed.</p>
+<p class="src">Sources: Debt Justice, Oct 2025; Citizens Advice press release; StepChange client survey, Oct 2024 (its clients, not all households).</p>
+
+</section>
+
+<section id="gap" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE PROBLEM</p><p>04</p></div>
+<p class="label">THE HELP ALREADY EXISTS</p>
+<div class="num">£3.3bn</div>
+<h2>of Council Tax Support goes unclaimed each year.</h2>
+<p>2.57 million households miss out, about £1,286 each. The rules are public. The step between the flag and the claim is missing.</p>
+<p class="src">Source: Policy in Practice, Missing Out 2025 (Great Britain, 2025/26, modelled estimate).</p>
+
+</section>
+
+<section id="cost" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE PROBLEM</p><p>05</p></div>
+<p class="label">WHAT A MISSED CLAIM CAN BECOME</p>
+<div class="num hot">£2.9bn</div>
+<h2>Spent on temporary accommodation in 2025/26, for 135,580 households.</h2>
+<p>Every unclaimed entitlement leaves a household closer to crisis. We do not claim Frontline saves this money. The pilot will measure what it changes.</p>
+<p class="src">Source: Crisis and Inside Housing, citing MHCLG figures for April 2025 to March 2026.</p>
+
+</section>
+
+<section id="whynow" data-transition="fade">
+<div class="bar"><p>FRONTLINE · WHY NOW</p><p>06</p></div>
+<p class="label">WHY NOW</p>
+<h2>New rules and new money arrive together.</h2>
+<div class="panels">
+<div class="panel"><div class="stat">63 days</div><h3>Before instalments are lost</h3><p>From April 2027, households get 63 days after a missed payment. Councils must follow set steps in that time.</p></div>
+<div class="panel"><div class="stat">£100</div><h3>Cap on liability order costs</h3><p>The government has capped what councils can charge a household for seeking one.</p></div>
+<div class="panel"><div class="stat">£842m</div><h3>A year for crisis support</h3><p>The Crisis and Resilience Fund in England, April 2026 to March 2029, supports preventative work.</p></div>
+</div>
+<p class="src">Sources: MHCLG government response on improving enforcement of council tax; written statement HCWS1446, 25 March 2026. The engagement steps are guidance, not statute.</p>
+
+</section>
+
+<section id="insight" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE GAP</p><p>07</p></div>
+<p class="label">THE GAP</p>
+<h2>Dashboards tell a council who is struggling. Nobody does the next step.</h2>
+<div class="panels">
+<div class="panel"><p class="label">01 · FLAG</p><h3>Find the household</h3><p>Council data and tools such as LIFT identify who missed a payment.</p></div>
+<div class="panel hot"><p class="label">02 · FOLLOW-UP</p><h3>Reach her in time</h3><p>In her language, about everything that changed. This is the gap.</p></div>
+<div class="panel"><p class="label">03 · CLAIM</p><h3>File the right help</h3><p>Requests are drafted and a caseworker approves them.</p></div>
+</div>
+<p class="src">Why the gap persists: 58% of councils say they assess vulnerability before a liability order, mostly only if the resident asks (Money Advice Trust, 2026). Frontline complements LIFT and council data; we have not yet tested that with a council.</p>
+
+</section>
+
+<section id="how" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE PRODUCT</p><p>08</p></div>
+<p class="label">HOW IT WORKS</p>
+<h2>One conversation. Every route checked. A person decides.</h2>
+<div class="panels">
+<div class="panel"><div class="stat">01</div><h3>Listen</h3><p>The resident speaks or types in English, Spanish or Arabic.</p></div>
+<div class="panel"><div class="stat">02</div><h3>Check</h3><p>Each published rule is a tested function. The model never decides eligibility.</p></div>
+<div class="panel"><div class="stat">03</div><h3>Draft</h3><p>Requests carry the rule version and its public source.</p></div>
+<div class="panel"><div class="stat">04</div><h3>Decide</h3><p>A caseworker reviews. Nothing is sent without the resident's consent.</p></div>
+</div>
+
+</section>
+
+<section id="tourflag" class="dark" data-transition="fade" style="padding-top:150px;gap:28px">
+<div class="bar"><p>FRONTLINE · PRODUCT TOUR</p><p>STEP 1 · FLAG</p></div>
+<h2 style="font-size:56px">Flag: every missed payment lands on one map.</h2>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<img src="img/console-flags.png" alt="Caseworker console showing 13 flagged synthetic cases on a map, with case list, QR link and agent panel" width="1040" height="585" style="width:1040px;height:585px;object-fit:contain;border:2px solid #2A3A52;border-radius:8px">
+<div style="display:flex;flex-direction:column;gap:18px;width:520px">
+<p class="label">WHAT YOU SEE</p><p style="font-size:28px">13 flagged cases, each with the missed amount and a status in words.</p>
+<p class="label">WHAT IT DOES</p><p style="font-size:28px">A QR opens the resident's phone for that case. The agent panel shows facts, skills and the approval tray.</p>
+<p class="label">GUARDRAIL</p><p style="font-size:28px">Synthetic cases on a real map. No real household or business is shown.</p>
+</div>
+</div>
+
+</section>
+
+<section id="tourlisten" data-transition="fade" style="padding-top:150px;gap:28px">
+<div class="bar"><p>FRONTLINE · PRODUCT TOUR</p><p>STEP 2 · LISTEN</p></div>
+<h2 style="font-size:56px">Listen: the resident says what happened, in their language.</h2>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<img src="img/assistant.png" alt="Resident assistant on a phone with starter prompts, a note from the council and a type-or-speak box" width="270" height="540" style="width:270px;height:540px;object-fit:contain;border:2px solid #D5DBE4;border-radius:8px">
+<img src="img/dashboard.png" alt="Resident dashboard showing a missed payment, next instalment and messages from the council" width="270" height="540" style="width:270px;height:540px;object-fit:contain;border:2px solid #D5DBE4;border-radius:8px">
+<div style="display:flex;flex-direction:column;gap:18px;width:900px">
+<p class="label">ASSISTANT</p><p style="font-size:28px">Type or speak. Starter lines such as "My hours were cut" and "My partner moved out". It never asks for a password, a code or a payment.</p>
+<p class="label">DASHBOARD</p><p style="font-size:28px">The missed amount, the next instalment, and messages from the council, including a scam alert and the single-person discount tip.</p>
+<p class="label">LANGUAGES</p><p style="font-size:28px">English, Spanish and Arabic (right to left), sharing one language choice.</p>
+</div>
+</div>
+
+</section>
+
+<section id="tourcheck" class="dark" data-transition="fade" style="padding-top:150px;gap:28px">
+<div class="bar"><p>FRONTLINE · PRODUCT TOUR</p><p>STEP 3 · CHECK AND CONSENT</p></div>
+<h2 style="font-size:56px">Check: every rule is run, and the resident approves what is sent.</h2>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<img src="img/check.png" alt="Check what help applies: six yes or no questions checked against the published rules" width="270" height="540" style="width:270px;height:540px;object-fit:contain;border:2px solid #2A3A52;border-radius:8px">
+<img src="img/phone-consent-ar.png" alt="Arabic consent screen listing what was understood and what would be sent" width="250" height="540" style="width:250px;height:540px;object-fit:contain;border:2px solid #2A3A52;border-radius:8px">
+<div style="display:flex;flex-direction:column;gap:18px;width:920px">
+<p class="label">CHECK WHAT HELP APPLIES</p><p style="font-size:28px">Six questions, checked against the same published rules the agent uses. Nothing is stored or sent.</p>
+<p class="label">CONSENT</p><p style="font-size:28px">"What I understood" and "What would be sent", each with its rule version and public source. The resident can decline.</p>
+<p class="label">DEFAULT</p><p style="font-size:28px">The decision belongs to the council. Nothing leaves without the resident's agreement.</p>
+</div>
+</div>
+
+</section>
+
+<section id="product" class="dark" data-transition="fade" style="padding-top:150px;gap:28px">
+<div class="bar"><p>FRONTLINE · THE PRODUCT</p><p>STEP 4 · DECIDE</p></div>
+<h2 style="font-size:56px">Decide: a caseworker approves each drafted item.</h2>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<img src="img/console-conversation.png" alt="Caseworker console: map of synthetic cases, facts with the resident's own words, skills found and the approval tray" width="960" height="540" style="width:960px;height:540px;object-fit:contain;border:2px solid #2A3A52;border-radius:8px">
+<img src="img/phone-consent-ar.png" alt="Resident phone screen in Arabic showing what was understood and what would be sent for consent" width="250" height="540" style="width:250px;height:540px;object-fit:contain;border:2px solid #2A3A52;border-radius:8px">
+<div style="display:flex;flex-direction:column;gap:20px;width:330px">
+<p class="label">LEFT</p><p style="font-size:26px">Facts with the resident's own words, rules found, one click to approve.</p>
+<p class="label">RIGHT</p><p style="font-size:26px">Arabic, Spanish or English. Consent before anything is sent.</p>
+</div>
+</div>
+<p class="src">Screenshots of the prototype. Synthetic cases on a real map; Demo Council.</p>
+
+</section>
+
+<section id="tourprotect" data-transition="fade" style="padding-top:150px;gap:28px">
+<div class="bar"><p>FRONTLINE · PRODUCT TOUR</p><p>STEP 5 · PROTECT THE STREET</p></div>
+<h2 style="font-size:56px">Protect: one report, one click, every resident warned.</h2>
+<div style="display:flex;gap:40px;align-items:flex-start">
+<img src="img/community.png" alt="Community screen: simulate a scam, a caseworker confirms once, every resident tile turns warned" width="1040" height="585" style="width:1040px;height:585px;object-fit:contain;border:2px solid #D5DBE4;border-radius:8px">
+<div style="display:flex;flex-direction:column;gap:18px;width:520px">
+<p class="label">1 · REPORT</p><p style="font-size:28px">A resident reports a scam message from their inbox.</p>
+<p class="label">2 · CONFIRM</p><p style="font-size:28px">A caseworker checks it once.</p>
+<p class="label">3 · WARN</p><p style="font-size:28px">13 resident tiles turn warned, each with safety advice. Warnings go to the in-app inbox only.</p>
+</div>
+</div>
+
+</section>
+
+<section id="useful" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE EVIDENCE TRAIL</p><p>09</p></div>
+<p class="label">WHY IT IS USEFUL</p>
+<h2>It finds the help a form never asks about.</h2>
+<div class="panels">
+<div class="panel"><p class="label">RESIDENT SAYS</p><p class="ar" lang="ar" dir="rtl">زوجي غادر المنزل في سبتمبر</p><p class="quote">"my husband moved out in September"</p></div>
+<div class="panel"><p class="label">FACT FOUND</p><h3 class="mono">adults_in_home = 1</h3><p>Tied to her own words as evidence.</p></div>
+<div class="panel"><p class="label">RULE UNLOCKED</p><h3>Single-person discount</h3><p class="mono">rule 2025-26 · public source linked</p><p class="tag">Referral received</p></div>
+</div>
+<p class="src">Illustration of the caseworker console. Synthetic household. The council decides every outcome.</p>
+
+</section>
+
+<section id="impact" data-transition="fade">
+<div class="bar"><p>FRONTLINE · COUNCIL IMPACT</p><p>10</p></div>
+<p class="label">WHAT THE AGENT'S WORK COULD BE WORTH TO A COUNCIL</p>
+<h2>Officer hours and pounds, from three numbers the council sets.</h2>
+<div class="panels">
+<div class="panel"><div class="stat">4,000 h</div><h3>Officer time a year</h3><p>1,000 missed payments a month at 20 minutes each.</p></div>
+<div class="panel"><div class="stat">£100k</div><h3>Staff cost a year</h3><p>That time at £25 an hour.</p></div>
+<div class="panel"><div class="stat">£450k</div><h3>One average council</h3><p>Roughly what a 0.3-point fall in collection costs: about £150m billed each across 296 authorities.</p></div>
+</div>
+<p class="tag warn">Assumptions, not measurements</p>
+<p class="src">The first two use the console's editable defaults. The third is our arithmetic from MHCLG: £43.0bn collected at 95.6%. Not a forecast of arrears collected. Others' results, not ours: £26 returned per £1 spent on LIFT at Bracknell Forest (Policy in Practice case study).</p>
+
+</section>
+
+<section id="proof" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · WHAT IS BUILT</p><p>11</p></div>
+<p class="label">BUILT TODAY</p>
+<h2>A working prototype, with limits enforced in code.</h2>
+<div class="panels">
+<div class="panel"><div class="stat">3</div><h3>Languages</h3><p>English, Spanish and Arabic in one conversation flow.</p></div>
+<div class="panel"><div class="stat">5</div><h3>Rule skills</h3><p>Each is a tested function. Cambridge stays off until a person reviews it.</p></div>
+<div class="panel"><div class="stat">1</div><h3>Approval</h3><p>The server refuses to queue anything without recorded consent.</p></div>
+<div class="panel"><div class="stat">0</div><h3>AI decisions</h3><p>The model cannot decide eligibility or write an amount.</p></div>
+</div>
+<p class="src">Real: published rules, tested skills, agent loop, consent, caseworker queue. Simulated and labelled: council, households, data feed.</p>
+
+</section>
+
+<section id="who" data-transition="fade">
+<div class="bar"><p>FRONTLINE · WHO PAYS</p><p>12</p></div>
+<p class="label">WHO PAYS</p>
+<h2>A council's revenues team buys it. Each council pays a fixed fee.</h2>
+<div class="panels">
+<div class="panel"><h3>Council licence</h3><p>One fixed annual fee per council, by seats or population. Never per case or per pound recovered.</p></div>
+<div class="panel"><h3>Independent assurance</h3><p>An independent verifier signs each April rule pack, so councils can show the rules match the published scheme.</p></div>
+<div class="panel"><h3>Evidence grant</h3><p>A trust-funded evaluation of accuracy across three languages, published whatever it finds.</p></div>
+</div>
+<p class="src">Price not set: we need a council's procurement route first. Routes to test: G-Cloud and the Crisis and Resilience Fund.</p>
+
+</section>
+
+<section id="trust" class="dark" data-transition="fade">
+<div class="bar"><p>FRONTLINE · TRUST</p><p>13</p></div>
+<p class="label">WHY RESIDENTS AND COUNCILS CAN TRUST IT</p>
+<h2>Five things Frontline will never do.</h2>
+<div>
+<div class="row"><p class="idx">01</p><p class="txt">Decide who gets help. A caseworker does.</p></div>
+<div class="row"><p class="idx">02</p><p class="txt">Write an amount. Rules and people do.</p></div>
+<div class="row"><p class="idx">03</p><p class="txt">Send anything without the resident's consent.</p></div>
+<div class="row"><p class="idx">04</p><p class="txt">Refer anyone to a lender, pawn shop or payday product.</p></div>
+<div class="row"><p class="idx">05</p><p class="txt">Take a fee per referral or per pound of arrears recovered.</p></div>
+</div>
+<p class="src">The first three are enforced in code and tests today. The last two are commitments in our revenue model.</p>
+
+</section>
+
+<section id="ask" data-transition="fade">
+<div class="bar"><p>FRONTLINE · THE ASK</p><p>14</p></div>
+<p class="label">THE ASK</p>
+<h2>One conversation with a council revenues team.</h2>
+<div class="panels">
+<div class="panel"><div class="stat">1</div><h3>Council</h3><p>Start with one billing authority.</p></div>
+<div class="panel"><div class="stat">1</div><h3>Benefit</h3><p>Council Tax Reduction first.</p></div>
+<div class="panel"><div class="stat">1</div><h3>Team</h3><p>One caseworker team, a fixed number of referrals, measured against today's outreach.</p></div>
+</div>
+<p class="quote">Behind every flag is a household that did not know help existed. Frontline makes sure it reaches them.</p>
+<p class="src">Measures: referrals completed and caseworker minutes per completed case. Prototype with synthetic households and a fictional Demo Council.</p>
+
+</section>
+
+</body></html>
