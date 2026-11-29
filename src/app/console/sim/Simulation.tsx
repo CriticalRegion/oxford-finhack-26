@@ -3,7 +3,7 @@
 // FAKE: plays the synthetic households (case-sim-*) through the real routes so the street is busy.
 // It only ever talks for a case nobody has touched, and it never approves anything: review stays human.
 import { useEffect, useRef, useState } from "react";
-import type { Case, CaseSummary, TurnResponse } from "@contracts/types";
+import type { Case, CaseSummary, Lang, TurnResponse } from "@contracts/types";
 import { SIMULATION_PERSONAS } from "./personas";
 import { playCase, type SimApi } from "./play";
 
@@ -37,7 +37,7 @@ function browserApi(signal: AbortSignal): SimApi {
   let live = false;
   let lastTurn = 0;
   let line: Promise<void> = Promise.resolve();
-  async function turn(caseId: string, message: string): Promise<TurnResponse> {
+  async function turn(caseId: string, message: string, lang: Lang): Promise<TurnResponse> {
     if (live) {
       const mine = line.then(async () => {
         await wait(Math.max(0, lastTurn + LIVE_GAP_MS - Date.now()), signal);
@@ -47,7 +47,7 @@ function browserApi(signal: AbortSignal): SimApi {
       await mine;
     }
     // scripted: true asks the server to keep these FAKE lines away from the live model.
-    const res = await call<TurnResponse>("/api/agent/turn", { caseId, message, lang: "en", scripted: true });
+    const res = await call<TurnResponse>("/api/agent/turn", { caseId, message, lang, scripted: true });
     if (res.mode === "live") live = true;
     return res;
   }

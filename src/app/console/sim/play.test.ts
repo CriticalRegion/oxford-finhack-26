@@ -8,7 +8,7 @@ import { playCase, type SimApi } from "./play";
 
 const api: SimApi = {
   getCase: async (id) => (await getStore().getCase(id))!,
-  turn: (caseId, message) => runTurn({ caseId, message, lang: "en" }),
+  turn: (caseId, message, lang) => runTurn({ caseId, message, lang, scripted: true }),
   consent: (id, body) => ("decline" in body ? declineConsent(id) : recordConsent(id, body.draftIds)),
   queue: (id) => submitToQueue(id),
   pause: async () => undefined,
@@ -40,6 +40,22 @@ describe("simulation households", () => {
     }
     // FAKE lines only ever go through scripted mode in tests.
     expect(c.agentMode).toBe("scripted");
+  });
+
+  it("gives every household its own reason for being flagged", () => {
+    const sims = seedCases().slice(-SIMULATION_CASE_IDS.length);
+    expect(new Set(sims.map((c) => c.signal.note)).size).toBe(sims.length);
+  });
+
+  it.each([[6, "ar"], [8, "es"], [10, "es"], [11, "ar"]] as const)("household %i speaks %s and is read into English", async (index, lang) => {
+    const id = SIMULATION_CASE_IDS[index];
+    expect(SIMULATION_PERSONAS[id].lang).toBe(lang);
+    await playCase(id, SIMULATION_PERSONAS[id], api);
+    const c = (await getStore().getCase(id))!;
+    const said = c.messages.filter((m) => m.from === "resident");
+    expect(said.every((m) => m.lang === lang && m.text !== m.textEn && /^[\x20-\x7e]+$/.test(m.textEn))).toBe(true);
+    // The agent's facts quote the resident in their own language, with the English beside it.
+    expect(Object.values(c.facts).some((f) => f?.quote && f.quoteEn && f.quote !== f.quoteEn)).toBe(true);
   });
 
   it("leaves a case alone once anyone has spoken on it", async () => {

@@ -36,12 +36,22 @@ export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
 };
 
 // FAKE: synthetic households that make the street busy for the simulation. Each footprint was picked
-// by coordinates and size only, never by who or what is there. [lng, lat, missed instalment in pence, first name]
-const SIMULATION_HOUSEHOLDS: [number, number, number, string][] = [
-  [-1.23018, 51.74821, 13600, "Priya"], [-1.23022, 51.74571, 15100, "Tomasz"], [-1.23292, 51.74823, 11900, "Grace"],
-  [-1.23055, 51.74698, 14800, "Mehmet"], [-1.23548, 51.746, 12300, "Chloe"], [-1.23525, 51.74773, 16400, "Samuel"],
-  [-1.2317, 51.74615, 13900, "Fatima"], [-1.23157, 51.74775, 12700, "Liam"], [-1.23344, 51.74752, 14500, "Rosa"],
-  [-1.23558, 51.74706, 13200, "Kwame"], [-1.23022, 51.74638, 15800, "Elena"], [-1.23033, 51.74757, 11600, "Hassan"],
+// by coordinates and size only, never by who or what is there. Each has its own invented reason for
+// being flagged, so the list shows the range of situations a council sees.
+// [lng, lat, missed amount in pence, first name, date flagged, why it was flagged]
+const SIMULATION_HOUSEHOLDS: [number, number, number, string, string, string][] = [
+  [-1.23018, 51.74821, 13600, "Priya", "2026-11-15", "Second instalment missed; a change of circumstances was reported in October"],
+  [-1.23022, 51.74571, 15100, "Tomasz", "2026-11-15", "November instalment missed; the direct debit was returned unpaid"],
+  [-1.23292, 51.74823, 11900, "Grace", "2026-11-01", "Instalment missed; the account holder is over State Pension age"],
+  [-1.23055, 51.74698, 29600, "Mehmet", "2026-11-15", "Two instalments missed since a redundancy was reported"],
+  [-1.23548, 51.746, 12300, "Chloe", "2026-11-15", "First missed instalment on a new tenancy"],
+  [-1.23525, 51.74773, 16400, "Samuel", "2026-11-08", "Reminder letter returned: the occupier says the bill is not theirs"],
+  [-1.2317, 51.74615, 13900, "Fatima", "2026-11-15", "November instalment missed; a Universal Credit claim is on record"],
+  [-1.23157, 51.74775, 6350, "Liam", "2026-11-15", "Instalment part-paid; the account holder is aged 66"],
+  [-1.23344, 51.74752, 14500, "Rosa", "2026-11-15", "Missed instalment at an address with a new occupier"],
+  [-1.23558, 51.74706, 39600, "Kwame", "2026-10-15", "Third missed instalment; a reminder and a final notice have been sent"],
+  [-1.23022, 51.74638, 15800, "Elena", "2026-11-15", "November instalment missed; four adults on the household record"],
+  [-1.23033, 51.74757, 11600, "Hassan", "2026-11-01", "Missed instalment; the account holder is aged 83, with no earlier arrears"],
 ];
 export const SIMULATION_CASE_IDS = SIMULATION_HOUSEHOLDS.map((_, i) => `case-sim-${String(i + 1).padStart(3, "0")}`);
 
@@ -117,14 +127,14 @@ export function seedCases(): Case[] {
       ledger: CAFE_LEDGER.map((e) => ({ ...e })),
     }),
     // Appended after the three demo cases, which keep their ids and positions.
-    ...SIMULATION_HOUSEHOLDS.map(([lng, lat, amountPence, persona], i) => baseCase({
+    ...SIMULATION_HOUSEHOLDS.map(([lng, lat, amountPence, persona, flagged, note], i) => baseCase({
       id: SIMULATION_CASE_IDS[i],
       councilId: "demo-oxford",
       subject: "household",
       persona,
       signal: {
         id: `sig-sim-${String(i + 1).padStart(3, "0")}`, type: "missed_council_tax_instalment",
-        occurredAt: "2026-11-15T00:00:00.000Z", amountPence, note: "November council-tax instalment missed",
+        occurredAt: `${flagged}T00:00:00.000Z`, amountPence, note,
       },
       site: { lng, lat, tag: "Household case" },
     })),
@@ -169,6 +179,68 @@ export const SCRIPTED_LINES: Record<string, Record<Lang, string[]>> = {
       "نعم، الفاتورة باسمي.",
       "نحن اثنان، أنا وشريكتي.",
       "عمري 41 سنة.",
+    ],
+  },
+  // FAKE: simulation households that speak Spanish or Arabic. Line 1 opens; the rest answer, in this
+  // order, "is the bill in your name", "how old are you", "do you get Universal Credit", "how many adults".
+  [SIMULATION_CASE_IDS[6]]: {
+    en: [
+      "I applied for Universal Credit four weeks ago. My hours were cut and my husband moved out in the summer.",
+      "Yes, the bill is in my name.",
+      "I'm 44.",
+    ],
+    es: [],
+    ar: [
+      "قدّمت طلب Universal Credit قبل أربعة أسابيع. ساعات عملي خُفّضت وزوجي غادر المنزل في الصيف.",
+      "نعم، الفاتورة باسمي.",
+      "عمري 44 سنة.",
+    ],
+  },
+  [SIMULATION_CASE_IDS[8]]: {
+    en: [
+      "I moved in last month and I'm not sure whose name is on the bill.",
+      "I don't know, sorry.",
+      "I'm 35.",
+      "Yes, I get Universal Credit.",
+      "Two of us.",
+    ],
+    es: [
+      "Me mudé el mes pasado y no estoy segura de a nombre de quién está la factura.",
+      "No lo sé, lo siento.",
+      "Tengo 35 años.",
+      "Sí, recibo Universal Credit.",
+      "Somos dos.",
+    ],
+    ar: [],
+  },
+  [SIMULATION_CASE_IDS[10]]: {
+    en: [
+      "There are four of us at home, all adults. My income has dropped since September.",
+      "Yes, the bill is in my name.",
+      "I'm 47.",
+      "Yes, I get Universal Credit.",
+    ],
+    es: [
+      "Somos cuatro en casa, todos adultos. Tengo menos ingresos desde septiembre.",
+      "Sí, la factura está a mi nombre.",
+      "Tengo 47 años.",
+      "Sí, recibo Universal Credit.",
+    ],
+    ar: [],
+  },
+  [SIMULATION_CASE_IDS[11]]: {
+    en: [
+      "I'm 83 years old and I live on my own. I forgot the payment while I was in hospital.",
+      "Yes, the bill is in my name.",
+      "I'm 83.",
+      "No, I don't get Universal Credit.",
+    ],
+    es: [],
+    ar: [
+      "عمري 83 سنة وأعيش وحدي. نسيت الدفع عندما كنت في المستشفى.",
+      "نعم، الفاتورة باسمي.",
+      "عمري 83 سنة.",
+      "لا، لا أحصل على Universal Credit.",
     ],
   },
 };
