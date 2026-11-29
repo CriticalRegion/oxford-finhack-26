@@ -80,7 +80,8 @@ const SIMULATED = [
   "The twelve simulation households and everything they say.",
   "The referral: it is written to an internal queue, not sent to a council.",
   "Building heights on the map, which follow footprint size.",
-  "The businesses and invoices in the hub's debt loops.",
+  "Messages from the council: they appear in the app only. No text or email is sent, and the reminder schedule is simulated.",
+  "The businesses and invoices in the Commons debt loops.",
 ];
 
 const CTA = "flex min-h-12 items-center justify-center rounded-panel px-6 text-base font-medium";
@@ -196,8 +197,8 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
                 <p className="font-mono text-sm text-accent">Door one</p>
                 <h3 className="mt-2 text-2xl font-medium leading-[1.2]">The council reaches out</h3>
                 <p className="mt-3 text-base leading-[1.5] text-muted">
-                  A payment is missed. The agent contacts the household in their own language, checks every route of help the
-                  published rules allow, and the resident leaves with a plan.
+                  A reminder before an instalment falls due, and when one is missed, a conversation in the resident&apos;s own
+                  language: every route of help the published rules allow, and a plan to leave with.
                 </p>
               </div>
               {doors}
@@ -207,17 +208,30 @@ export function Landing({ initial }: { initial: CaseSummary[] }) {
                 <p className="font-mono text-sm text-accent">Door two</p>
                 <h3 className="mt-2 text-2xl font-medium leading-[1.2]">Anyone can walk in</h3>
                 <p className="mt-3 text-base leading-[1.5] text-muted">
-                  Before anything is missed: a self-check on the same rules, the steps you can take yourself with the official
-                  provider, and what would need a council decision.
+                  Before anything is missed: six questions, checked against the same rules. You see the steps you can take
+                  yourself with the official provider, and what would need a council decision. Nothing is stored or sent.
                 </p>
               </div>
               <div className="flex">
-                <Link href="/commons" className={`${CTA} bg-accent text-ink`}>
-                  Walk in to the hub
+                <Link href="/check" className={`${CTA} bg-accent text-ink`}>
+                  Check what help applies
                 </Link>
               </div>
             </Reveal>
           </div>
+          <Reveal className="mt-6 flex flex-col justify-between gap-6 rounded-panel border border-[color:var(--hairline)] p-6 sm:p-8 md:flex-row md:items-center">
+            <div className="max-w-[44rem]">
+              <p className="font-mono text-sm text-accent">Commons</p>
+              <h3 className="mt-2 text-2xl font-medium leading-[1.2]">Residents and businesses acting together</h3>
+              <p className="mt-3 text-base leading-[1.5] text-muted">
+                One resident reports a suspicious message, a caseworker confirms it with one click, and every resident is
+                warned. Street businesses clear debts that cancel each other out, with nothing moved.
+              </p>
+            </div>
+            <Link href="/commons" className={`${CTA} shrink-0 border border-[color:var(--hairline)]`}>
+              Open Commons
+            </Link>
+          </Reveal>
           <Reveal className="mt-16">
             <p className={`${LABEL} text-muted`}>Every finding ends one of three ways</p>
             <ol className="mt-4 grid gap-8 md:grid-cols-3">
