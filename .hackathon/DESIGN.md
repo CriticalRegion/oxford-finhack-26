@@ -340,4 +340,6 @@ The decision is in `.hackathon/state/DECISIONS.md` ("DESIGN REVISION 2"): keep i
 - "To Demo Council" is a tag at the west edge of the model where Cowley Road leaves it. Demo Council is not a real place and no council building is shown.
 - Case buildings keep their status light, their tags and the wording `Household case` / `Café case`.
 
+**Front door: a launch page (`src/app/page.tsx`, `src/app/landing/`).** It scrolls. Hero on ink, full height: the tagline at 40 to 76px with its second sentence in `--accent`, the one-line pitch, two doors (**Open the console** on accent, **Try it as a resident** on a hairline), four live counts in mono under the exact status labels, and from 1100px wide the live 3D street beside a 760px text column. Then: three sourced figures on paper (the same figures and links as `pitch/PITCH.md`), how it works in three steps (Understand, Find, Hand over), what is real and what is simulated, and the two doors again. Micro-labels are mono, uppercase, tracked. Sections fade up once as they scroll into view, the hero lines rise in sequence on load, and a 2px accent line across the top fills with scroll. Phones get the same page without the map.
+
 Status: LOCKED

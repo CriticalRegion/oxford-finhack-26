@@ -1,0 +1,254 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { CaseStatus, CaseSummary } from "@contracts/types";
+import { STATUS_LABEL } from "@/components/StatusTag";
+import { CityMap } from "../console/map/CityMap";
+import { Reveal } from "./Reveal";
+import "./landing.css";
+
+const COLUMN = 760; // px, the hero text column the live street sits beside
+const WIDE = "(min-width: 1100px)";
+const subscribeWide = (onChange: () => void) => {
+  const mq = matchMedia(WIDE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+
+// One count per on-screen status label, in the order a case moves through them.
+const STAGES: CaseStatus[] = ["New", "Assessing", "Needs review", "Action recorded"];
+const stageOf = (s: CaseStatus): CaseStatus =>
+  s === "Awaiting response" ? "Assessing" : s === "Closed" ? "Action recorded" : s;
+
+// Figures and sources as in pitch/PITCH.md (pages read 29 Nov 2026).
+const PROOF = [
+  {
+    figure: "£6bn",
+    text: "Council tax arrears in England, a record, up from £3.5bn before the pandemic.",
+    source: "Policy in Practice, 4 Mar 2026",
+    href: "https://policyinpractice.co.uk/blog/future-proofing-council-tax-support-for-lgr-and-the-2027-policy-reset/",
+  },
+  {
+    figure: "£2.9bn",
+    text: "Spent by councils on temporary accommodation, April 2025 to March 2026.",
+    source: "Crisis, 17 Sep 2026",
+    href: "https://www.crisis.org.uk/about-us/crisis-media-centre/council-spend-on-temporary-accommodation-reaches-a-record-29-billion/",
+  },
+  {
+    figure: "135,580",
+    text: "Households living in temporary accommodation.",
+    source: "Crisis, 17 Sep 2026",
+    href: "https://www.crisis.org.uk/about-us/crisis-media-centre/council-spend-on-temporary-accommodation-reaches-a-record-29-billion/",
+  },
+];
+
+const STEPS = [
+  {
+    name: "Understand",
+    text: "The resident says what happened, typed or spoken, in English, Spanish or Arabic. Every fact the agent records stays tied to their own words.",
+  },
+  {
+    name: "Find",
+    text: "The agent checks every route of help the council's published rules allow: Council Tax Reduction, the single-person discount, a payment arrangement. Each result carries its rule version and public source.",
+  },
+  {
+    name: "Hand over",
+    text: "The resident sees exactly what would be shared and agrees, or says not now. A caseworker gets one case with every drafted item to review. The council decides.",
+  },
+];
+
+const REAL = [
+  "The council rules: Oxford's published Council Tax Reduction page and GOV.UK's single-person discount, each linked beside the result.",
+  "The agent's tool loop, with refusals enforced on the server and tested.",
+  "Consent: nothing reaches the caseworker's queue until the resident agrees.",
+  "The street: building outlines, roads and street names from OpenStreetMap.",
+];
+const SIMULATED = [
+  "Every household, signal and amount. Demo Council is not a real council.",
+  "The twelve simulation households and everything they say.",
+  "The referral: it is written to an internal queue, not sent to a council.",
+  "Building heights on the map, which follow footprint size.",
+];
+
+const CTA = "flex min-h-12 items-center justify-center rounded-panel px-6 text-base font-medium";
+const LABEL = "font-mono text-xs uppercase tracking-[0.14em]";
+
+export function Landing({ initial }: { initial: CaseSummary[] }) {
+  const router = useRouter();
+  const [cases, setCases] = useState(initial);
+  const [noMap, setNoMap] = useState(false);
+  // The 3D street is for a desk or a projector. A phone gets the page without it.
+  const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const t = setInterval(async () => {
+      try {
+        const res = await fetch("/api/cases", { cache: "no-store" });
+        if (res.ok && !cancelled) setCases(((await res.json()) as { cases: CaseSummary[] }).cases);
+      } catch {
+        // keep the last list; the next poll tries again
+      }
+    }, 2000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, []);
+
+  const first = cases.find((c) => c.subject === "household") ?? cases[0];
+  const doors = (
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <Link href="/console?role=caseworker" className={`${CTA} bg-accent text-ink`}>
+        Open the console
+      </Link>
+      {first && (
+        <Link href={`/resident/${first.id}`} className={`${CTA} border border-[color:var(--hairline)]`}>
+          Try it as a resident
+        </Link>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="w-full">
+      <div className="scroll-line fixed inset-x-0 top-0 z-30 h-0.5 bg-accent" />
+
+      {/* HERO */}
+      <section data-surface="ink" className="relative flex min-h-screen w-full">
+        {wide && !noMap && (
+          <div className="absolute inset-0 flex">
+            <CityMap
+              cases={cases}
+              selectedId=""
+              onSelect={() => router.push("/console?role=caseworker")}
+              onFail={() => setNoMap(true)}
+              inset={{ left: COLUMN }}
+            />
+          </div>
+        )}
+        <div
+          className="relative z-10 flex w-full flex-col justify-between gap-10 border-[color:var(--hairline)] bg-ink px-6 py-8 sm:px-12 min-[1100px]:border-r"
+          style={wide ? { width: COLUMN } : undefined}
+        >
+          <header className="rise flex items-center justify-between">
+            <span className="text-lg font-medium">Frontline</span>
+            <span className={`${LABEL} hidden text-muted sm:inline`}>Prototype with synthetic households</span>
+          </header>
+
+          <div>
+            <p className={`rise ${LABEL} text-accent`} style={{ animationDelay: "80ms" }}>An AI caseworker for money emergencies</p>
+            <h1 className="mt-5 text-[clamp(2.5rem,4.4vw,4.75rem)] font-medium leading-[1.04] tracking-[-0.02em]">
+              <span className="rise block" style={{ animationDelay: "160ms" }}>Councils flag who is struggling.</span>
+              <span className="rise block text-accent" style={{ animationDelay: "300ms" }}>Frontline handles what happens next.</span>
+            </h1>
+            <p className="rise mt-6 max-w-[34rem] text-lg leading-[1.45] text-muted" style={{ animationDelay: "440ms" }}>
+              One missed payment, one conversation in the resident&apos;s own language, every route of help the published
+              rules allow, and one package for a caseworker to review.
+            </p>
+            <div className="rise mt-8" style={{ animationDelay: "560ms" }}>{doors}</div>
+          </div>
+
+          <div className="rise" style={{ animationDelay: "700ms" }}>
+            <p className={`${LABEL} text-muted`}>Live from the demo street</p>
+            <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+              {STAGES.map((stage) => {
+                const n = cases.filter((c) => stageOf(c.status) === stage).length;
+                return (
+                  <div key={stage} className="border-t border-[color:var(--hairline)] pt-3">
+                    {/* keyed by the number, so it lands again each time the stored count changes */}
+                    <dd key={n} className="fact-land font-mono text-2xl leading-[1.2]">{n}</dd>
+                    <dt className="text-xs text-muted">{STATUS_LABEL[stage]}</dt>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* PROOF */}
+      <section className="bg-paper-warm px-6 py-20 text-ink sm:px-12 sm:py-28">
+        <div className="mx-auto max-w-[1200px]">
+          <Reveal>
+            <p className={`${LABEL} text-accent`}>Why now</p>
+            <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
+              A missed instalment is the earliest signal a council gets. Today it triggers a letter about one debt.
+            </h2>
+          </Reveal>
+          <div className="mt-14 grid gap-10 md:grid-cols-3">
+            {PROOF.map((p, i) => (
+              <Reveal key={p.figure} delay={i * 120} className="border-t border-[color:var(--hairline)] pt-5">
+                <p className="font-mono text-[clamp(2.5rem,4.6vw,4.25rem)] leading-[1.05] tracking-[-0.02em]">{p.figure}</p>
+                <p className="mt-3 text-base leading-[1.45]">{p.text}</p>
+                <a href={p.href} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-muted underline hover:no-underline">
+                  {p.source} ↗
+                </a>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section data-surface="ink" className="px-6 py-20 sm:px-12 sm:py-28">
+        <div className="mx-auto max-w-[1200px]">
+          <Reveal>
+            <p className={`${LABEL} text-accent`}>How it works</p>
+            <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
+              A form asks about one benefit. Frontline listens for all of them.
+            </h2>
+          </Reveal>
+          <ol className="mt-14 grid gap-10 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.name}>
+                <Reveal delay={i * 140} className="border-t border-accent pt-5">
+                  <p className="font-mono text-sm text-accent">0{i + 1}</p>
+                  <h3 className="mt-2 text-xl font-medium">{s.name}</h3>
+                  <p className="mt-3 text-base leading-[1.5] text-muted">{s.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* REAL AND SIMULATED */}
+      <section data-surface="ink" className="border-t border-[color:var(--hairline)] px-6 py-20 sm:px-12 sm:py-28">
+        <div className="mx-auto max-w-[1200px]">
+          <Reveal>
+            <p className={`${LABEL} text-accent`}>What you are looking at</p>
+            <h2 className="mt-4 max-w-[46rem] text-[clamp(1.75rem,3vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.01em]">
+              Real rules and a real agent, on invented households.
+            </h2>
+          </Reveal>
+          <div className="mt-14 grid gap-12 md:grid-cols-2">
+            {[
+              { title: "Real in this prototype", items: REAL },
+              { title: "Simulated", items: SIMULATED },
+            ].map((col, i) => (
+              <Reveal key={col.title} delay={i * 140}>
+                <h3 className={`${LABEL} text-muted`}>{col.title}</h3>
+                <ul className="mt-4">
+                  {col.items.map((item) => (
+                    <li key={item} className="border-t border-[color:var(--hairline)] py-4 text-base leading-[1.45]">{item}</li>
+                  ))}
+                </ul>
+              </Reveal>
+            ))}
+          </div>
+
+          <Reveal className="mt-20 flex flex-col items-start gap-6 border-t border-[color:var(--hairline)] pt-10 md:flex-row md:items-center md:justify-between">
+            <p className="max-w-[34rem] text-xl font-medium leading-[1.25]">See one case go from a missed payment to a caseworker&apos;s desk.</p>
+            {doors}
+          </Reveal>
+          <p className="mt-10 text-xs text-muted">
+            Synthetic cases on a real map. No real household or business is shown. Map data © OpenStreetMap contributors.
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}

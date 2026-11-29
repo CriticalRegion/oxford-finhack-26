@@ -1,0 +1,25 @@
+/* Scroll motion for the front door. Curves and colours come from the tokens in globals.css. */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 700ms var(--ease), transform 700ms var(--ease); }
+.reveal[data-shown="true"] { opacity: 1; transform: none; }
+.rise { animation: landing-rise 900ms var(--ease) both; }
+@keyframes landing-rise {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: none; }
+}
+/* A hairline across the top that fills as the page scrolls, where the browser supports it. */
+.scroll-line { display: none; }
+@supports (animation-timeline: scroll()) {
+  .scroll-line {
+    display: block;
+    transform-origin: left;
+    animation: landing-fill linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes landing-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+}
