@@ -11,6 +11,7 @@ import { StatusTag } from "@/components/StatusTag";
 import { SourceLink } from "@/components/SourceLink";
 import { AuditTrail } from "./AuditTrail";
 import { DevinPanel } from "./DevinPanel";
+import { TrayDetail } from "./TrayDetail";
 import type { DevinRun } from "./devinRuns";
 import { MapLayer } from "./MapLayer";
 import { Workload } from "./Workload";
@@ -105,6 +106,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const [qrSrc, setQrSrc] = useState<string | null>(null);
   const [tab, setTab] = useState<"transcript" | "audit" | "workload">("transcript");
   const [openDrafts, setOpenDrafts] = useState<string[]>([]);
+  const [detailDraftId, setDetailDraftId] = useState<string | null>(null);   // the tray item open in the pop-out
 
   const seenSeqRef = useRef(0);
   const pendingRef = useRef<CaseEvent[]>([]);
@@ -669,10 +671,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                   >
                     <div className="min-w-0">
                       <button
-                        aria-expanded={openDrafts.includes(draft.id)}
-                        onClick={() =>
-                          setOpenDrafts((o) => (o.includes(draft.id) ? o.filter((x) => x !== draft.id) : [...o, draft.id]))
-                        }
+                        aria-haspopup="dialog"
+                        title="Open the full request"
+                        onClick={() => setDetailDraftId(draft.id)}
                         className="block text-left text-sm underline decoration-[color:var(--hairline)] underline-offset-4 hover:decoration-current"
                       >
                         {draft.title}
@@ -736,6 +737,17 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           </aside>
         </div>
       </div>
+
+      {detailDraftId && selectedId && (
+        <TrayDetail
+          caseId={selectedId}
+          draftId={detailDraftId}
+          skills={skills}
+          canApprove={isCaseworker}
+          onApprove={approve}
+          onClose={() => setDetailDraftId(null)}
+        />
+      )}
 
       <footer className={`flex h-7 shrink-0 items-center justify-between border-t ${RULE} bg-ink-raise px-4 font-mono text-[11px] uppercase tracking-wider text-muted`}>
         <span className="flex gap-6">
