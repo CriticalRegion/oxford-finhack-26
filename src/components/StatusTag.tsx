@@ -18,14 +18,14 @@ const STATUS_COLOR: Record<CaseStatus, string> = {
   Closed: "bg-signal-green",
 };
 
-export function StatusTag({ status }: { status: CaseStatus }) {
+export function StatusTag({ status, label }: { status: CaseStatus; label?: string }) {
   const outline = status === "Needs review";
   return (
     <span className="inline-flex items-center gap-2 text-xs">
       <span
         className={`inline-block h-2 w-2 rounded-full ${outline ? "border border-signal-green bg-transparent" : STATUS_COLOR[status]}`}
       />
-      {STATUS_LABEL[status]}
+      {label ?? STATUS_LABEL[status]}
     </span>
   );
 }

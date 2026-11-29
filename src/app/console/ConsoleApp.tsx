@@ -337,7 +337,10 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <StatusTag status={c.status} />
+                    <StatusTag
+                      status={c.status}
+                      label={c.status === "New" && c.signal.type === "payroll_shortfall_forecast" ? "Payroll shortfall forecast" : undefined}
+                    />
                     <span className="shrink-0 font-mono text-xs text-muted">
                       {c.drafts.length > 0
                         ? `${c.drafts.length} ${c.drafts.length === 1 ? "route" : "routes"} found`
