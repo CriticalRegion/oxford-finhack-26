@@ -50,7 +50,9 @@
       "Bash(hk solo @*)",
       "Bash(hk config set*)",
       "Bash(hk config profile*)",
-      "Bash(hk off*)"
+      "Bash(hk off*)",
+      "Bash(hk fleet on*)",
+      "Bash(hk fleet drop*)"
     ],
     "deny": [
       "Read(**/node_modules/**)",
