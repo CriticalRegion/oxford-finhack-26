@@ -16,7 +16,9 @@ type Look = "red" | "amber" | "outline" | "green";
 const lookOf = (s: CaseStatus): Look =>
   s === "New" ? "red" : s === "Assessing" || s === "Awaiting response" ? "amber" : s === "Needs review" ? "outline" : "green";
 
-const PANEL = 560; // the agent panel floats over the right of the map (ConsoleApp)
+// How much of the map other panels cover, in px. By default the agent panel floats over the right (ConsoleApp).
+export interface Inset { left?: number; right?: number; top?: number; bottom?: number }
+const DEFAULT_INSET: Inset = { right: 560 };
 const BEARING = -24;
 const COLUMN: Record<Look, number> = { red: 46, amber: 58, outline: 24, green: 16 }; // metres of light above the roof
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -49,13 +51,17 @@ export function CityMap({
   selectedId,
   onSelect,
   onFail,
+  inset = DEFAULT_INSET,
 }: {
   cases: CaseSummary[];
   selectedId: string;
   onSelect: (id: string) => void;
   onFail: () => void;
+  inset?: Inset;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<SVGSVGElement>(null);
+  const insetRef = useRef(inset);
   const apiRef = useRef<{ sync(list: CaseSummary[]): void; select(id: string): void } | null>(null);
   const casesRef = useRef(cases);
   const selectedRef = useRef(selectedId);
@@ -63,7 +69,8 @@ export function CityMap({
 
   useEffect(() => {
     handlers.current = { onSelect, onFail };
-  }, [onSelect, onFail]);
+    insetRef.current = inset;
+  }, [onSelect, onFail, inset]);
   useEffect(() => {
     casesRef.current = cases;
     apiRef.current?.sync(cases);
@@ -95,7 +102,7 @@ export function CityMap({
       const paper = tone("--paper");
       const green = tone("--signal-green");
       // Needs review keeps the design's "green outline": the body stays dark, the edge and light are green.
-      const bodyOf: Record<Look, RGB> = { red: tone("--signal-red"), amber: tone("--signal-amber"), outline: mix(raise, green, 0.3), green };
+      const bodyOf: Record<Look, RGB> = { red: tone("--signal-red"), amber: tone("--signal-amber"), outline: mix(raise, green, 0.42), green };
       const glowOf: Record<Look, RGB> = { ...bodyOf, outline: green };
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -106,6 +113,8 @@ export function CityMap({
           sources: {},
           layers: [{ id: "ground", type: "background", paint: { "background-color": css(ink) } }],
           light: { anchor: "viewport", color: "#dbe7ff", intensity: 0.34, position: [1.4, 215, 38] },
+          // Distance haze in the ground colour, so the far end of the street recedes.
+          sky: { "sky-color": css(ink), "horizon-color": css(ink), "fog-color": css(ink), "fog-ground-blend": 0.35, "horizon-fog-blend": 1, "sky-horizon-blend": 1 },
         },
         center: [(BOUNDS[0][0] + BOUNDS[1][0]) / 2, (BOUNDS[0][1] + BOUNDS[1][1]) / 2],
         zoom: 15.6,
@@ -187,7 +196,7 @@ export function CityMap({
             "fill-extrusion-color": expr(["to-color", ["feature-state", "glow"], css(paper)]),
             "fill-extrusion-base": expr(["get", "base"]),
             "fill-extrusion-height": expr(["+", ["get", "base"], ["coalesce", ["feature-state", "h"], 0]]),
-            "fill-extrusion-opacity": 0.5,
+            "fill-extrusion-opacity": 0.42,
             "fill-extrusion-vertical-gradient": false,
           },
         });
@@ -199,6 +208,29 @@ export function CityMap({
           L.tag.dataset.look = L.ring.dataset.look = L.look;
           L.tag.dataset.selected = String(c.id === selectedRef.current);
           L.tag.querySelector(".city-tag__status")!.textContent = STATUS_LABEL[c.status];
+        };
+        // The tether from the selected case's tag to the agent panel that describes it.
+        const thread = threadRef.current;
+        const redraw = () => {
+          thread?.classList.remove("is-drawn");
+          void thread?.getBoundingClientRect(); // restart the draw-on
+          thread?.classList.add("is-drawn");
+        };
+        const tether = () => {
+          const L = lit.get(selectedRef.current);
+          const { right } = clear();
+          const end = box.clientWidth - right;
+          const p = L ? m.project(L.building.at) : null;
+          const boxEl = L?.tag.firstElementChild as HTMLElement | null;
+          const from = p && boxEl ? p.x + boxEl.offsetWidth / 2 : 0;
+          const y = p && boxEl ? p.y - (L!.tag.offsetHeight - boxEl.offsetHeight / 2) : 0;
+          const show = !!p && right > 0 && from < end - 24 && y > 0 && y < box.clientHeight;
+          if (!thread) return;
+          thread.style.opacity = show ? "1" : "0";
+          if (!show) return;
+          thread.dataset.look = L!.look;
+          thread.querySelector("path")!.setAttribute("d", `M${from.toFixed(1)} ${y.toFixed(1)}H${end}`);
+          thread.querySelector("rect")!.setAttribute("transform", `translate(${end - 3} ${(y - 3).toFixed(1)})`);
         };
         const burst = (L: Lit) => {
           L.ring.classList.remove("is-burst");
@@ -212,7 +244,15 @@ export function CityMap({
         let drifting = false;
         let driftBase = BEARING;
         let driftT0 = 0;
-        const panel = () => Math.min(PANEL, box.clientWidth / 2);
+        // The part of the map nothing floats over; flights aim at its middle.
+        const clear = () => {
+          const i = insetRef.current;
+          const left = Math.min(i.left ?? 0, box.clientWidth / 3);
+          const right = Math.min(i.right ?? 0, box.clientWidth / 2);
+          const top = i.top ?? 0;
+          const bottom = Math.min(i.bottom ?? 0, box.clientHeight / 2);
+          return { left, right, top, bottom, offset: [(left - right) / 2, (top - bottom) / 2] as [number, number] };
+        };
         const fly = (to: { center: LngLat; zoom: number; pitch: number; bearing: number; offset?: [number, number] }, ms: number) => {
           const id = ++flight;
           flying = true;
@@ -227,19 +267,21 @@ export function CityMap({
           else m.on("moveend", done);
         };
         const overview = (ms: number) => {
-          const cam = m.cameraForBounds(BOUNDS, { bearing: BEARING, padding: { top: 24, bottom: 24, left: 24, right: panel() + 24 } });
+          const { left, right, top, bottom } = clear();
+          const cam = m.cameraForBounds(BOUNDS, { bearing: BEARING, padding: { top: top + 24, bottom: bottom + 24, left: left + 24, right: right + 24 } });
           const c = cam?.center as { lng: number; lat: number } | undefined;
-          fly({ center: c ? [c.lng, c.lat] : [-1.2329, 51.7469], zoom: (cam?.zoom ?? 16.4) + 0.72, pitch: 58, bearing: BEARING }, ms);
+          fly({ center: c ? [c.lng, c.lat] : [-1.2329, 51.7469], zoom: (cam?.zoom ?? 16.4) + 0.4, pitch: 58, bearing: BEARING }, ms);
         };
         // A case still waiting gets a look from above the roofs; one in conversation gets the close, tilted view.
         const visit = (L: Lit, ms: number) => {
           const close = L.look !== "red";
+          const [dx, dy] = clear().offset;
           fly({
             center: L.building.at,
-            zoom: close ? 18.35 : 17.7,
-            pitch: close ? 66 : 60,
-            bearing: BEARING + (close ? 34 : 12) * Math.sin(L.building.id),
-            offset: [-panel() / 2, close ? 60 : 30],
+            zoom: close ? 17.75 : 17.4,
+            pitch: close ? 63 : 60,
+            bearing: BEARING + (close ? 30 : 12) * Math.sin(L.building.id),
+            offset: [dx, dy + (close ? 70 : 40)],
           }, ms);
         };
 
@@ -249,7 +291,7 @@ export function CityMap({
             type: "Feature" as const,
             id: L.columnId,
             properties: { base: L.building.h },
-            geometry: { type: "Polygon" as const, coordinates: [square(L.building.at, 1.8)] },
+            geometry: { type: "Polygon" as const, coordinates: [square(L.building.at, 1)] },
           })),
         });
 
@@ -291,6 +333,7 @@ export function CityMap({
               L.look = next;
               burst(L);
               if (c.id === selectedRef.current) {
+                redraw();
                 // First message on the selected case: fly in and tilt. Fully reviewed: let the green land, then pull back.
                 if (was === "red") visit(L, 2600);
                 if (next === "green") timers.push(setTimeout(() => overview(3000), 2600));
@@ -303,6 +346,7 @@ export function CityMap({
 
         const select = (id: string) => {
           for (const [caseId, L] of lit) L.tag.dataset.selected = String(caseId === id);
+          redraw();
           const L = lit.get(id);
           if (L) visit(L, 2400);
           else overview(2400);
@@ -345,6 +389,7 @@ export function CityMap({
           }
           drifting = idle;
           if (drifting) m.setBearing(driftBase + 5 * Math.sin((now - driftT0) / 7000));
+          tether();
         };
 
         apiRef.current = { sync, select };
@@ -373,7 +418,11 @@ export function CityMap({
       <div className="absolute inset-0">
         <div ref={boxRef} className="h-full w-full" />
       </div>
-      <p className="pointer-events-none absolute bottom-2 left-4 text-xs text-muted">
+      <svg ref={threadRef} className="city-thread pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+        <path pathLength={1} />
+        <rect width={6} height={6} />
+      </svg>
+      <p className="pointer-events-none absolute text-xs text-muted" style={{ left: (inset.left ?? 0) + 16, bottom: (inset.bottom ?? 0) + 8 }}>
         © OpenStreetMap contributors. Block heights are illustrative.{TOKEN ? " Imagery © Mapbox © Maxar." : ""}
       </p>
     </div>

@@ -40,7 +40,7 @@ function browserApi(signal: AbortSignal): SimApi {
   };
 }
 
-export function Simulation({ cases }: { cases: CaseSummary[] }) {
+export function Simulation({ cases, left = 0, bottom = 0 }: { cases: CaseSummary[]; left?: number; bottom?: number }) {
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -76,7 +76,7 @@ export function Simulation({ cases }: { cases: CaseSummary[] }) {
 
   const counts = `${talking} with the agent, ${sent} sent for review, ${waiting.length} waiting.`;
   return (
-    <div className="absolute bottom-9 left-4 flex items-center gap-3 text-xs text-muted">
+    <div className="absolute flex items-center gap-3 text-xs text-muted" style={{ left: left + 16, bottom: bottom + 36 }}>
       {(running || waiting.length > 0) && (
         <button
           onClick={running ? stop : start}
