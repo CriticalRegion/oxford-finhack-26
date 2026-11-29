@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { FactKey, Lang, Message } from "@contracts/types";
+import { ListenButton } from "@/components/voice";
 import { AssistantMark } from "./AssistantMark";
 import type { Copy } from "./copy";
 import type { Strings } from "./strings";
@@ -195,11 +196,12 @@ interface Props {
   pending?: { text: string; lang: Lang } | null;   // sent, but not yet in the case the server returned
   phase?: Phase;                                   // what the assistant is doing while a turn runs
   onStart?: (text: string) => void;                // given on the live conversation: shows the opening screen when empty
+  caseId?: string;                                 // given on the live conversation: adds a Listen control to each stored reply
 }
 
 // The conversation. Before the first message it is the opening screen. After that the assistant's opening
 // line comes first, messages that were there at load appear at once, and new ones spring in.
-export function Conversation({ messages, t, x, opening, understood, pending = null, phase = "ready", onStart }: Props) {
+export function Conversation({ messages, t, x, opening, understood, pending = null, phase = "ready", onStart, caseId }: Props) {
   const [active, setActive] = useState<{ index: number; key: FactKey } | null>(null);
 
   if (onStart && messages.length === 0 && !pending) {
@@ -230,9 +232,13 @@ export function Conversation({ messages, t, x, opening, understood, pending = nu
               }
             />
           ) : (
-            <AssistantBubble key={`m-${i}`} who={x.assistantName} lang={m.lang}>
-              <Isolated text={m.text} />
-            </AssistantBubble>
+            <div key={`m-${i}`}>
+              <AssistantBubble who={x.assistantName} lang={m.lang}>
+                <Isolated text={m.text} />
+              </AssistantBubble>
+              {/* Plays the stored reply in a natural voice. Renders nothing unless the server has a voice key. */}
+              {caseId && <div className="mt-1"><ListenButton caseId={caseId} seq={m.seq} lang={m.lang} at={m.at} /></div>}
+            </div>
           ),
         )}
         {/* Same key as the stored message that replaces it, so the bubble stays put instead of landing twice. */}

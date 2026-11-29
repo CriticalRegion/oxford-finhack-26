@@ -285,6 +285,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
                   pending={sending && messageCount <= sending.baseCount ? sending : null}
                   phase={phase}
                   onStart={(text) => send(text, false)}
+                  caseId={kase.id}
                 />
                 {polled === "handed" && <HandedOver messages={kase.messages} t={t} />}
                 {polled === "chat" && !working && justDeclined(kase) && (
