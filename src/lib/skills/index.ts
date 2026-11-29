@@ -3,9 +3,10 @@ import type { Skill, SkillInfo, SkillState } from "@contracts/types";
 import { ctrCambridge } from "./ctr-cambridge";
 import { ctrOxford } from "./ctr-oxford";
 import { paymentArrangement } from "./payment-arrangement";
+import { pensionCreditCheck } from "./pension-credit-check";
 import { singlePersonDiscount } from "./single-person-discount";
 
-export const skills: Skill[] = [ctrOxford, singlePersonDiscount, paymentArrangement, ctrCambridge];
+export const skills: Skill[] = [ctrOxford, singlePersonDiscount, paymentArrangement, pensionCreditCheck, ctrCambridge];
 
 export function skillInfo(state: Record<string, SkillState>): SkillInfo[] {
   return skills.map(({ id, version, title, sourceUrl, councils, subject, origin }) => ({

@@ -14,6 +14,7 @@ export const SKILL_IDS = {
   paymentArrangement: "payment-arrangement",
   ctrCambridge: "ctr-cambridge",
   cafeDeferral: "cafe-deferral",
+  pensionCreditCheck: "pension-credit-check",
 } as const;
 
 // FAKE: the café's ledger. Days are relative to today; there are no further receipts.
@@ -32,6 +33,7 @@ export const DEFAULT_SKILL_STATE: Record<string, SkillState> = {
   [SKILL_IDS.singlePersonDiscount]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.paymentArrangement]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.cafeDeferral]: { enabled: true, reviewedBy: "team" },
+  [SKILL_IDS.pensionCreditCheck]: { enabled: true, reviewedBy: "team" },
   [SKILL_IDS.ctrCambridge]: { enabled: false, reviewedBy: null },
 };
 

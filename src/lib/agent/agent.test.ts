@@ -145,7 +145,7 @@ describe("a council whose own rules are not a skill yet", () => {
     // The facts are captured, ready for when the council's skill is enabled.
     expect(c.facts.uc_weeks_since_claim?.value).toBe(8);
     expect(c.facts.heard_from_council?.value).toBe(false);
-    expect(Object.keys(c.skillResults).sort()).toEqual(["payment-arrangement", "single-person-discount"]);
+    expect(Object.keys(c.skillResults).sort()).toEqual(["payment-arrangement", "pension-credit-check", "single-person-discount"]);
 
     const last = await play(CAM, lang);
     c = (await getStore().getCase(CAM))!;
@@ -195,7 +195,9 @@ describe("enabling a council's skill part-way through a case", () => {
     await reassessOpenCases();
     let c = (await getStore().getCase(CAM))!;
     expect(c.skillResults["ctr-cambridge"]).toMatchObject({ status: "needs_fact", fact: "age_band" });
-    expect(c.events.filter((e) => e.type === "question_asked")).toHaveLength(1);
+    // With more than one skill now waiting on age, the agent may move on to that question, but it never asks the same one twice.
+    const asked = c.events.filter((e) => e.type === "question_asked").map((e) => e.data.fact);
+    expect(new Set(asked).size).toBe(asked.length);
 
     for (const message of SCRIPTED_LINES[CAM].en.slice(1)) await runTurn({ caseId: CAM, message, lang: "en" });
     c = (await getStore().getCase(CAM))!;
