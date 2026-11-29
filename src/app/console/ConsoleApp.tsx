@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import type { Case, CaseEvent, CaseSummary, SkillInfo } from "@contracts/types";
 import { StatusTag } from "@/components/StatusTag";
 import { SourceLink } from "@/components/SourceLink";
+import { MapLayer } from "./MapLayer";
 import { applyEvent, currentStep } from "./reducer";
 import { EMPTY_REVEALED, STEPS, type RevealedState } from "./types";
 
@@ -41,6 +42,7 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
   const seenSeqRef = useRef(0);
   const pendingRef = useRef<CaseEvent[]>([]);
   const revealedRef = useRef<RevealedState>(EMPTY_REVEALED);
+  const transcriptRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -72,7 +74,6 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
     };
   }, []);
 
-  // switching case resets the revealed state; the first poll then replays that case's backlog at once
   function selectCase(id: string) {
     if (id === selectedId) return;
     seenSeqRef.current = 0;
@@ -100,7 +101,6 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
           .sort((a, b) => a.seq - b.seq);
         if (newEvents.length > 0) {
           if (seenSeqRef.current === 0) {
-            // backlog on first load: show it at once, pace only what arrives live
             revealedRef.current = newEvents.reduce(applyEvent, EMPTY_REVEALED);
             setRevealed(revealedRef.current);
           } else pendingRef.current.push(...newEvents);
@@ -137,6 +137,10 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
       .then(setQrSrc)
       .catch(() => setQrSrc(null));
   }, [selectedId]);
+
+  useEffect(() => {
+    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
+  }, [revealed.messages.length]);
 
   const approve = useCallback(
     async (queueId: string) => {
@@ -213,8 +217,14 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
           )}
         </aside>
 
+        <div className="relative flex min-w-0 flex-1 flex-col">
+        <MapLayer cases={cases} selectedId={selectedId} onSelect={selectCase} />
+
         {/* CONVERSATION */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-y-auto border-r border-[color:var(--hairline)] p-4">
+        <section
+          ref={transcriptRef}
+          className="h-[300px] shrink-0 overflow-y-auto border-t border-[color:var(--hairline)] p-4 pe-[576px]"
+        >
           <h2 className="mb-2 text-xs text-muted">Conversation{selectedId ? `, session ${sessionRef(selectedId)}` : ""}</h2>
           {revealed.messages.length === 0 ? (
             <p className="text-sm text-muted">Nothing said yet. Open the resident link on a phone — the QR is on the left.</p>
@@ -241,7 +251,10 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
         </section>
 
         {/* AGENT PANEL */}
-        <aside className="flex w-[560px] shrink-0 flex-col overflow-y-auto p-4" style={{ boxShadow: "var(--shadow-float)" }}>
+        <aside
+          className="absolute inset-y-0 right-0 flex w-[560px] flex-col overflow-y-auto border-l border-[color:var(--hairline)] bg-ink p-4"
+          style={{ boxShadow: "var(--shadow-float)" }}
+        >
           {approveError && (
             <div className="mb-2 border border-[color:var(--hairline)] p-2 text-xs">Approve failed. Nothing was sent. Try again.</div>
           )}
@@ -357,6 +370,7 @@ export function ConsoleApp({ initialCaseIds }: { initialCaseIds: string[] }) {
             })}
           </ul>
         </aside>
+        </div>
       </div>
     </div>
   );

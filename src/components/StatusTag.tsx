@@ -1,6 +1,6 @@
 import type { CaseStatus } from "@contracts/types";
 
-const STATUS_LABEL: Record<CaseStatus, string> = {
+export const STATUS_LABEL: Record<CaseStatus, string> = {
   New: "Missed payment",
   Assessing: "Agent working",
   "Awaiting response": "Agent working",
