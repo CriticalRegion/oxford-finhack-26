@@ -79,7 +79,8 @@ export type CaseEventType =
   | "facts_proposed" | "facts_confirmed" | "skill_checked" | "question_asked"
   | "actions_drafted" | "consent_requested" | "consent_given" | "consent_declined"
   | "submitted_for_review" | "item_approved" | "skill_gap_logged" | "handed_to_human"
-  | "note_added" | "forecast_run" | "creditor_responded" | "skill_enabled";
+  | "note_added" | "forecast_run" | "creditor_responded" | "skill_enabled"
+  | "council_message" | "scam_reported";
 export type Actor = "system" | "agent" | "resident" | "caseworker" | "creditor";
 export interface CaseEvent {
   seq: number;           // increases per case, starting at 1
@@ -87,6 +88,16 @@ export interface CaseEvent {
   type: CaseEventType;
   actor: Actor;
   data: Record<string, unknown>;  // shapes: MASTER_PROMPT.md s9
+}
+
+// The message hub. council_message data = CouncilMessage; scam_reported data = { text }.
+// POST /api/cases/:id/messages { kind, text, sentBy? } -> one case
+// POST /api/messages/broadcast { kind, text } -> every case (a caseworker confirmed a scam)
+// POST /api/cases/:id/scam-report { text } -> the resident reports a suspicious message
+export interface CouncilMessage {
+  kind: "reminder" | "scam_warning" | "note";
+  text: string;
+  sentBy: "caseworker" | "schedule";   // FAKE: "schedule" is pressed by the operator; there is no real scheduler
 }
 
 export interface Message {
