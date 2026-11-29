@@ -12,7 +12,7 @@
 
 ## Abhi (A1, A2, A3…)
 
-Status (03:06): **MAIN_IDEA_1.md (Antibody) is the current main idea.** Earlier: A6 Commons was best at 01:05. A1 lost its lead (UPI Lite X already does it). Abhi still wants more ambition. Abhi wants even more ambition and everyday utility, so more ideas are coming. Scores are our own estimates, not official criteria.
+Status (04:25): **Recommended master project: [`MAIN_IDEA_2.md`](MAIN_IDEA_2.md) — FRONTLINE** (combines A38 Frontline, A39 Last Orders, MAIN_IDEA_1 Antibody, A36 Recourse). `MAIN_IDEA_1.md` (Antibody) is the fallback.
 
 ### A1. Blackout: money that keeps working when everything goes dark ⭐ lead
 - **One sentence:** Phones pay each other with no signal at all, safely, and everything settles with the bank when the network returns.
