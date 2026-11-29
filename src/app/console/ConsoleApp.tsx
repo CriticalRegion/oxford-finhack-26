@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import type { Case, CaseEvent, CaseStatus, CaseSummary, Fact, SkillInfo } from "@contracts/types";
 import { StatusTag } from "@/components/StatusTag";
 import { SourceLink } from "@/components/SourceLink";
+import { AuditTrail } from "./AuditTrail";
 import { DevinPanel } from "./DevinPanel";
 import type { DevinRun } from "./devinRuns";
 import { MapLayer } from "./MapLayer";
@@ -85,6 +86,8 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const [liveQueue, setLiveQueue] = useState<Case["queue"]>([]);
   const [now, setNow] = useState(() => new Date());
   const [qrSrc, setQrSrc] = useState<string | null>(null);
+  const [tab, setTab] = useState<"transcript" | "audit">("transcript");
+  const [openDrafts, setOpenDrafts] = useState<string[]>([]);
 
   const seenSeqRef = useRef(0);
   const pendingRef = useRef<CaseEvent[]>([]);
@@ -177,17 +180,18 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     return () => clearInterval(t);
   }, []);
 
+  const selectedPath = `${cases.find((c) => c.id === selectedId)?.subject === "business" ? "/cafe/" : "/resident/"}${selectedId}`;
   useEffect(() => {
     if (!selectedId || typeof window === "undefined") return;
-    const url = `${window.location.origin}/resident/${selectedId}`;
+    const url = `${window.location.origin}${selectedPath}`;
     QRCode.toDataURL(url, { margin: 1, width: 380 })
       .then(setQrSrc)
       .catch(() => setQrSrc(null));
-  }, [selectedId]);
+  }, [selectedId, selectedPath]);
 
   useEffect(() => {
     transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
-  }, [revealed.messages.length]);
+  }, [revealed.messages.length, revealed.events.length, tab]);
 
   const approve = useCallback(
     async (queueId: string) => {
@@ -258,6 +262,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         if (next) selectCase(next.id);
         e.preventDefault();
       } else if (e.key.toLowerCase() === "a" && nextApproval) approve(nextApproval.id);
+      else if (e.key.toLowerCase() === "t") setTab((t) => (t === "transcript" ? "audit" : "transcript"));
+      else if (e.key.toLowerCase() === "d")
+        setOpenDrafts((o) => (o.length ? [] : revealed.drafts.map((x) => x.id)));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -345,13 +352,13 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
           </ul>
           {selectedId && (
             <div className={`shrink-0 border-t ${RULE}`}>
-              <Bar title="Resident link">
+              <Bar title={selectedPath.startsWith("/cafe/") ? "Owner link" : "Resident link"}>
                 <span>{sessionRef(selectedId)}</span>
               </Bar>
               <div className="p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL, nothing for next/image to optimise */}
                 {qrSrc && <img src={qrSrc} alt="QR link to resident page" width={190} height={190} />}
-                <p className="mt-1 break-all font-mono text-xs text-muted">/resident/{selectedId}</p>
+                <p className="mt-1 break-all font-mono text-xs text-muted">{selectedPath}</p>
               </div>
             </div>
           )}
@@ -360,11 +367,29 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col justify-end">
           {/* CONVERSATION */}
           <section className={`pointer-events-auto me-[560px] flex h-[300px] shrink-0 flex-col border-t ${RULE} bg-ink/90`}>
-            <Bar title={`Transcript ${selectedId ? sessionRef(selectedId) : ""}`}>
-              <span>English, as the agent reads it</span>
-            </Bar>
+            <div className={`flex h-7 shrink-0 items-stretch justify-between border-b ${RULE} bg-ink-raise font-mono text-[11px] uppercase tracking-wider text-muted`}>
+              <div className="flex items-stretch" role="tablist">
+                {(["transcript", "audit"] as const).map((t) => (
+                  <button
+                    key={t}
+                    role="tab"
+                    aria-selected={tab === t}
+                    onClick={() => setTab(t)}
+                    className={`border-b-2 px-4 uppercase tracking-wider ${tab === t ? "border-paper text-paper" : "border-transparent"}`}
+                  >
+                    {t === "transcript" ? "Transcript" : `Audit trail ${revealed.events.length}`}
+                  </button>
+                ))}
+              </div>
+              <span className="flex items-center px-4">
+                {selectedId ? `${sessionRef(selectedId)}, ` : ""}
+                {tab === "transcript" ? "English, as the agent reads it" : "every stored event, oldest first"}
+              </span>
+            </div>
             <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
-              {revealed.messages.length === 0 ? (
+              {tab === "audit" ? (
+                <AuditTrail events={revealed.events} />
+              ) : revealed.messages.length === 0 ? (
                 <p className="p-4 text-sm text-muted">
                   Nothing said yet. Open the resident link on a phone — the QR is on the left.
                 </p>
@@ -537,7 +562,19 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     style={{ animationDelay: `${i * 120}ms` }}
                   >
                     <div className="min-w-0">
-                      <div className="text-sm">{draft.title}</div>
+                      <button
+                        aria-expanded={openDrafts.includes(draft.id)}
+                        onClick={() =>
+                          setOpenDrafts((o) => (o.includes(draft.id) ? o.filter((x) => x !== draft.id) : [...o, draft.id]))
+                        }
+                        className="block text-left text-sm underline decoration-[color:var(--hairline)] underline-offset-4 hover:decoration-current"
+                      >
+                        {draft.title}
+                        {draft.amountPence != null && <span className="ms-2 font-mono">{pounds(draft.amountPence)}</span>}
+                      </button>
+                      {openDrafts.includes(draft.id) && (
+                        <p className={`my-1 border-l ${RULE} ps-3 text-xs`}>{draft.body}</p>
+                      )}
                       <SourceLink version={draft.version} url={draft.sourceUrl} />
                       <div key={String(agreed)} className={`fact-land text-xs ${agreed ? "" : "text-muted"}`}>
                         {agreed ? "Resident agreed to share this" : "Waiting for the resident to agree"}
@@ -581,6 +618,12 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         <span className="flex gap-6">
           <span>
             <kbd className="text-paper">↑ ↓</kbd> case
+          </span>
+          <span>
+            <kbd className="text-paper">T</kbd> transcript / audit trail
+          </span>
+          <span>
+            <kbd className="text-paper">D</kbd> read the drafts
           </span>
           {isCaseworker && (
             <span>

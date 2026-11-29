@@ -1,7 +1,8 @@
 import type { CaseEvent, Fact, Message } from "@contracts/types";
 import { EMPTY_REVEALED, type RevealedState, type Step } from "./types";
 
-export function applyEvent(state: RevealedState, event: CaseEvent): RevealedState {
+export function applyEvent(prev: RevealedState, event: CaseEvent): RevealedState {
+  const state = { ...prev, events: [...prev.events, event] };
   const d = event.data as Record<string, unknown>;
   switch (event.type) {
     case "resident_said":
