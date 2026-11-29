@@ -348,7 +348,9 @@ export function CityMap({
         const sheets = (L: Lit, c: CaseSummary) => {
           const holder = L.tag.querySelector(".city-tag__docs")!;
           const sent = new Map(c.queue.map((q) => [q.draft.id, q.state]));
-          c.drafts.forEach((d, i) => {
+          // Steps the resident takes themselves are not for the council: they get a ring of their own below.
+          const council = c.drafts.filter((d) => d.kind !== "self_help");
+          council.forEach((d, i) => {
             let sheet = holder.children[i] as HTMLElement | undefined;
             if (!sheet) {
               sheet = document.createElement("b");
@@ -357,8 +359,14 @@ export function CityMap({
             }
             sheet.dataset.state = sent.get(d.id) === "approved" ? "reviewed" : sent.has(d.id) ? "sent" : c.consent?.draftIds.includes(d.id) ? "agreed" : "drafted";
           });
-          while (holder.children.length > c.drafts.length) holder.lastElementChild!.remove();
-          holder.setAttribute("title", c.drafts.length ? `${c.drafts.length} drafted ${c.drafts.length === 1 ? "item" : "items"}` : "");
+          while (holder.children.length > council.length) holder.lastElementChild!.remove();
+          holder.setAttribute("title", council.length ? `${council.length} drafted ${council.length === 1 ? "item" : "items"} for the council` : "");
+          // One ring per self-serve step the agent found: the resident does it today, no caseworker needed.
+          const own = Object.values(c.skillResults).filter((r) => r.status === "applies" && r.action.kind === "self_help").length;
+          const rings = L.tag.querySelector(".city-tag__own")!;
+          while (rings.children.length < own) rings.appendChild(document.createElement("b"));
+          while (rings.children.length > own) rings.lastElementChild!.remove();
+          rings.setAttribute("title", own ? `${own} ${own === 1 ? "step" : "steps"} the resident does themselves` : "");
         };
         const burst = (L: Lit) => {
           L.ring.classList.remove("is-burst");
@@ -443,7 +451,7 @@ export function CityMap({
               tag.type = "button";
               tag.className = "city-tag";
               tag.innerHTML =
-                '<span class="city-tag__box"><span class="city-tag__title"></span><span class="city-tag__state"><i></i><span class="city-tag__status"></span><span class="city-tag__docs"></span></span></span><span class="city-tag__stalk"></span>';
+                '<span class="city-tag__box"><span class="city-tag__title"></span><span class="city-tag__state"><i></i><span class="city-tag__status"></span><span class="city-tag__docs"></span><span class="city-tag__own"></span></span></span><span class="city-tag__stalk"></span>';
               tag.querySelector(".city-tag__title")!.textContent = c.site.tag;
               tag.addEventListener("click", (e) => {
                 e.stopPropagation();

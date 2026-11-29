@@ -49,6 +49,7 @@
    The label opens on hover or keyboard focus, and the key on the map names every colour. */
 .city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__status,
 .city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__docs { display: none; }
+.city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__own { display: none; }
 .city-tag[data-look="red"]:not([data-selected="true"]):not(:hover):not(:focus-visible) .city-tag__box { padding: 3px; border-radius: 50%; }
 .city-tag[data-look="red"]:not([data-selected="true"]) .city-tag__stalk { height: 22px; }
 .city-tag:hover, .city-tag:focus-visible { z-index: 3; }
@@ -173,4 +174,15 @@
   line-height: 1.35;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* Self-serve steps the agent found: accent rings, apart from the sheets that go to the council. */
+.city-tag__own { display: flex; gap: 3px; }
+.city-tag__own:empty { display: none; }
+.city-tag__own b {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--accent, #7ab8ff);
+  border-radius: 50%;
+  animation: fact-land 240ms var(--ease) both;
 }
