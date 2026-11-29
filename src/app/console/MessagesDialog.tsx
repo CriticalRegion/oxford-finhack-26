@@ -101,7 +101,15 @@ export function MessagesDialog({
         kind: "scam_warning",
         sentBy: "caseworker",
         report: { caseId: r.caseId, seq: r.seq },
-        text: `Scam warning from Demo Council. A resident reported this message: "${r.text.slice(0, 220)}". Demo Council did not send it. We never ask for card details, security codes or payment by message. If you are unsure, reply here.`,
+        text: `Scam warning from Demo Council. People in this area are being sent this message: "${r.text.slice(0, 150)}". Demo Council did not send it. Do not click the link or reply to it. We never ask for card details, security codes or payment by message. If you have already given your details, call your bank on the number on your card. Not sure about a message? Report it here.`.slice(0, 500),
+      }),
+    );
+
+  // FAKE: stands in for a resident tapping "Report" on their phone, so the flow can be shown without a second device.
+  const simulateReport = () =>
+    run(() =>
+      post(`/api/cases/${households.find((c) => c.id.startsWith("case-sim"))?.id ?? households[0]?.id}/scam-report`, {
+        text: "Demo Council: you are owed a council tax refund of £284. Claim within 24 hours at dc-refund-claim.example and confirm your card details.",
       }),
     );
 
@@ -178,6 +186,16 @@ export function MessagesDialog({
               <span>Scam reports from residents</span>
               <span>{pending.length} waiting</span>
             </div>
+            {canSend && (
+              <div className={`flex items-center justify-between gap-4 border-b ${RULE} px-4 py-2`}>
+                <p className="text-xs text-muted">
+                  Residents report from their dashboard or the assistant. For the demo, one can be simulated here.
+                </p>
+                <button disabled={busy} onClick={simulateReport} className={button}>
+                  Simulate a resident&rsquo;s report
+                </button>
+              </div>
+            )}
             <ul className="shrink-0">
               {pending.length === 0 && (
                 <li className={`border-b ${RULE} px-4 py-2 text-xs text-muted`}>
