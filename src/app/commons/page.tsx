@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { HubApp } from "./HubApp";
+import { CommonsHome } from "./CommonsHome";
 
-export const metadata: Metadata = { title: "Frontline Commons: sort it yourself" };
+export const metadata: Metadata = { title: "Frontline Commons: acting together" };
 
 export default function CommonsPage() {
-  return <HubApp />;
+  return <CommonsHome />;
 }

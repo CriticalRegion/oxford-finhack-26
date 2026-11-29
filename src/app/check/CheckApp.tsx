@@ -64,7 +64,7 @@ function SourceLine({ skill }: { skill: Skill }) {
   );
 }
 
-export function HubApp() {
+export function CheckApp() {
   const [answers, setAnswers] = useState<Partial<Record<Question["key"], Answer>>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const done = QUESTIONS.every((q) => answers[q.key] !== undefined);
@@ -104,12 +104,12 @@ export function HubApp() {
       <header className={`border-b ${RULE} bg-paper`}>
         <div className="mx-auto flex max-w-5xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3">
           <div className="flex items-baseline gap-3">
-            <span className="text-lg font-medium">Frontline Commons</span>
+            <span className="text-lg font-medium">Frontline</span>
             <span className="font-mono text-[11px] uppercase tracking-wider text-muted">Demo Council</span>
           </div>
           <nav className="flex gap-4 text-sm">
-            <Link href="/commons/loops" className="underline">
-              For street businesses: debts that cancel
+            <Link href="/commons" className="underline">
+              Commons: acting together
             </Link>
             <Link href="/console?role=caseworker" className="underline">
               Council console
@@ -119,7 +119,7 @@ export function HubApp() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <h1 className="text-2xl font-medium leading-tight">Sort it yourself, before it becomes a missed payment</h1>
+        <h1 className="text-2xl font-medium leading-tight">Check what help applies, before it becomes a missed payment</h1>
         <p className="mt-2 max-w-3xl text-base">
           Six questions. We check your answers against the same published rules the council&rsquo;s own agent uses, and tell you
           what you can do yourself today and what needs a decision from the council. No call, no queue.

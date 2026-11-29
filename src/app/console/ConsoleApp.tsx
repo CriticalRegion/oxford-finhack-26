@@ -775,7 +775,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             <kbd className="text-paper">D</kbd> read the drafts
           </span>
           <Link href="/commons" className="underline">
-            <kbd className="text-paper">C</kbd> commons: the citizen hub
+            <kbd className="text-paper">C</kbd> commons: acting together
           </Link>
           {isCaseworker && (
             <span>

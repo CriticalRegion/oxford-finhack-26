@@ -74,7 +74,7 @@ export function CommonsApp() {
             <Tick label="Net positions" value={unchanged ? "unchanged" : "CHANGED"} />
           </dl>
           <Link href="/commons" className={`flex items-center border-l ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-muted underline`}>
-            Hub
+            Commons
           </Link>
           <Link href="/console?role=caseworker" className={`flex items-center border-l ${RULE} px-4 font-mono text-[11px] uppercase tracking-wider text-muted underline`}>
             Console
