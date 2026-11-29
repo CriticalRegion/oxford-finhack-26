@@ -104,7 +104,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   const [liveQueue, setLiveQueue] = useState<Case["queue"]>([]);
   const [now, setNow] = useState(() => new Date());
   const [qrSrc, setQrSrc] = useState<string | null>(null);
-  const [tab, setTab] = useState<"transcript" | "audit" | "workload">("transcript");
+  const [tabChoice, setTab] = useState<"transcript" | "audit" | "workload" | null>(null);
   const [openDrafts, setOpenDrafts] = useState<string[]>([]);
   const [detailDraftId, setDetailDraftId] = useState<string | null>(null);   // the tray item open in the pop-out
 
@@ -199,6 +199,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     return () => clearInterval(t);
   }, []);
 
+  const tab = tabChoice ?? (revealed.messages.length > 0 ? "transcript" : "workload");
   const selectedPath = `${cases.find((c) => c.id === selectedId)?.subject === "business" ? "/cafe/" : "/resident/"}${selectedId}`;
   useEffect(() => {
     if (!selectedId || typeof window === "undefined") return;
@@ -209,7 +210,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   }, [selectedId, selectedPath]);
 
   useEffect(() => {
-    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight });
+    transcriptRef.current?.scrollTo({ top: tab === "workload" ? 0 : transcriptRef.current.scrollHeight });
   }, [revealed.messages.length, revealed.events.length, tab]);
 
   const approve = useCallback(
@@ -290,6 +291,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
     facts: sum((w) => w.facts),
     routes: cases.reduce((n, c) => n + routesFound(c), 0),
     selfServe: cases.reduce((n, c) => n + selfHelp(c).length, 0),
+    arrearsWithRoutePence: cases
+      .filter((c) => c.subject === "household" && (c.status === "Needs review" || c.status === "Action recorded"))
+      .reduce((n, c) => n + (c.signal.amountPence ?? 0), 0),
     awaiting: queue.filter((q) => q.state !== "approved").length,
     reviewed: queue.filter((q) => q.state === "approved").length,
   };
@@ -328,6 +332,9 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
   }
 
   const times = stats.flatMap((w) => (w.referralMs === null ? [] : [w.referralMs])).sort((a, b) => a - b);
+  const midTime = times.length >> 1;
+  const medianReferralMs =
+    times.length === 0 ? null : times.length % 2 ? times[midTime] : (times[midTime - 1] + times[midTime]) / 2;
   const mid = times.length >> 1;
   const median = times.length === 0 ? null : times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
 
@@ -342,7 +349,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
         e.preventDefault();
       } else if (e.key.toLowerCase() === "a" && nextApproval) approve(nextApproval.id);
       else if (e.key.toLowerCase() === "c") router.push("/commons");
-      else if (e.key.toLowerCase() === "t") setTab((t) => (t === "transcript" ? "audit" : "transcript"));
+      else if (e.key.toLowerCase() === "t") setTab(tab === "transcript" ? "audit" : "transcript");
       else if (e.key.toLowerCase() === "w") setTab("workload");
       else if (e.key.toLowerCase() === "d")
         setOpenDrafts((o) => (o.length ? [] : [...revealed.drafts, ...ownSteps].map((x) => x.id)));
@@ -462,7 +469,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     onClick={() => setTab(t)}
                     className={`border-b-2 px-4 uppercase tracking-wider ${tab === t ? "border-paper text-paper" : "border-transparent"}`}
                   >
-                    {t === "transcript" ? "Transcript" : t === "audit" ? `Audit trail ${revealed.events.length}` : "Council workload"}
+                    {t === "transcript" ? "Transcript" : t === "audit" ? `Audit trail ${revealed.events.length}` : "Council impact"}
                   </button>
                 ))}
               </div>
@@ -478,13 +485,13 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
                     ? "English, as the agent reads it"
                     : tab === "audit"
                       ? "every stored event, oldest first"
-                      : "all cases, counted from stored events"}
+                      : "counted from stored cases and events; the two boxes are your assumptions"}
                 </span>
               </span>
             </div>
             <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto">
               {tab === "workload" ? (
-                <Workload counts={workload} />
+                <Workload counts={{ ...workload, medianReferralMs }} />
               ) : tab === "audit" ? (
                 <AuditTrail events={revealed.events} />
               ) : revealed.messages.length === 0 ? (
@@ -758,7 +765,7 @@ export function ConsoleApp({ initialCaseIds, devinRuns }: { initialCaseIds: stri
             <kbd className="text-paper">T</kbd> transcript / audit trail
           </span>
           <span>
-            <kbd className="text-paper">W</kbd> council workload
+            <kbd className="text-paper">W</kbd> council impact: time, money, resources
           </span>
           <span>
             <kbd className="text-paper">D</kbd> read the drafts
