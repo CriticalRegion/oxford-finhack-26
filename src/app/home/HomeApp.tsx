@@ -10,8 +10,8 @@ import { COPY, LANG_LABEL, LOCALE, type Copy } from "./copy";
 import { ResidentNav } from "./ResidentNav";
 
 const RULE = "border-[color:var(--hairline)]";
-const CARD = `flex min-h-0 flex-col rounded-panel border ${RULE} bg-paper`;
-const HEAD = `flex items-center justify-between gap-3 border-b ${RULE} px-4 py-2 text-sm font-medium`;
+const CARD = `flex min-h-0 flex-col overflow-hidden rounded-panel border ${RULE} bg-white shadow-[0_1px_2px_rgba(12,22,38,0.06)]`;
+const HEAD = `flex items-center justify-between gap-3 border-b ${RULE} bg-ink/[0.04] px-4 py-2 text-sm font-medium`;
 const PRIMARY = "inline-flex min-h-11 items-center justify-center rounded-panel bg-accent px-5 text-sm font-medium text-paper";
 const QUIET = `inline-flex min-h-11 items-center justify-center rounded-panel border ${RULE} px-4 text-sm`;
 const pounds = (pence: number) =>
@@ -93,8 +93,8 @@ export function HomeApp({ caseId }: { caseId: string }) {
   const talk = `/resident/${c.id}`;
 
   return (
-    <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-paper-warm text-ink lg:h-screen">
-      <header className={`shrink-0 border-b ${RULE} bg-paper`}>
+    <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="flex min-h-screen flex-col bg-paper text-ink lg:h-screen">
+      <header className="on-ink shrink-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
           <div className="flex items-baseline gap-3">
             <span className="text-lg font-medium">{t.title}</span>
@@ -109,7 +109,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
                   lang={l}
                   aria-pressed={l === lang}
                   onClick={() => chooseLang(l)}
-                  className={`px-3 py-1 ${l === lang ? "bg-ink text-paper" : ""}`}
+                  className={`px-3 py-1 ${l === lang ? "bg-paper text-ink" : ""}`}
                 >
                   {LANG_LABEL[l]}
                 </button>
@@ -124,7 +124,7 @@ export function HomeApp({ caseId }: { caseId: string }) {
       </header>
 
       <main className="mx-auto grid min-h-0 w-full max-w-7xl flex-1 gap-4 p-4 lg:grid-cols-3 lg:grid-rows-[auto_minmax(0,1fr)]">
-        <section className={`${CARD} lg:col-span-2`}>
+        <section className={`${CARD} border-accent bg-accent/10 lg:col-span-2`}>
           <div className="flex flex-wrap items-center justify-between gap-4 p-4">
             <div className="min-w-0">
               <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.where}</p>
@@ -174,6 +174,14 @@ export function HomeApp({ caseId }: { caseId: string }) {
               </li>
             ))}
           </ul>
+          <div className={`shrink-0 border-t ${RULE} bg-ink/[0.04] px-4 py-3`}>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted">{t.safeHead}</p>
+            <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
+              {t.safe.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section className={CARD}>
