@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { Lang } from "@contracts/types";
 import { AssistantMark } from "./AssistantMark";
 import type { Copy } from "./copy";
+import { EnvelopeIcon } from "./Inbox";
 import { LANGS, SCRIPTED_LABEL, SYNTHETIC_LABEL, sessionRef, type Strings } from "./strings";
 import { LABEL, SMALL, SOFT_SHADOW, SPRING, PILL_TAG, type Phase } from "./ui";
 
@@ -25,11 +26,14 @@ interface Props {
   x: Copy;
   scripted: boolean;
   phase: Phase;
+  unread: number;        // council messages this browser has not shown yet
+  inboxOpen: boolean;
+  onInbox: () => void;
 }
 
 // Always on screen: the assistant's mark and name (it carries the fictional council's name), what it is
 // doing right now, the language control, the case reference and the honesty tags.
-export function Header({ caseId, lang, onLang, t, x, scripted, phase }: Props) {
+export function Header({ caseId, lang, onLang, t, x, scripted, phase, unread, inboxOpen, onInbox }: Props) {
   const [open, setOpen] = useState(false);
   const status = phase === "reading" ? x.reading : phase === "checking" ? x.checking : x.ready;
 
@@ -54,6 +58,33 @@ export function Header({ caseId, lang, onLang, t, x, scripted, phase }: Props) {
             </AnimatePresence>
           </p>
         </div>
+
+        {/* The council inbox. The badge counts messages not yet opened in this browser. */}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={inboxOpen}
+          aria-label={unread > 0 ? `${x.inboxTitle} (${unread} ${x.inboxNew})` : x.inboxTitle}
+          onClick={onInbox}
+          className="relative -me-1 flex size-11 shrink-0 items-center justify-center rounded-full border border-(--hairline) bg-white"
+        >
+          <EnvelopeIcon />
+          <AnimatePresence>
+            {unread > 0 && (
+              <motion.span
+                key="badge"
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.4 }}
+                transition={SPRING}
+                className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-(--r-accent) px-1 text-[11px] font-medium leading-none text-white ring-2 ring-paper-warm"
+              >
+                {unread > 9 ? "9+" : unread}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </button>
 
         <div className="relative shrink-0">
           <button

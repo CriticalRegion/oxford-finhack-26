@@ -10,6 +10,7 @@ import { COPY } from "./copy";
 import { Frame } from "./Frame";
 import { Header } from "./Header";
 import { HelpTray } from "./HelpTray";
+import { InboxBanner, InboxSheet, councilMessages, scamReports, useSeenSeq } from "./Inbox";
 import { ProgressRail } from "./ProgressRail";
 import { Plan, PlanCard, planNeedsNothingSent } from "./Plan";
 import { HandedOver } from "./Receipt";
@@ -131,6 +132,24 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
   const working = sending !== null;
   const busy = working || acting;
   const consentUrl = `/api/cases/${encodeURIComponent(caseId)}/consent`;
+
+  // The council inbox. Unread means a council message newer than the last one this browser has shown.
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [storedSeen, markSeen] = useSeenSeq(caseId);
+  const inbox = useMemo(() => (kase ? councilMessages(kase) : []), [kase]);
+  const reports = useMemo(() => (kase ? scamReports(kase) : []), [kase]);
+  const lastSeq = useMemo(() => (kase ? kase.events.reduce((max, e) => Math.max(max, e.seq), 0) : 0), [kase]);
+  // After a demo reset the case's seq starts again, so a stored value past its newest event is out of date.
+  const seenSeq = kase && storedSeen > lastSeq ? 0 : storedSeen;
+  const newestSeq = inbox[0]?.seq ?? 0;
+  const unread = inboxOpen ? [] : inbox.filter((m) => m.seq > seenSeq);
+  useEffect(() => {
+    if (!kase) return;
+    // Everything is seen while the inbox is open, including a message that arrives meanwhile.
+    const next = inboxOpen ? Math.max(seenSeq, newestSeq) : seenSeq;
+    if (next !== storedSeen) markSeen(next);
+  }, [kase, inboxOpen, seenSeq, newestSeq, storedSeen, markSeen]);
+  const closeInbox = useCallback(() => setInboxOpen(false), []);
 
   const understood = useMemo(() => (kase ? understoodByMessage(kase, t) : NO_FACTS), [kase, t]);
   const question = kase && screen === "chat" ? pendingQuestion(kase) : null;
@@ -260,11 +279,18 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
 
   return (
     <Frame lang={lang}>
-      <Header caseId={caseId} lang={lang} onLang={chooseLang} t={t} x={x} scripted={kase?.agentMode === "scripted"} phase={phase} />
+      <Header caseId={caseId} lang={lang} onLang={chooseLang} t={t} x={x} scripted={kase?.agentMode === "scripted"} phase={phase} unread={unread.length} inboxOpen={inboxOpen} onInbox={() => setInboxOpen((open) => !open)} />
       <ProgressRail step={step} t={t} planLabel={x.stepPlan} />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <main ref={scroller} onScroll={onScroll} inert={sheetOpen} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-5">
+        {/* A council message not yet opened: a compact banner above the conversation. */}
+        <div inert={sheetOpen} className="shrink-0">
+          <AnimatePresence>
+            {kase && unread.length > 0 && <InboxBanner key="banner" message={unread[0]} x={x} onOpen={() => setInboxOpen(true)} />}
+          </AnimatePresence>
+        </div>
+
+        <main ref={scroller} onScroll={onScroll} inert={sheetOpen || inboxOpen} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pt-5">
           <div ref={content} className={trayShown ? "pb-28" : "pb-4"}>
             {state.status === "loading" && <Skeleton label={t.loading} />}
 
@@ -303,7 +329,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
         </main>
 
         {kase && conversationShown && (
-          <footer inert={sheetOpen} className="relative shrink-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+          <footer inert={sheetOpen || inboxOpen} className="relative shrink-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
             {chatting && !pinned && messageCount > seenCount && (
               <motion.button
                 {...POP}
@@ -327,7 +353,7 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
         {/* The review sheet rises over the dimmed conversation, which stays underneath and in the sheet's disclosure. */}
         <AnimatePresence>
           {kase && sheetOpen && (
-            <div key="sheet" className="absolute inset-0 z-30">
+            <div key="sheet" inert={inboxOpen} className="absolute inset-0 z-30">
               <motion.div
                 aria-hidden="true"
                 initial={{ opacity: 0 }}
@@ -351,6 +377,24 @@ export default function ResidentApp({ caseId }: { caseId: string }) {
               >
                 {composer(t.correctLabel)}
               </ConsentSheet>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* The council inbox rises the same way, over whichever screen is showing. */}
+        <AnimatePresence>
+          {kase && inboxOpen && (
+            <div key="inbox" className="absolute inset-0 z-40">
+              <motion.div
+                aria-hidden="true"
+                onClick={closeInbox}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="absolute inset-0 bg-ink/45"
+              />
+              <InboxSheet caseId={kase.id} lang={lang} messages={inbox} reports={reports} t={t} x={x} onClose={closeInbox} onReported={refresh} />
             </div>
           )}
         </AnimatePresence>

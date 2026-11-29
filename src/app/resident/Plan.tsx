@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import type { Case } from "@contracts/types";
 import { ListenButton } from "@/components/voice";
+import { CheckLink } from "./CheckLink";
 import { Conversation, Isolated, lastAgentMessage } from "./Conversation";
 import type { Copy } from "./copy";
 import { Marker, Perforation, Step } from "./Receipt";
@@ -104,6 +105,10 @@ export function Plan({ kase, t, x, opening }: { kase: Case; t: Strings; x: Copy;
         </div>
       </details>
 
+      <div className="flex justify-center">
+        <CheckLink label={x.checkLink} />
+      </div>
+
       <p className={`px-1 text-center text-muted ${LABEL}`}>{t.demoNote}</p>
     </div>
   );
@@ -122,6 +127,7 @@ export function PlanCard({ kase, t, x }: { kase: Case; t: Strings; x: Copy }) {
       <Part order={0} className="mt-2">
         <SelfHelpSection steps={selfHelpSteps(kase)} t={t} x={x} note={x.nothingToSend} />
       </Part>
+      <CheckLink label={x.checkLink} className="mt-2" />
     </motion.section>
   );
 }

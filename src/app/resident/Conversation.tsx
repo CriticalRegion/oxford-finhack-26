@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { FactKey, Lang, Message } from "@contracts/types";
 import { ListenButton } from "@/components/voice";
 import { AssistantMark } from "./AssistantMark";
+import { CheckLink } from "./CheckLink";
 import type { Copy } from "./copy";
 import type { Strings } from "./strings";
 import type { Understood } from "./understood";
@@ -182,6 +183,7 @@ function Welcome({ x, sub, disabled, onStart }: { x: Copy; sub: string; disabled
             </motion.button>
           ))}
         </div>
+        <CheckLink label={x.checkLink} className="mt-3" />
       </motion.div>
     </motion.div>
   );

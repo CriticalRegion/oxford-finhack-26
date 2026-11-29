@@ -35,6 +35,22 @@ export interface Copy {
   officialSource: string;
   nextTitle: string;
   inEnglish: string | null;  // beside step text the server wrote in English
+  // The council inbox: messages the council sent, and reporting a suspicious one.
+  inboxTitle: string;
+  inboxNew: string;        // follows the unread count in the button's spoken label: "2 new"
+  inboxOpen: string;
+  inboxClose: string;
+  inboxKinds: Record<"reminder" | "scam_warning" | "note", string>;
+  inboxSentBy: Record<"schedule" | "caseworker", string>;
+  inboxEmpty: string;
+  inboxNeverAsks: string;
+  reportTitle: string;
+  reportLabel: string;
+  reportButton: string;
+  reportDone: string;
+  reportFailed: string;
+  reportedTitle: string;
+  checkLink: string;       // the link to /check
 }
 
 const en: Copy = {
@@ -67,6 +83,21 @@ const en: Copy = {
   officialSource: "Official source",
   nextTitle: "What happens next",
   inEnglish: null,
+  inboxTitle: "Messages from Demo Council",
+  inboxNew: "new",
+  inboxOpen: "Open",
+  inboxClose: "Close",
+  inboxKinds: { reminder: "Payment reminder", scam_warning: "Scam warning", note: "Note from the council" },
+  inboxSentBy: { schedule: "Sent automatically", caseworker: "Sent by a caseworker" },
+  inboxEmpty: "No messages yet.",
+  inboxNeverAsks: "Demo Council will never ask for a password, a code or a payment in a message.",
+  reportTitle: "Got a message you're not sure about?",
+  reportLabel: "Paste or type the message you received",
+  reportButton: "Report to Demo Council",
+  reportDone: "Reported. A caseworker will check it. If it is a scam, Demo Council warns everyone.",
+  reportFailed: "That didn't send. Your text is still here. Try again.",
+  reportedTitle: "You reported",
+  checkLink: "Check what help applies",
 };
 
 const es: Copy = {
@@ -99,6 +130,21 @@ const es: Copy = {
   officialSource: "Fuente oficial",
   nextTitle: "Qué pasa ahora",
   inEnglish: "Se muestra en inglés.",
+  inboxTitle: "Mensajes de Demo Council",
+  inboxNew: "nuevos",
+  inboxOpen: "Abrir",
+  inboxClose: "Cerrar",
+  inboxKinds: { reminder: "Recordatorio de pago", scam_warning: "Aviso de estafa", note: "Nota del ayuntamiento" },
+  inboxSentBy: { schedule: "Enviado automáticamente", caseworker: "Enviado por un gestor de casos" },
+  inboxEmpty: "Todavía no hay mensajes.",
+  inboxNeverAsks: "Demo Council nunca te pedirá una contraseña, un código ni un pago en un mensaje.",
+  reportTitle: "¿Has recibido un mensaje que te genera dudas?",
+  reportLabel: "Pega o escribe el mensaje que recibiste",
+  reportButton: "Informar a Demo Council",
+  reportDone: "Notificado. Un gestor de casos lo comprobará. Si es una estafa, Demo Council avisa a todo el mundo.",
+  reportFailed: "No se ha enviado. Tu texto sigue aquí. Inténtalo de nuevo.",
+  reportedTitle: "Lo que has notificado",
+  checkLink: "Comprueba qué ayudas se aplican",
 };
 
 const ar: Copy = {
@@ -131,6 +177,21 @@ const ar: Copy = {
   officialSource: "المصدر الرسمي",
   nextTitle: "ما الذي سيحدث بعد ذلك",
   inEnglish: "معروض بالإنجليزية.",
+  inboxTitle: "رسائل من Demo Council",
+  inboxNew: "جديدة",
+  inboxOpen: "فتح",
+  inboxClose: "إغلاق",
+  inboxKinds: { reminder: "تذكير بالدفع", scam_warning: "تحذير من احتيال", note: "ملاحظة من المجلس" },
+  inboxSentBy: { schedule: "أُرسلت تلقائيًا", caseworker: "أرسلها أحد موظفي الحالات" },
+  inboxEmpty: "لا توجد رسائل بعد.",
+  inboxNeverAsks: "لن يطلب Demo Council أبدًا كلمة مرور أو رمزًا أو دفع أي مبلغ في رسالة.",
+  reportTitle: "هل وصلتك رسالة لست متأكدًا منها؟",
+  reportLabel: "الصق أو اكتب الرسالة التي وصلتك",
+  reportButton: "إبلاغ Demo Council",
+  reportDone: "تم الإبلاغ. سيتحقق منها أحد موظفي الحالات. إذا كانت احتيالًا، يحذّر Demo Council الجميع.",
+  reportFailed: "لم يُرسَل البلاغ. نصّك ما زال هنا. حاول مرة أخرى.",
+  reportedTitle: "ما أبلغت عنه",
+  checkLink: "تحقّق من المساعدة التي تنطبق",
 };
 
 export const COPY: Record<Lang, Copy> = { en, es, ar };
