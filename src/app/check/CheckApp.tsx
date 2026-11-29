@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import type { ActionDraft, Fact, FactKey, Facts, FactValue, Skill, SkillResult } from "@contracts/types";
 import { skills } from "@/lib/skills";
-import { ResidentNav } from "../home/ResidentNav";
+import { useChosenLang } from "@/app/resident/useLang";
+import { DEMO_CASE, ResidentNav } from "../home/ResidentNav";
+import { COPY, type CheckCopy } from "./copy";
 
 const RULE = "border-[color:var(--hairline)]";
 const CARD = `rounded-panel border ${RULE} bg-paper p-4`;
@@ -11,60 +13,70 @@ const CARD = `rounded-panel border ${RULE} bg-paper p-4`;
 type Answer = FactValue | "unsure";
 interface Question { key: FactKey | "missed"; ask: string; options: { label: string; value: Answer }[] }
 
-const YES_NO_UNSURE = [
-  { label: "Yes", value: true },
-  { label: "No", value: false },
-  { label: "Not sure", value: "unsure" as const },
-];
-const QUESTIONS: Question[] = [
-  { key: "missed", ask: "Have you missed a council tax payment?", options: YES_NO_UNSURE.slice(0, 2) },
-  { key: "liable_for_bill", ask: "Is the council tax bill in your name?", options: YES_NO_UNSURE },
-  {
-    key: "age_band",
-    ask: "Have you reached State Pension age?",
-    options: [
-      { label: "Yes", value: "pension_age" },
-      { label: "No", value: "working_age" },
-      { label: "Not sure", value: "unsure" },
-    ],
-  },
-  { key: "on_universal_credit", ask: "Do you get Universal Credit?", options: YES_NO_UNSURE },
-  {
-    key: "adults_in_home",
-    ask: "How many adults (18 or over) live in your home, including you?",
-    options: [
-      { label: "Just me", value: 1 },
-      { label: "Two", value: 2 },
-      { label: "Three or more", value: 3 },
-    ],
-  },
-  { key: "other_debts", ask: "Do you have other debts as well, such as rent, energy or a credit card?", options: YES_NO_UNSURE.slice(0, 2) },
-];
+// The six questions, worded in the chosen language. Keys and values are the facts the skills read.
+function questions(c: CheckCopy): Question[] {
+  const yesNoUnsure = [
+    { label: c.yes, value: true },
+    { label: c.no, value: false },
+    { label: c.notSure, value: "unsure" as const },
+  ];
+  return [
+    { key: "missed", ask: c.missed, options: yesNoUnsure.slice(0, 2) },
+    { key: "liable_for_bill", ask: c.liable, options: yesNoUnsure },
+    {
+      key: "age_band",
+      ask: c.age,
+      options: [
+        { label: c.yes, value: "pension_age" },
+        { label: c.no, value: "working_age" },
+        { label: c.notSure, value: "unsure" },
+      ],
+    },
+    { key: "on_universal_credit", ask: c.uc, options: yesNoUnsure },
+    {
+      key: "adults_in_home",
+      ask: c.adults,
+      options: [
+        { label: c.justMe, value: 1 },
+        { label: c.two, value: 2 },
+        { label: c.threeOrMore, value: 3 },
+      ],
+    },
+    { key: "other_debts", ask: c.debts, options: yesNoUnsure.slice(0, 2) },
+  ];
+}
 
 // FAKE: Demo Council. The rules are the same tested skills the council's agent uses; nothing here is sent anywhere.
 const HUB_SKILLS: Skill[] = skills.filter(
   (s) => s.subject === "household" && (s.councils === "any" || s.councils.includes("demo-oxford")),
 );
 
-function SourceLine({ skill }: { skill: Skill }) {
+function SourceLine({ skill, c }: { skill: Skill; c: CheckCopy }) {
   return (
     <p className="mt-2 text-xs text-muted">
-      rule {skill.version}
+      {c.rule} {skill.version}
       {skill.sourceUrl ? (
         <>
           {" · "}
           <a href={skill.sourceUrl} target="_blank" rel="noreferrer" className="underline">
-            source ↗
+            {c.source} ↗
           </a>
         </>
       ) : (
-        ". Officer discretion, no published rule"
+        c.discretion
       )}
     </p>
   );
 }
 
 export function CheckApp() {
+  // The same language choice as the dashboard and the assistant.
+  const [chosen] = useChosenLang(DEMO_CASE);
+  const lang = chosen ?? "en";
+  const c = COPY[lang];
+  const QUESTIONS = useMemo(() => questions(c), [c]);
+  // Rule text comes from the skills in English; in another language it is set left-to-right and labelled.
+  const english = lang === "en" ? {} : ({ dir: "ltr", lang: "en" } as const);
   const [answers, setAnswers] = useState<Partial<Record<Question["key"], Answer>>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const done = QUESTIONS.every((q) => answers[q.key] !== undefined);
@@ -86,7 +98,7 @@ export function CheckApp() {
       },
     };
     return HUB_SKILLS.map((skill) => ({ skill, result: skill.check(facts, ctx) as SkillResult }));
-  }, [answers]);
+  }, [answers, QUESTIONS]);
 
   const applies = results.flatMap(({ skill, result }) => (result.status === "applies" ? [{ skill, action: result.action }] : []));
   const own = applies.filter((r) => r.action.kind === "self_help");
@@ -100,7 +112,7 @@ export function CheckApp() {
   }
 
   return (
-    <div className="min-h-screen bg-paper-warm text-ink">
+    <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-paper-warm text-ink">
       <header className={`border-b ${RULE} bg-paper`}>
         <div className="mx-auto flex max-w-5xl flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3">
           <div className="flex items-baseline gap-3">
@@ -112,13 +124,10 @@ export function CheckApp() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <h1 className="text-2xl font-medium leading-tight">Check what help applies, before it becomes a missed payment</h1>
-        <p className="mt-2 max-w-3xl text-base">
-          Six questions. We check your answers against the same published rules the council&rsquo;s own agent uses, and tell you
-          what you can do yourself today and what needs a decision from the council. No call, no queue.
-        </p>
+        <h1 className="text-2xl font-medium leading-tight">{c.title}</h1>
+        <p className="mt-2 max-w-3xl text-base">{c.intro}</p>
         <p className="mt-1 text-xs text-muted">
-          Synthetic demo for Demo Council. This checks rules; it does not decide anything, and nothing you enter is stored or sent.
+          {c.note} {c.english}
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -129,7 +138,7 @@ export function CheckApp() {
                 <div className="flex flex-wrap gap-2">
                   {q.options.map((o) => (
                     <button
-                      key={o.label}
+                      key={String(o.value)}
                       aria-pressed={answers[q.key] === o.value}
                       onClick={() => setAnswers((a) => ({ ...a, [q.key]: o.value }))}
                       className={`min-h-11 rounded-panel border px-4 text-sm ${
@@ -143,39 +152,30 @@ export function CheckApp() {
               </div>
             ))}
             <button onClick={() => setAnswers({})} className="text-sm underline">
-              Start again
+              {c.startAgain}
             </button>
           </section>
 
           <section aria-live="polite" className="min-w-0 space-y-4">
             {!done ? (
-              <p className={`${CARD} text-sm text-muted`}>
-                Answer the questions and your plan appears here. {HUB_SKILLS.length} rules are checked each time.
-              </p>
+              <p className={`${CARD} text-sm text-muted`}>{c.waiting(HUB_SKILLS.length)}</p>
             ) : (
               <>
                 <div className={`${CARD} border-ink`}>
-                  <p className="text-base font-medium">Your plan</p>
-                  <p className="mt-1 text-sm">
-                    {HUB_SKILLS.length} rules checked.{" "}
-                    <span className="font-mono">{own.length}</span> you can do yourself today,{" "}
-                    <span className="font-mono">{council.length}</span> need one decision from the council,{" "}
-                    <span className="font-mono">{person.length}</span> need a person to look.
-                  </p>
-                  <p className="mt-1 text-xs text-muted">
-                    None of this took a call to the council. The council only sees what you choose to send it.
-                  </p>
+                  <p className="text-base font-medium">{c.planTitle}</p>
+                  <p className="mt-1 text-sm">{c.summary(HUB_SKILLS.length, own.length, council.length, person.length)}</p>
+                  <p className="mt-1 text-xs text-muted">{c.planNote}</p>
                 </div>
 
                 {own.length > 0 && (
                   <div>
-                    <h2 className="mb-2 text-sm font-medium">Do it yourself today</h2>
+                    <h2 className="mb-2 text-sm font-medium">{c.ownHeading}</h2>
                     <ul className="space-y-2">
                       {own.map(({ skill, action }) => (
                         <li key={action.id} className={CARD}>
-                          <p className="text-sm font-medium">{action.title}</p>
-                          <p className="mt-1 text-sm">{action.body}</p>
-                          <SourceLine skill={skill} />
+                          <p className="text-sm font-medium" {...english}>{action.title}</p>
+                          <p className="mt-1 text-sm" {...english}>{action.body}</p>
+                          <SourceLine skill={skill} c={c} />
                         </li>
                       ))}
                     </ul>
@@ -184,37 +184,37 @@ export function CheckApp() {
 
                 {council.length > 0 && (
                   <div>
-                    <h2 className="mb-2 text-sm font-medium">Needs one decision from the council</h2>
+                    <h2 className="mb-2 text-sm font-medium">{c.councilHeading}</h2>
                     <ul className="space-y-2">
                       {council.map(({ skill, action }) => (
                         <li key={action.id} className={CARD}>
-                          <p className="text-sm font-medium">{action.title}</p>
-                          <p className="mt-1 text-sm">What the council would be asked: {action.body}</p>
-                          <SourceLine skill={skill} />
+                          <p className="text-sm font-medium" {...english}>{action.title}</p>
+                          <p className="mt-1 text-sm">{c.asked}</p>
+                          <p className="mt-1 text-sm" {...english}>{action.body}</p>
+                          <SourceLine skill={skill} c={c} />
                           <button onClick={() => copy(action)} className={`mt-2 min-h-11 rounded-panel border ${RULE} px-4 text-sm`}>
-                            {copied === action.id ? "Copied" : "Copy this request"}
+                            {copied === action.id ? c.copied : c.copy}
                           </button>
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-2 text-xs text-muted">
-                      The council decides. If the council has already messaged you, reply there and its agent will prepare
-                      these for you.
-                    </p>
+                    <p className="mt-2 text-xs text-muted">{c.councilNote}</p>
                   </div>
                 )}
 
                 {person.length > 0 && (
                   <div>
-                    <h2 className="mb-2 text-sm font-medium">A person should look at this</h2>
+                    <h2 className="mb-2 text-sm font-medium">{c.personHeading}</h2>
                     <ul className="space-y-2">
                       {person.map(({ skill, result }) => (
                         <li key={skill.id} className={CARD}>
-                          <p className="text-sm font-medium">{skill.title}</p>
-                          <p className="mt-1 text-sm">
-                            {result.status === "needs_review" ? result.why : "One of your answers was “not sure”, so this rule could not be checked."}
-                          </p>
-                          <SourceLine skill={skill} />
+                          <p className="text-sm font-medium" {...english}>{skill.title}</p>
+                          {result.status === "needs_review" ? (
+                            <p className="mt-1 text-sm" {...english}>{result.why}</p>
+                          ) : (
+                            <p className="mt-1 text-sm">{c.unsure}</p>
+                          )}
+                          <SourceLine skill={skill} c={c} />
                         </li>
                       ))}
                     </ul>
@@ -223,10 +223,10 @@ export function CheckApp() {
 
                 {none.length > 0 && (
                   <details className={CARD}>
-                    <summary className="cursor-pointer text-sm">Checked, and does not apply ({none.length})</summary>
+                    <summary className="cursor-pointer text-sm">{c.none(none.length)}</summary>
                     <ul className="mt-2 space-y-2">
                       {none.map(({ skill, result }) => (
-                        <li key={skill.id} className="text-sm">
+                        <li key={skill.id} className="text-sm" {...english}>
                           <span className="font-medium">{skill.title}.</span>{" "}
                           {result.status === "does_not_apply" ? result.why : ""}
                         </li>
