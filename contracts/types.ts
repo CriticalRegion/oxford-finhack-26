@@ -35,7 +35,8 @@ export interface Signal {
 }
 
 export type ActionKind =
-  | "referral" | "discount_request" | "arrangement_request" | "follow_up" | "deferral_request";
+  | "referral" | "discount_request" | "arrangement_request" | "follow_up" | "deferral_request"
+  | "self_help";  // the resident does it themselves today: never needs consent, never queued for the council
 export interface ActionDraft {
   id: string;            // `${caseId}:${skillId}`
   skillId: string;
