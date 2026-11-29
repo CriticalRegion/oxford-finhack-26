@@ -39,8 +39,12 @@ One event drives every beat, so the demo reads as one story, not a list of featu
 | L8 | Scam immunity beat | Low | Needs a source (see above). |
 | L9 | Judge picks any council for Devin | Medium | Cambridge pre-run is the fallback if the live run is slow. |
 | L10 | Precedent citations in the claim | Low–medium | Optional. |
+| L11 | **Commons debt loops (A6, Abhi's favourite):** small businesses on the street owe each other (the collapse leaves a web of unpaid invoices). Cycle detection finds A owes B, B owes C, C owes A, and the three cancel with **£0 moved**; the lights flow together and the screen shows "£X cleared, £0 moved". Slim version only: no group bargaining, no fake suppliers, no live "Devin builds a power" | Low–medium (~1.5h) | Fits the café ripple. Labelled synthetic data. Do this first of the extras. |
+| L12 | **Recompute+ (A13), one sample loan:** AI extracts the terms; deterministic code recomputes every payment; compares with the statement and flags the £ overcharge | Medium (~1.5–2h) | Only if someone is free and the core is stable. The maths is real code, so it is checkable. |
 
-**Cut order if behind:** L10 → L7 → L8 → L6 (keep L5 in browser) → L4 → L2. The core and L1 always stay.
+**Not building:** Promise (A25), as there is no reliable way to turn arbitrary T&Cs into monitors, and it is too thin as a hardcoded demo. Full Commons group bargaining is dropped too (needs simulated suppliers).
+
+**Cut order if behind:** L12 → L10 → L7 → L8 → L6 (keep L5 in browser) → L4 → L11 → L2. The core and L1 always stay.
 
 ## Credibility (do these regardless)
 - **Real public data wherever possible:** The Gazette insolvency notices, Companies House for the collapsed company, real Oxford streets/postcodes. Only bank accounts are synthetic, and labelled.
