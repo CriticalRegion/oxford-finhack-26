@@ -153,7 +153,7 @@ describe("council messages and scam reports", () => {
     const r = await all({ kind: "note", text: "x" });
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ sent: cases.size - 1 });
-    expect(cases.get("case-ctr-001")!.events.some((e) => e.type === "council_message")).toBe(false);
+    expect(cases.get("case-ctr-001")!.events.some((e) => e.type === "council_message" && e.data.text === "x")).toBe(false);
     expect(cases.get("case-cafe-001")!.events.at(-1)?.type).toBe("council_message");
   });
 });

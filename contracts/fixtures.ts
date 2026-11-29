@@ -87,6 +87,26 @@ function baseCase(c: Pick<Case, "id" | "councilId" | "subject" | "persona" | "si
         seq: 1, at: SEEDED_AT, type: "signal_received", actor: "system",
         data: { type: c.signal.type, amountPence: c.signal.amountPence ?? null },
       },
+      // FAKE: two messages every household already has in its inbox when the demo starts. Kind "note", so the
+      // reminder schedule still treats the household as not yet reminded.
+      ...(c.subject === "household"
+        ? [
+            {
+              seq: 2, at: "2026-11-29T09:01:00.000Z", type: "council_message" as const, actor: "system" as const,
+              data: {
+                kind: "note", sentBy: "schedule",
+                text: "Welcome to your Demo Council inbox. Reminders, warnings and updates about your council tax arrive here. We will never ask for a password, a security code or a payment by message.",
+              },
+            },
+            {
+              seq: 3, at: "2026-11-29T09:02:00.000Z", type: "council_message" as const, actor: "system" as const,
+              data: {
+                kind: "note", sentBy: "schedule",
+                text: `Your council tax instalment${c.signal.amountPence == null ? "" : ` of £${(c.signal.amountPence / 100).toFixed(2)}`} has not been paid. Nothing else happens yet. Open the assistant and tell us what happened: it checks what help applies, and nothing is sent unless you agree.`,
+              },
+            },
+          ]
+        : []),
     ],
   };
 }

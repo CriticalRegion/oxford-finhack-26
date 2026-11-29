@@ -260,7 +260,8 @@ await step("POST /api/reset restores every case", async () => {
     expect(c.status === "New", `${c.id} is ${c.status}`);
     expect(c.queue.length === 0, `${c.id} queue is not empty`);
     expect(c.consent === null, `${c.id} consent is not null`);
-    expect(c.events.length === 1, `${c.id} has ${c.events.length} events`);
+    const seeded = c.subject === "household" ? 3 : 1; // the signal, plus two inbox notes for a household
+    expect(c.events.length === seeded, `${c.id} has ${c.events.length} events`);
   }
 });
 

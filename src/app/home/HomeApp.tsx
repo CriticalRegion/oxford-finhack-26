@@ -182,7 +182,17 @@ export function HomeApp({ caseId }: { caseId: string }) {
           </h2>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {own.length + withCouncil.length === 0 && (
-              <p className="px-4 py-3 text-sm text-muted">{t.noPlan}</p>
+              <>
+                <p className="px-4 pt-3 text-sm text-muted">{t.noPlan}</p>
+                <ol className="space-y-2 px-4 py-3">
+                  {t.steps.map((step, i) => (
+                    <li key={step} className="flex items-baseline gap-3 text-sm">
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${RULE} font-mono text-xs`}>{i + 1}</span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </>
             )}
             {own.length > 0 && <p className="px-4 pt-3 font-mono text-[11px] uppercase tracking-wider text-muted">{t.own}</p>}
             {own.map((a) => (
